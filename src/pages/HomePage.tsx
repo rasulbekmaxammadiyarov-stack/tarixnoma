@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, Bookmark, Languages, MonitorPlay, Search, Upload } from 'lucide-react';
+import { ArrowRight, Bookmark, Download, Languages, MonitorPlay, RotateCcw, Search, Upload } from 'lucide-react';
+import { useDataActions } from '@/components/DataMenu';
 import { useI18n } from '@/i18n';
 import { useStore } from '@/context/store';
 import { GRADES, RESOURCE_TYPES } from '@/data/types';
@@ -11,7 +12,8 @@ const FEATURED = ['lesson-g8-timurids', 'slides-g7-kushan-silk', 'quiz-g11-karak
 
 export default function HomePage() {
   const { t } = useI18n();
-  const { resources, setUploadOpen } = useStore();
+  const { resources, startNew } = useStore();
+  const data = useDataActions();
   const countFor = (g: number) => resources.filter((r) => r.grade === g).length;
   const featured = FEATURED.map((id) => resources.find((r) => r.id === id)).filter(Boolean) as typeof resources;
 
@@ -36,7 +38,7 @@ export default function HomePage() {
           <p className="mt-4 text-base text-parchment/75 sm:text-lg">{t('home.heroText')}</p>
           <div className="mt-6 flex flex-wrap gap-2">
             <a href="#grades" className="btn-gold">{t('home.chooseGrade')}<ArrowRight size={16} /></a>
-            <button className="btn border border-white/25 text-parchment hover:bg-white/10" onClick={() => setUploadOpen(true)}><Upload size={16} />{t('nav.addMaterial')}</button>
+            <button className="btn border border-white/25 text-parchment hover:bg-white/10" onClick={() => startNew()}><Upload size={16} />{t('nav.addMaterial')}</button>
           </div>
         </div>
         <dl className="relative mt-10 grid max-w-2xl grid-cols-2 gap-3 sm:grid-cols-4">
@@ -103,13 +105,23 @@ export default function HomePage() {
             { icon: Search, text: t('home.toolSearch'), to: '/search' },
             { icon: Bookmark, text: t('home.toolBookmarks'), to: '/bookmarks' },
             { icon: MonitorPlay, text: t('home.toolClassroom'), to: '/grade/9?tab=quiz' },
-            { icon: Languages, text: t('home.toolUpload'), onClick: () => setUploadOpen(true) },
+            { icon: Languages, text: t('home.toolUpload'), onClick: () => startNew() },
           ].map(({ icon: I, text, to, onClick }, i) => {
             const inner = <><I className="mb-2 text-bronze" /><p className="text-sm font-medium text-navy">{text}</p></>;
             return to
               ? <Link key={i} to={to} className="rounded-xl border border-parchment-300 bg-parchment-100 p-4 transition hover:border-bronze">{inner}</Link>
               : <button key={i} onClick={onClick} className="rounded-xl border border-parchment-300 bg-parchment-100 p-4 text-left transition hover:border-bronze">{inner}</button>;
           })}
+        </div>
+        <div className="mt-6 rounded-xl border border-parchment-300 bg-parchment-100 p-4 sm:p-5">
+          {data.fileInput}
+          <p className="kicker">{t('data.menu')}</p>
+          <p className="mt-1 text-sm text-navy-500">{t('data.hint')} · {t('data.count', { n: resources.length })}</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button className="btn-primary" onClick={data.exportDb}><Download size={16} />{t('data.export')}</button>
+            <button className="btn-outline" onClick={data.pickImport}><Upload size={16} />{t('data.import')}</button>
+            <button className="btn-ghost text-red-800 hover:!bg-red-50" onClick={data.requestReset}><RotateCcw size={16} />{t('data.reset')}</button>
+          </div>
         </div>
       </section>
     </div>

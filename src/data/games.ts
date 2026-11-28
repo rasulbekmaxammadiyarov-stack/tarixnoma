@@ -1,7 +1,7 @@
-import { l, type Grade, type L } from './types';
+import { l, type EraItem, type Grade, type L, type MapQuestion } from './types';
 
 /* ─────────────── Era / empire identification ─────────────── */
-export interface Era { id: string; name: L; period: string; minGrade: Grade; clues: L[] }
+export interface Era extends EraItem { minGrade: Grade }
 
 export const ERAS: Era[] = [
   { id: 'egypt', name: l('Qadimgi Misr', 'Áyyemgi Mısır'), period: 'mil. avv. 3100–30', minGrade: 5, clues: [
@@ -42,7 +42,6 @@ export const erasForGrade = (g: Grade) => ERAS.filter((e) => e.minGrade <= g);
 
 /* ─────────────── Schematic map of Uzbekistan ─────────────── */
 export interface City { id: string; name: L; lat: number; lon: number }
-export interface MapQuestion { city: string; prompt: L }
 
 export const CITIES: City[] = [
   { id: 'nukus', name: l('Nukus', 'Nókis'), lat: 42.46, lon: 59.6 },

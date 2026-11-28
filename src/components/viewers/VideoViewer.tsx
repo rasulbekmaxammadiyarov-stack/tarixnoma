@@ -1,10 +1,9 @@
 import { ExternalLink, Film, Search } from 'lucide-react';
 import type { Resource } from '@/data/types';
 import { useI18n } from '@/i18n';
-import { topicById } from '@/data/topics';
 import { yearLabel } from '@/data/resources';
 import Modal from '../Modal';
-import BookmarkButton from '../BookmarkButton';
+import ResourceActions from '../ResourceActions';
 
 export function youtubeId(url?: string): string | null {
   if (!url) return null;
@@ -16,11 +15,11 @@ const isDirectVideo = (url?: string) => !!url && /\.(mp4|webm|ogg)(\?|$)/i.test(
 export default function VideoViewer({ r, onClose }: { r: Resource; onClose: () => void }) {
   const { t, tr, lang } = useI18n();
   const yt = youtubeId(r.url);
-  const topic = r.topicId ? topicById(r.topicId) : undefined;
+  const events = r.events ?? [];
   const searchUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(`${tr(r.title)} tarix`)}`;
 
   return (
-    <Modal title={tr(r.title)} subtitle={`${t('grade.label', { n: r.grade })} · ${r.durationMin ? `${r.durationMin} ${t('common.minutes')}` : t('typeSingle.video')}`} onClose={onClose} size="xl" dark allowFullscreen actions={<BookmarkButton id={r.id} className="!text-parchment/80 hover:!bg-white/10" />}>
+    <Modal title={tr(r.title)} subtitle={`${t('grade.label', { n: r.grade })} · ${r.durationMin ? `${r.durationMin} ${t('common.minutes')}` : t('typeSingle.video')}`} onClose={onClose} size="xl" dark allowFullscreen actions={<ResourceActions r={r} dark />}>
       <div className="p-3 sm:p-5">
         <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-black">
           {yt ? (
@@ -47,9 +46,9 @@ export default function VideoViewer({ r, onClose }: { r: Resource; onClose: () =
             <p className="text-parchment/80">{tr(r.description)}</p>
             <div className="mt-2 flex flex-wrap gap-1.5">{r.tags.map((x, i) => <span key={i} className="chip border-white/15 bg-white/5 text-parchment/80">{tr(x)}</span>)}</div>
           </div>
-          {topic && (
+          {events.length > 0 && (
             <ul className="space-y-1 text-sm text-parchment/70 sm:w-72">
-              {topic.events.map((e, i) => <li key={i}><b className="font-crest text-bronze-light">{yearLabel(e.year, lang)}</b> — {tr(e.text)}</li>)}
+              {events.map((e, i) => <li key={i}><b className="font-crest text-bronze-light">{yearLabel(e.year, lang)}</b> — {tr(e.text)}</li>)}
             </ul>
           )}
         </div>

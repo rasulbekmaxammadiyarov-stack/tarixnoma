@@ -1,72 +1,169 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { BUILTIN_RESOURCES } from '@/data/resources';
-import type { Resource } from '@/data/types';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { builtinResources } from '@/data/resources';
+import { GRADES, RESOURCE_TYPES, type Resource } from '@/data/types';
+import { useI18n } from '@/i18n';
+import { useDialog } from './dialog';
 
+/*
+ * Local database. On first visit every built-in template material is copied into
+ * localStorage together with the teacher's own materials, so all of them can be
+ * edited or deleted. "Reset to defaults" restores the shipped templates.
+ */
+const DB_KEY = 'tarixnoma.db.v2';
 const BM_KEY = 'tarixnoma.bookmarks';
-const CUSTOM_KEY = 'tarixnoma.custom';
+const LEGACY_CUSTOM_KEY = 'tarixnoma.custom';
+const DB_VERSION = 2;
 
-function read<T>(key: string, fallback: T): T {
+interface DbFile { app: 'tarixnoma'; version: number; savedAt: number; resources: Resource[]; bookmarks?: string[] }
+
+function readJSON<T>(key: string): T | null {
   try {
     const raw = localStorage.getItem(key);
-    return raw ? (JSON.parse(raw) as T) : fallback;
+    return raw ? (JSON.parse(raw) as T) : null;
   } catch {
-    return fallback;
+    return null;
   }
 }
-function write(key: string, value: unknown) {
-  try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* storage full or blocked */ }
+function writeJSON(key: string, value: unknown): boolean {
+  try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch { return false; }
 }
+
+function loadInitial(): Resource[] {
+  const db = readJSON<DbFile>(DB_KEY);
+  if (db && Array.isArray(db.resources)) return db.resources;
+  // first visit (or upgrade from v1): seed templates + migrate earlier custom materials
+  const legacy = readJSON<Resource[]>(LEGACY_CUSTOM_KEY) ?? [];
+  return [...legacy.map((r) => ({ ...r, custom: true })), ...builtinResources()];
+}
+
+/** Light validation for imported files: keeps only records that look like materials. */
+export function validResources(data: unknown): Resource[] | null {
+  const list = Array.isArray(data) ? data : data && typeof data === 'object' && Array.isArray((data as DbFile).resources) ? (data as DbFile).resources : null;
+  if (!list) return null;
+  const ok = list.filter((r): r is Resource =>
+    !!r && typeof r === 'object' && typeof r.id === 'string' && RESOURCE_TYPES.includes(r.type) &&
+    GRADES.includes(r.grade) && !!r.title && typeof r.title.uz === 'string');
+  return ok.map((r) => ({
+    ...r,
+    track: r.track ?? 'general',
+    description: r.description ?? { uz: '', kaa: '' },
+    tags: Array.isArray(r.tags) ? r.tags : [],
+  }));
+}
+
+export type EditTarget = { mode: 'new'; defaults?: Partial<Resource> } | { mode: 'edit'; resource: Resource };
 
 interface StoreValue {
   resources: Resource[];
-  custom: Resource[];
   bookmarks: string[];
   isBookmarked: (id: string) => boolean;
   toggleBookmark: (id: string) => void;
   clearBookmarks: () => void;
-  addCustom: (r: Resource) => void;
-  removeCustom: (id: string) => void;
-  /** Currently opened resource (viewer modal) */
+  saveResource: (r: Resource) => void;
+  requestDelete: (r: Resource) => Promise<boolean>;
+  requestReset: () => Promise<void>;
+  exportDb: () => void;
+  importDb: (file: File) => Promise<void>;
+  /** currently opened resource (viewer modal) */
   active: Resource | null;
   open: (r: Resource | null) => void;
-  uploadOpen: boolean;
-  setUploadOpen: (v: boolean) => void;
+  editing: EditTarget | null;
+  startEdit: (r: Resource) => void;
+  startNew: (defaults?: Partial<Resource>) => void;
+  closeEditor: () => void;
 }
 
 const StoreContext = createContext<StoreValue | null>(null);
 
 export function StoreProvider({ children }: { children: ReactNode }) {
-  const [bookmarks, setBookmarks] = useState<string[]>(() => read(BM_KEY, []));
-  const [custom, setCustom] = useState<Resource[]>(() => read(CUSTOM_KEY, []));
+  const { t } = useI18n();
+  const { confirm, toast } = useDialog();
+  const [resources, setResources] = useState<Resource[]>(loadInitial);
+  const [bookmarks, setBookmarks] = useState<string[]>(() => readJSON<string[]>(BM_KEY) ?? []);
   const [active, setActive] = useState<Resource | null>(null);
-  const [uploadOpen, setUploadOpen] = useState(false);
+  const [editing, setEditing] = useState<EditTarget | null>(null);
+  const warned = useRef(false);
 
-  useEffect(() => write(BM_KEY, bookmarks), [bookmarks]);
-  useEffect(() => write(CUSTOM_KEY, custom), [custom]);
+  useEffect(() => {
+    const ok = writeJSON(DB_KEY, { app: 'tarixnoma', version: DB_VERSION, savedAt: Date.now(), resources } satisfies DbFile);
+    if (ok) { try { localStorage.removeItem(LEGACY_CUSTOM_KEY); } catch { /* ignore */ } }
+    if (!ok && !warned.current) { warned.current = true; toast(t('data.storageFull'), 'error'); }
+  }, [resources, toast, t]);
+  useEffect(() => { writeJSON(BM_KEY, bookmarks); }, [bookmarks]);
 
-  const resources = useMemo(() => [...custom, ...BUILTIN_RESOURCES], [custom]);
   const bmSet = useMemo(() => new Set(bookmarks), [bookmarks]);
+  const toggleBookmark = useCallback((id: string) => setBookmarks((b) => (b.includes(id) ? b.filter((x) => x !== id) : [id, ...b])), []);
 
-  const toggleBookmark = useCallback((id: string) => {
-    setBookmarks((b) => (b.includes(id) ? b.filter((x) => x !== id) : [id, ...b]));
+  const saveResource = useCallback((r: Resource) => {
+    setResources((list) => {
+      const i = list.findIndex((x) => x.id === r.id);
+      if (i < 0) return [r, ...list];
+      const next = [...list];
+      next[i] = r;
+      return next;
+    });
+    setActive((a) => (a && a.id === r.id ? r : a));
   }, []);
 
+  const requestDelete = useCallback(async (r: Resource) => {
+    const yes = await confirm({
+      title: t('confirm.deleteTitle'), message: t('confirm.deleteText'),
+      hint: `«${r.title.uz}» — ${r.builtin ? t('confirm.deleteHintBuiltin') : t('confirm.deleteHint')}`,
+      confirmLabel: t('common.delete'), danger: true,
+    });
+    if (!yes) return false;
+    setResources((list) => list.filter((x) => x.id !== r.id));
+    setBookmarks((b) => b.filter((x) => x !== r.id));
+    setActive((a) => (a?.id === r.id ? null : a));
+    toast(t('data.deleted'));
+    return true;
+  }, [confirm, t, toast]);
+
+  const requestReset = useCallback(async () => {
+    const yes = await confirm({ title: t('data.reset'), message: t('confirm.resetText'), hint: t('confirm.resetHint'), confirmLabel: t('data.resetShort') });
+    if (!yes) return;
+    setResources((list) => [...list.filter((x) => !x.builtin), ...builtinResources()]);
+    setActive(null);
+    toast(t('data.resetDone'));
+  }, [confirm, t, toast]);
+
+  const exportDb = useCallback(() => {
+    const data: DbFile = { app: 'tarixnoma', version: DB_VERSION, savedAt: Date.now(), resources, bookmarks };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `tarixnoma-baza-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    toast(t('data.exported'));
+  }, [resources, bookmarks, t, toast]);
+
+  const importDb = useCallback(async (file: File) => {
+    let parsed: unknown;
+    try { parsed = JSON.parse(await file.text()); } catch { toast(t('data.importError'), 'error'); return; }
+    const list = validResources(parsed);
+    if (!list || list.length === 0) { toast(t('data.importError'), 'error'); return; }
+    const yes = await confirm({ title: t('data.import'), message: t('confirm.importText', { n: list.length }), hint: t('confirm.importHint'), confirmLabel: t('data.importShort') });
+    if (!yes) return;
+    const ids = new Set(list.map((r) => r.id));
+    setResources(list);
+    const bm = (parsed as DbFile).bookmarks;
+    setBookmarks(Array.isArray(bm) ? bm.filter((x) => ids.has(x)) : (b) => b.filter((x) => ids.has(x)));
+    setActive(null);
+    toast(t('data.imported', { n: list.length }));
+  }, [confirm, t, toast]);
+
   const value: StoreValue = {
-    resources,
-    custom,
-    bookmarks,
+    resources, bookmarks,
     isBookmarked: (id) => bmSet.has(id),
     toggleBookmark,
     clearBookmarks: () => setBookmarks([]),
-    addCustom: (r) => setCustom((c) => [r, ...c]),
-    removeCustom: (id) => {
-      setCustom((c) => c.filter((x) => x.id !== id));
-      setBookmarks((b) => b.filter((x) => x !== id));
-    },
-    active,
-    open: setActive,
-    uploadOpen,
-    setUploadOpen,
+    saveResource, requestDelete, requestReset, exportDb, importDb,
+    active, open: setActive,
+    editing,
+    startEdit: (r) => { setActive(null); setEditing({ mode: 'edit', resource: r }); },
+    startNew: (defaults) => setEditing({ mode: 'new', defaults }),
+    closeEditor: () => setEditing(null),
   };
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }

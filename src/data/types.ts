@@ -32,25 +32,55 @@ export interface Topic {
 export type GameKind = 'timeline' | 'matching' | 'era';
 
 export interface QuizData { mcq: MCQ[]; chrono?: HistEvent[] }
+export interface Slide { title: L; bullets: L[] }
+export interface LessonStage { title: L; min: number; text: L }
+export interface EraItem { id: string; name: L; period: string; clues: L[] }
+export interface MapQuestion { city: string; prompt: L }
 
+/**
+ * A material is fully self-contained: everything a viewer or game shows lives on
+ * the record itself, so built-in (template) materials can be edited like any other.
+ */
 export interface Resource {
   id: string;
   type: ResourceType;
   grade: Grade;
   track: Track;
+  /** links a built-in material to a curriculum topic (used by the topic filter) */
   topicId?: string;
   title: L;
   description: L;
   tags: L[];
-  /** user-created via "Material qo'shish" */
+  /** year / period badge shown on the card, e.g. "1370" or "mil. avv. 329" */
+  era?: L;
+  /** shipped with the app (restorable via "reset to defaults") */
+  builtin?: boolean;
+  /** a built-in material that the teacher has modified */
+  edited?: boolean;
+  /** created by the teacher via the add form */
   custom?: boolean;
   url?: string;
   durationMin?: number;
-  slides?: { title: L; bullets: L[] }[];
-  quiz?: QuizData;
-  game?: GameKind;
+  /** key dates (lesson, video) or timeline game events */
+  events?: HistEvent[];
+  /** glossary (lesson) or matching game pairs */
+  terms?: Term[];
+  /* lesson plan */
   objectives?: L[];
+  stages?: LessonStage[];
+  notes?: L;
+  homework?: L;
+  equipment?: L;
+  /* slides */
+  slides?: Slide[];
+  /* quiz */
+  quiz?: QuizData;
+  /* games */
+  game?: GameKind;
+  eras?: EraItem[];
+  mapQuestions?: MapQuestion[];
   createdAt?: number;
+  updatedAt?: number;
 }
 
 export const l = (uz: string, kaa: string): L => ({ uz, kaa });

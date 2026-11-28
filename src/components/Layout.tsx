@@ -3,9 +3,10 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { Bookmark, Home, Landmark, Menu, Plus, Search, X } from 'lucide-react';
 import { useI18n } from '@/i18n';
 import { useStore } from '@/context/store';
-import { GRADES, type Lang } from '@/data/types';
+import { GRADES, type Grade, type Lang } from '@/data/types';
 import Crest from './Crest';
-import AddMaterialModal from './AddMaterialModal';
+import MaterialEditor from './editor/MaterialEditor';
+import DataMenu from './DataMenu';
 import ResourceViewer from './viewers/ResourceViewer';
 
 function Logo() {
@@ -83,7 +84,7 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
 
 export default function Layout({ children }: { children: ReactNode }) {
   const { t } = useI18n();
-  const { bookmarks, uploadOpen, setUploadOpen } = useStore();
+  const { bookmarks, editing, startNew } = useStore();
   const [drawer, setDrawer] = useState(false);
   const [mobileSearch, setMobileSearch] = useState(false);
   const loc = useLocation();
@@ -105,7 +106,8 @@ export default function Layout({ children }: { children: ReactNode }) {
               <Bookmark size={20} />
               {bookmarks.length > 0 && <span className="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-bronze px-1 text-[10px] font-bold text-white">{bookmarks.length}</span>}
             </Link>
-            <button className="btn-gold !px-3" onClick={() => setUploadOpen(true)} title={t('nav.addMaterial')}>
+            <DataMenu />
+            <button className="btn-gold !px-3" onClick={() => startNew(gradeMatch ? { grade: Number(gradeMatch[1]) as Grade } : undefined)} title={t('nav.addMaterial')}>
               <Plus size={18} /><span className="hidden xl:inline">{t('nav.addMaterial')}</span>
             </button>
           </div>
@@ -141,7 +143,7 @@ export default function Layout({ children }: { children: ReactNode }) {
       )}
 
       <ResourceViewer />
-      {uploadOpen && <AddMaterialModal defaultGrade={gradeMatch ? (Number(gradeMatch[1]) as never) : undefined} />}
+      {editing && <MaterialEditor key={editing.mode === 'edit' ? editing.resource.id : 'new'} />}
     </div>
   );
 }

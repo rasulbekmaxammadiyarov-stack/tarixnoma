@@ -1,6 +1,7 @@
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { I18nProvider } from '@/i18n';
 import { StoreProvider } from '@/context/store';
+import { DialogProvider } from '@/context/dialog';
 import Layout from '@/components/Layout';
 import HomePage from '@/pages/HomePage';
 import GradePage from '@/pages/GradePage';
@@ -10,6 +11,7 @@ import BookmarksPage from '@/pages/BookmarksPage';
 export default function App() {
   return (
     <I18nProvider>
+      <DialogProvider>
       <StoreProvider>
         <HashRouter>
           <Layout>
@@ -23,6 +25,7 @@ export default function App() {
           </Layout>
         </HashRouter>
       </StoreProvider>
+      </DialogProvider>
     </I18nProvider>
   );
 }

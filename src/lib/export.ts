@@ -1,4 +1,3 @@
-import { topicById } from '@/data/topics';
 import { yearLabel } from '@/data/resources';
 import type { L, Lang, Resource } from '@/data/types';
 
@@ -29,35 +28,27 @@ function wrap(title: string, body: string, lang: Lang) {
   return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><title>${esc(title)}</title><style>${DOC_STYLE}</style></head><body>${body}</body></html>`;
 }
 
-export const LESSON_STAGES: { key: string; min: number }[] = [
-  { key: 'org', min: 2 }, { key: 'check', min: 5 }, { key: 'new', min: 18 },
-  { key: 'practice', min: 12 }, { key: 'assess', min: 5 }, { key: 'home', min: 3 },
-];
-
 export function lessonPlanHtml(r: Resource, t: T, tr: Tr, lang: Lang) {
-  const topic = r.topicId ? topicById(r.topicId) : undefined;
   const objectives = (r.objectives ?? []).map((o) => `<li>${esc(tr(o))}</li>`).join('');
-  const stageDetail = (key: string) => {
-    if (!topic) return '';
-    if (key === 'new') return topic.points.map((p) => esc(tr(p))).join('; ');
-    if (key === 'practice') return topic.terms.map((x) => esc(tr(x.term))).join(', ');
-    if (key === 'assess') return topic.questions.map((q) => esc(tr(q.q))).join(' ');
-    if (key === 'home') return esc(t('lesson.homeworkText'));
-    return '';
-  };
-  const rows = LESSON_STAGES.map((s) => `<tr><td>${esc(t(`lesson.stages.${s.key}`))}</td><td>${s.min} ${t('common.minutes')}</td><td>${stageDetail(s.key)}</td></tr>`).join('');
-  const dates = topic ? `<h2>${t('lesson.keyDates')}</h2><ul>${topic.events.map((e) => `<li><b>${yearLabel(e.year, lang)}</b> — ${esc(tr(e.text))}</li>`).join('')}</ul>` : '';
-  const terms = topic ? `<h2>${t('lesson.keyTerms')}</h2><ul>${topic.terms.map((x) => `<li><b>${esc(tr(x.term))}</b> — ${esc(tr(x.def))}</li>`).join('')}</ul>` : '';
+  const stages = r.stages ?? [];
+  let elapsed = 0;
+  const rows = stages.map((s) => {
+    const from = elapsed; elapsed += Number(s.min) || 0;
+    return `<tr><td>${esc(tr(s.title))}</td><td>${from}–${elapsed} ${t('common.minutes')}</td><td>${esc(tr(s.text))}</td></tr>`;
+  }).join('');
+  const events = r.events ?? [], terms = r.terms ?? [];
+  const dates = events.length ? `<h2>${t('lesson.keyDates')}</h2><ul>${events.map((e) => `<li><b>${yearLabel(e.year, lang)}</b> — ${esc(tr(e.text))}</li>`).join('')}</ul>` : '';
+  const glossary = terms.length ? `<h2>${t('lesson.keyTerms')}</h2><ul>${terms.map((x) => `<li><b>${esc(tr(x.term))}</b> — ${esc(tr(x.def))}</li>`).join('')}</ul>` : '';
   const body = `
     <h1>${esc(tr(r.title))}</h1>
     <div class="meta">${t('grade.label', { n: r.grade })} · ${t(`track.${r.track}`)} · ${t('typeSingle.lesson')}</div>
     <p>${esc(tr(r.description))}</p>
     ${objectives ? `<h2>${t('lesson.objectives')}</h2><ol>${objectives}</ol>` : ''}
-    <h2>${t('lesson.equipment')}</h2><p>${esc(t('lesson.equipmentText'))}</p>
-    <h2>${t('lesson.timeline')}</h2><table><tr><th>${t('lesson.template')}</th><th>${t('common.duration')}</th><th></th></tr>${rows}</table>
-    ${dates}${terms}
-    <h2>${t('lesson.notes')}</h2><p class="note">${esc(t('lesson.noteText'))}</p>
-    <h2>${t('lesson.homework')}</h2><p>${esc(t('lesson.homeworkText'))}</p>
+    ${tr(r.equipment) ? `<h2>${t('lesson.equipment')}</h2><p>${esc(tr(r.equipment))}</p>` : ''}
+    ${rows ? `<h2>${t('editor.stages')}</h2><table><tr><th>${t('editor.stageTitle')}</th><th>${t('common.duration')}</th><th>${t('editor.stageText')}</th></tr>${rows}</table>` : ''}
+    ${dates}${glossary}
+    ${tr(r.notes) ? `<h2>${t('lesson.notes')}</h2><p class="note">${esc(tr(r.notes))}</p>` : ''}
+    ${tr(r.homework) ? `<h2>${t('lesson.homework')}</h2><p>${esc(tr(r.homework))}</p>` : ''}
     ${r.url ? `<p>🔗 ${esc(r.url)}</p>` : ''}`;
   return wrap(tr(r.title), body, lang);
 }

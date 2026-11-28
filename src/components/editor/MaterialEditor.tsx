@@ -1,0 +1,336 @@
+import { useMemo, useState, type FormEvent } from 'react';
+import { Pencil, Plus, Save } from 'lucide-react';
+import { useI18n } from '@/i18n';
+import { useStore } from '@/context/store';
+import { useDialog } from '@/context/dialog';
+import { CITIES } from '@/data/games';
+import { DEFAULT_EQUIPMENT, DEFAULT_HOMEWORK, DEFAULT_NOTES, defaultStages } from '@/data/resources';
+import { GRADES, RESOURCE_TYPES, hasTracks, l, type GameKind, type Grade, type L, type MCQ, type Resource, type ResourceType, type Track } from '@/data/types';
+import Modal from '../Modal';
+import TypeIcon from '../TypeIcon';
+import { BiInput, BiLines, EventsEditor, ListEditor, Section, TermsEditor } from './fields';
+
+const blank = () => l('', '');
+const emptyQ = (): MCQ => ({ q: blank(), options: [blank(), blank(), blank(), blank()], answer: 0 });
+const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x));
+
+/** Make sure the structures a type needs exist (used for new materials and type switches). */
+function withTypeDefaults(d: Resource): Resource {
+  const r = { ...d };
+  if (r.type === 'lesson') {
+    r.objectives ??= [];
+    r.stages ??= defaultStages();
+    r.notes ??= clone(DEFAULT_NOTES); r.homework ??= clone(DEFAULT_HOMEWORK); r.equipment ??= clone(DEFAULT_EQUIPMENT);
+    r.events ??= []; r.terms ??= [];
+  }
+  if (r.type === 'slides') r.slides ??= [{ title: blank(), bullets: [] }];
+  if (r.type === 'video') { r.events ??= []; r.durationMin ??= 10; }
+  if (r.type === 'quiz') r.quiz ??= { mcq: [emptyQ()], chrono: [] };
+  if (r.type === 'game') {
+    if (r.game === 'timeline') r.events ??= [];
+    if (r.game === 'matching') r.terms ??= [];
+    if (r.game === 'era') { r.eras ??= []; r.mapQuestions ??= []; }
+  }
+  return r;
+}
+
+/** Deep pass on save: trim text and fill an empty Karakalpak value from Uzbek. */
+function finalizeText<T>(x: T): T {
+  if (Array.isArray(x)) return x.map(finalizeText) as T;
+  if (x && typeof x === 'object') {
+    const o = x as Record<string, unknown>;
+    const keys = Object.keys(o);
+    if (keys.length === 2 && typeof o.uz === 'string' && typeof o.kaa === 'string') {
+      const uz = o.uz.trim(), kaa = o.kaa.trim();
+      return { uz: uz || kaa, kaa: kaa || uz } as T;
+    }
+    return Object.fromEntries(keys.map((k) => [k, finalizeText(o[k])])) as T;
+  }
+  return x;
+}
+const hasText = (v?: L) => !!v && !!(v.uz.trim() || v.kaa.trim());
+
+/** Drop empty rows so a half-filled form never produces broken materials. */
+function clean(r: Resource): Resource {
+  const out = { ...r };
+  if (out.objectives) out.objectives = out.objectives.filter(hasText);
+  if (out.events) out.events = out.events.filter((e) => hasText(e.text));
+  if (out.terms) out.terms = out.terms.filter((x) => hasText(x.term));
+  if (out.stages) out.stages = out.stages.filter((s) => hasText(s.title) || hasText(s.text));
+  if (out.slides) out.slides = out.slides.filter((s) => hasText(s.title) || s.bullets.some(hasText));
+  if (out.quiz) {
+    out.quiz = {
+      mcq: out.quiz.mcq.filter((q) => hasText(q.q) && q.options.filter(hasText).length >= 2).map((q) => {
+        const kept = q.options.map((o, i) => ({ o, i })).filter(({ o }) => hasText(o));
+        const answer = Math.max(0, kept.findIndex(({ i }) => i === q.answer));
+        return { ...q, options: kept.map(({ o }) => o), answer };
+      }),
+      chrono: (out.quiz.chrono ?? []).filter((e) => hasText(e.text)),
+    };
+  }
+  if (out.eras) out.eras = out.eras.filter((e) => hasText(e.name)).map((e) => ({ ...e, clues: e.clues.filter(hasText) }));
+  if (out.mapQuestions) out.mapQuestions = out.mapQuestions.filter((q) => hasText(q.prompt));
+  if (!hasText(out.era)) delete out.era;
+  return out;
+}
+
+export default function MaterialEditor() {
+  const { t } = useI18n();
+  const { editing, closeEditor, saveResource, open } = useStore();
+  const { confirm, toast } = useDialog();
+  const isEdit = editing?.mode === 'edit';
+
+  const initial = useMemo<Resource>(() => {
+    if (editing?.mode === 'edit') return withTypeDefaults(clone(editing.resource));
+    const d = editing?.mode === 'new' ? editing.defaults ?? {} : {};
+    return withTypeDefaults({
+      id: '', type: 'lesson', grade: 7, track: 'uzbekistan', title: blank(), description: blank(), tags: [], ...d,
+    } as Resource);
+  }, [editing]);
+  const [draft, setDraft] = useState<Resource>(initial);
+  const [error, setError] = useState('');
+  const set = (patch: Partial<Resource>) => setDraft((d) => ({ ...d, ...patch }));
+  const dirty = JSON.stringify(draft) !== JSON.stringify(initial);
+
+  const tagText = (k: 'uz' | 'kaa') => draft.tags.map((x) => x[k]).join(', ');
+  const [tagsRaw, setTagsRaw] = useState({ uz: tagText('uz'), kaa: tagText('kaa') });
+  const setTags = (k: 'uz' | 'kaa', v: string) => {
+    const next = { ...tagsRaw, [k]: v };
+    setTagsRaw(next);
+    const a = next.uz.split(','), b = next.kaa.split(',');
+    const tags: L[] = [];
+    for (let i = 0; i < Math.max(a.length, b.length); i++) {
+      const tag = l((a[i] ?? '').trim(), (b[i] ?? '').trim());
+      if (tag.uz || tag.kaa) tags.push(tag);
+    }
+    set({ tags });
+  };
+
+  const tryClose = async () => {
+    if (!dirty || (await confirm({ title: t('confirm.discardTitle'), message: t('confirm.discard'), confirmLabel: t('common.close'), danger: true }))) closeEditor();
+  };
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!hasText(draft.title)) { setError(t('upload.required')); document.getElementById('editor-title')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+    const now = Date.now();
+    let r = clean(finalizeText(draft));
+    r = {
+      ...r,
+      track: hasTracks(r.grade) ? (r.track === 'general' && r.type !== 'game' ? 'uzbekistan' : r.track) : 'general',
+      url: r.url?.trim() || undefined,
+      updatedAt: now,
+    };
+    if (isEdit) {
+      if (r.builtin) r.edited = true;
+    } else {
+      r = { ...r, id: `custom-${now.toString(36)}${Math.random().toString(36).slice(2, 6)}`, custom: true, createdAt: now };
+    }
+    saveResource(r);
+    closeEditor();
+    toast(isEdit ? t('data.saved') : t('data.added'));
+    if (!isEdit) open(r);
+  };
+
+  const trackOptions: Track[] = hasTracks(draft.grade) ? (draft.type === 'game' ? ['uzbekistan', 'world', 'general'] : ['uzbekistan', 'world']) : ['general'];
+  const gameKinds: (GameKind | 'link')[] = ['timeline', 'matching', 'era', 'link'];
+  const stagesTotal = (draft.stages ?? []).reduce((a, s) => a + (Number(s.min) || 0), 0);
+
+  return (
+    <Modal
+      title={<span className="flex items-center gap-2">{isEdit ? <Pencil size={20} className="text-bronze" /> : <Plus size={20} className="text-bronze" />}{isEdit ? t('editor.titleEdit') : t('editor.titleNew')}</span>}
+      subtitle={t('editor.subtitle')}
+      onClose={tryClose}
+      size="xl"
+    >
+      <form onSubmit={submit} className="space-y-8 p-4 sm:p-6" noValidate>
+        {/* ── general ── */}
+        <Section title={t('editor.general')}>
+          <div>
+            <span className="label">{t('upload.type')}</span>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+              {RESOURCE_TYPES.map((x) => (
+                <button type="button" key={x} onClick={() => setDraft((d) => withTypeDefaults({ ...d, type: x as ResourceType, game: x === 'game' ? d.game ?? 'timeline' : d.game }))}
+                  aria-pressed={draft.type === x}
+                  className={`flex flex-col items-center gap-1 rounded-xl border-2 px-2 py-3 text-xs font-semibold transition ${draft.type === x ? 'border-bronze bg-bronze-pale text-bronze-dark' : 'border-parchment-300 bg-parchment-50 text-navy-500 hover:border-bronze/50'}`}>
+                  <TypeIcon type={x} size={20} />{t(`typeSingle.${x}`)}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <label className="block">
+              <span className="label">{t('upload.grade')}</span>
+              <select className="input" value={draft.grade} onChange={(e) => {
+                const g = Number(e.target.value) as Grade;
+                set({ grade: g, track: hasTracks(g) ? (draft.track === 'general' && draft.type !== 'game' ? 'uzbekistan' : draft.track) : 'general' });
+              }}>
+                {GRADES.map((g) => <option key={g} value={g}>{t('grade.label', { n: g })}</option>)}
+              </select>
+            </label>
+            <label className="block">
+              <span className="label">{t('upload.track')}</span>
+              <select className="input" value={trackOptions.includes(draft.track) ? draft.track : trackOptions[0]} disabled={trackOptions.length === 1} onChange={(e) => set({ track: e.target.value as Track })}>
+                {trackOptions.map((x) => <option key={x} value={x}>{t(`track.${x}`)}</option>)}
+              </select>
+            </label>
+            <div>
+              <span className="label">{t('editor.era')}</span>
+              <div className="grid grid-cols-2 gap-2">
+                {(['uz', 'kaa'] as const).map((k) => (
+                  <div key={k} className="relative">
+                    <span className={`absolute left-2 top-2 z-10 rounded px-1 text-[9px] font-bold ${k === 'uz' ? 'bg-navy text-parchment' : 'bg-bronze text-white'}`}>{k === 'uz' ? 'UZ' : 'QQ'}</span>
+                    <input className="input !pl-9 font-crest" value={draft.era?.[k] ?? ''} placeholder={k === 'uz' ? '1370' : ''} title={t('editor.eraHint')} aria-label={`${t('editor.era')} (${k})`}
+                      onChange={(e) => set({ era: { ...(draft.era ?? blank()), [k]: e.target.value } })} />
+                  </div>
+                ))}
+              </div>
+              <span className="mt-0.5 block text-[11px] text-navy-500">{t('editor.eraHint')}</span>
+            </div>
+          </div>
+          <div id="editor-title">
+            <BiInput label={t('editor.titleField')} required value={draft.title} onChange={(title) => { set({ title }); setError(''); }} placeholder="Amir Temur davlatining boshqaruv tizimi" />
+            {error && <span className="mt-1 block text-xs font-medium text-red-600">{error}</span>}
+          </div>
+          <BiInput label={t('editor.description')} value={draft.description} onChange={(description) => set({ description })} multiline rows={3} />
+          <div>
+            <span className="label">{t('editor.tags')}</span>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <input className="input" value={tagsRaw.uz} onChange={(e) => setTags('uz', e.target.value)} placeholder="UZ: Temuriylar, XIV asr" aria-label={`${t('editor.tags')} (uz)`} />
+              <input className="input" value={tagsRaw.kaa} onChange={(e) => setTags('kaa', e.target.value)} placeholder="QQ: Temuriyler, XIV ásir" aria-label={`${t('editor.tags')} (kaa)`} />
+            </div>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-[1fr_180px]">
+            <label className="block">
+              <span className="label">{t('upload.url')}</span>
+              <input className="input" type="url" value={draft.url ?? ''} onChange={(e) => set({ url: e.target.value })} placeholder="https://www.youtube.com/watch?v=…" />
+            </label>
+            {draft.type === 'video' && (
+              <label className="block">
+                <span className="label">{t('upload.duration')}</span>
+                <input className="input" type="number" min={1} value={draft.durationMin ?? ''} onChange={(e) => set({ durationMin: e.target.value ? Number(e.target.value) : undefined })} />
+              </label>
+            )}
+          </div>
+        </Section>
+
+        {/* ── type-specific ── */}
+        <Section title={`${t('editor.content')}: ${t(`tabs.${draft.type}`)}`}>
+          {draft.type === 'lesson' && (
+            <>
+              <BiLines label={t('editor.objectives')} value={draft.objectives ?? []} onChange={(objectives) => set({ objectives })} />
+              <ListEditor label={`${t('editor.stages')} · ${t('editor.totalMinutes', { n: stagesTotal })}`} items={draft.stages ?? []} onChange={(stages) => set({ stages })}
+                make={() => ({ title: blank(), min: 5, text: blank() })}
+                render={(s, setS) => (
+                  <div className="space-y-2">
+                    <div className="grid gap-2 sm:grid-cols-[1fr_96px]">
+                      <BiInput value={s.title} onChange={(title) => setS({ ...s, title })} placeholder={t('editor.stageTitle')} />
+                      <input type="number" min={0} className="input font-crest" value={s.min} onChange={(e) => setS({ ...s, min: Number(e.target.value) || 0 })} aria-label={t('editor.minutes')} title={t('editor.minutes')} />
+                    </div>
+                    <BiInput value={s.text} onChange={(text) => setS({ ...s, text })} placeholder={t('editor.stageText')} multiline rows={2} />
+                  </div>
+                )} />
+              <BiInput label={t('editor.notes')} value={draft.notes} onChange={(notes) => set({ notes })} multiline rows={3} />
+              <BiInput label={t('editor.equipment')} value={draft.equipment} onChange={(equipment) => set({ equipment })} />
+              <BiInput label={t('editor.homework')} value={draft.homework} onChange={(homework) => set({ homework })} multiline rows={2} />
+              <EventsEditor label={t('editor.events')} items={draft.events ?? []} onChange={(events) => set({ events })} />
+              <TermsEditor label={t('editor.terms')} items={draft.terms ?? []} onChange={(terms) => set({ terms })} />
+            </>
+          )}
+
+          {draft.type === 'slides' && (
+            <ListEditor label={t('editor.slides')} addLabel={`${t('common.add')}: ${t('editor.slide')}`} items={draft.slides ?? []} onChange={(slides) => set({ slides })}
+              make={() => ({ title: blank(), bullets: [] })}
+              render={(s, setS, i) => (
+                <div className="space-y-2">
+                  <BiInput value={s.title} onChange={(title) => setS({ ...s, title })} placeholder={`${t('editor.slideTitle')} ${i + 1}`} />
+                  <BiLines label={t('editor.bullets')} value={s.bullets} onChange={(bullets) => setS({ ...s, bullets })} rows={3} />
+                </div>
+              )} />
+          )}
+
+          {draft.type === 'video' && (
+            <EventsEditor label={t('editor.events')} items={draft.events ?? []} onChange={(events) => set({ events })} />
+          )}
+
+          {draft.type === 'quiz' && draft.quiz && (
+            <>
+              <ListEditor label={t('editor.questions')} addLabel={`${t('common.add')}: ${t('editor.question')}`} items={draft.quiz.mcq}
+                onChange={(mcq) => set({ quiz: { ...draft.quiz!, mcq } })} make={emptyQ}
+                render={(q, setQ, qi) => (
+                  <div className="space-y-2">
+                    <BiInput value={q.q} onChange={(v) => setQ({ ...q, q: v })} placeholder={`${t('editor.question')} ${qi + 1}`} />
+                    <p className="text-[11px] text-navy-500">{t('upload.correctHint')}</p>
+                    <div className="space-y-1.5">
+                      {q.options.map((o, oi) => (
+                        <div key={oi} className="flex items-start gap-2">
+                          <label className={`mt-1.5 flex shrink-0 cursor-pointer items-center gap-1 rounded-md px-1.5 py-1 text-xs font-bold ${q.answer === oi ? 'bg-emerald-600 text-white' : 'bg-parchment-200 text-navy-500'}`} title={t('editor.correct')}>
+                            <input type="radio" className="accent-emerald-600" name={`ans-${qi}`} checked={q.answer === oi} onChange={() => setQ({ ...q, answer: oi })} />
+                            {'ABCD'[oi]}
+                          </label>
+                          <div className="flex-1"><BiInput value={o} onChange={(v) => setQ({ ...q, options: q.options.map((y, j) => (j === oi ? v : y)) })} placeholder={t('editor.option', { n: oi + 1 })} /></div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )} />
+              <EventsEditor label={t('editor.chrono')} items={draft.quiz.chrono ?? []} onChange={(chrono) => set({ quiz: { ...draft.quiz!, chrono } })} />
+            </>
+          )}
+
+          {draft.type === 'game' && (
+            <>
+              <div>
+                <span className="label">{t('editor.gameKind')}</span>
+                <div className="flex flex-wrap gap-2">
+                  {gameKinds.map((k) => {
+                    const on = (draft.game ?? 'link') === k;
+                    return (
+                      <button type="button" key={k} aria-pressed={on} onClick={() => setDraft((d) => withTypeDefaults({ ...d, game: k === 'link' ? undefined : k }))}
+                        className={`rounded-lg border-2 px-3 py-1.5 text-sm font-semibold ${on ? 'border-bronze bg-bronze-pale text-bronze-dark' : 'border-parchment-300 text-navy-500 hover:border-bronze/50'}`}>
+                        {t(`tabsGame.${k}`)}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+              {draft.game === 'timeline' && <EventsEditor label={t('editor.timelineEvents')} items={draft.events ?? []} onChange={(events) => set({ events })} />}
+              {draft.game === 'matching' && <TermsEditor label={t('editor.pairs')} items={draft.terms ?? []} onChange={(terms) => set({ terms })} />}
+              {draft.game === 'era' && (
+                <>
+                  <ListEditor label={t('editor.eras')} items={draft.eras ?? []} onChange={(eras) => set({ eras })}
+                    make={() => ({ id: `era-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, name: blank(), period: '', clues: [] })}
+                    render={(e, setE) => (
+                      <div className="space-y-2">
+                        <div className="grid gap-2 sm:grid-cols-[1fr_180px]">
+                          <BiInput value={e.name} onChange={(name) => setE({ ...e, name })} placeholder={t('editor.eraName')} />
+                          <input className="input font-crest" value={e.period} onChange={(ev) => setE({ ...e, period: ev.target.value })} placeholder={t('editor.period')} aria-label={t('editor.period')} />
+                        </div>
+                        <BiLines label={t('editor.clues')} value={e.clues} onChange={(clues) => setE({ ...e, clues })} rows={3} />
+                      </div>
+                    )} />
+                  <ListEditor label={t('editor.mapQuestions')} items={draft.mapQuestions ?? []} onChange={(mapQuestions) => set({ mapQuestions })}
+                    make={() => ({ city: CITIES[0].id, prompt: blank() })}
+                    render={(q, setQ) => (
+                      <div className="grid gap-2 sm:grid-cols-[170px_1fr]">
+                        <select className="input" value={q.city} onChange={(e) => setQ({ ...q, city: e.target.value })} aria-label={t('editor.city')}>
+                          {CITIES.map((c) => <option key={c.id} value={c.id}>{c.name.uz} / {c.name.kaa}</option>)}
+                        </select>
+                        <BiInput value={q.prompt} onChange={(prompt) => setQ({ ...q, prompt })} placeholder={t('editor.prompt')} />
+                      </div>
+                    )} />
+                </>
+              )}
+              {!draft.game && <p className="rounded-lg bg-bronze-pale px-3 py-2 text-sm text-bronze-dark">{t('upload.gameNote')}</p>}
+            </>
+          )}
+        </Section>
+
+        <div className="sticky bottom-0 z-20 -mx-4 flex justify-end gap-2 border-t border-parchment-300 bg-parchment-50/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6">
+          <button type="button" className="btn-ghost" onClick={tryClose}>{t('common.cancel')}</button>
+          <button type="submit" className="btn-gold"><Save size={16} />{isEdit ? t('editor.save') : t('editor.create')}</button>
+        </div>
+      </form>
+    </Modal>
+  );
+}

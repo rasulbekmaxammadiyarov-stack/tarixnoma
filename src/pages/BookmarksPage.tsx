@@ -5,7 +5,8 @@ import ResourceCard, { EmptyState } from '@/components/ResourceCard';
 
 export default function BookmarksPage() {
   const { t } = useI18n();
-  const { resources, bookmarks, clearBookmarks, custom } = useStore();
+  const { resources, bookmarks, clearBookmarks } = useStore();
+  const custom = resources.filter((r) => r.custom);
   const saved = bookmarks.map((id) => resources.find((r) => r.id === id)).filter(Boolean) as typeof resources;
   return (
     <div className="space-y-10">

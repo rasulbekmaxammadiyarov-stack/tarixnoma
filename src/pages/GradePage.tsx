@@ -4,7 +4,7 @@ import { ChevronRight, Globe2, Landmark, Layers, Plus, Search } from 'lucide-rea
 import { useI18n } from '@/i18n';
 import { useStore } from '@/context/store';
 import { GRADES, RESOURCE_TYPES, hasTracks, type Grade, type ResourceType, type Track } from '@/data/types';
-import { TOPICS, topicById } from '@/data/topics';
+import { TOPICS } from '@/data/topics';
 import { haystack, matchesTrack, normalize } from '@/data/resources';
 import Crest from '@/components/Crest';
 import ResourceCard, { EmptyState } from '@/components/ResourceCard';
@@ -14,7 +14,7 @@ export default function GradePage() {
   const { grade: gParam } = useParams();
   const grade = Number(gParam) as Grade;
   const { t, tr } = useI18n();
-  const { resources, setUploadOpen } = useStore();
+  const { resources, startNew } = useStore();
   const [params, setParams] = useSearchParams();
   const tab = (RESOURCE_TYPES.includes(params.get('tab') as ResourceType) ? params.get('tab') : 'lesson') as ResourceType;
   const trackParam = params.get('track');
@@ -32,7 +32,7 @@ export default function GradePage() {
   const topics = TOPICS.filter((x) => x.grade === grade && (track === 'all' || x.track === track));
   const list = useMemo(() => {
     const nq = normalize(q.trim());
-    return gradeResources.filter((r) => r.type === tab && (!topic || r.topicId === topic) && (!nq || haystack(r, r.topicId ? topicById(r.topicId) : undefined).includes(nq)));
+    return gradeResources.filter((r) => r.type === tab && (!topic || r.topicId === topic) && (!nq || haystack(r).includes(nq)));
   }, [gradeResources, tab, topic, q]);
 
   if (!GRADES.includes(grade)) return <Navigate to="/" replace />;
@@ -95,7 +95,7 @@ export default function GradePage() {
           <option value="">{t('search.allTopics')}</option>
           {topics.map((x) => <option key={x.id} value={x.id}>{tr(x.title)}</option>)}
         </select>
-        <button className="btn-outline shrink-0" onClick={() => setUploadOpen(true)}><Plus size={16} />{t('nav.addMaterial')}</button>
+        <button className="btn-outline shrink-0" onClick={() => startNew({ grade, type: tab, ...(track !== 'all' ? { track } : {}) })}><Plus size={16} />{t('nav.addMaterial')}</button>
       </div>
 
       <div className="mt-5">

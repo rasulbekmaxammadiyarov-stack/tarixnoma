@@ -1,24 +1,17 @@
 import { CalendarDays, ClipboardList, FileDown, Lightbulb, Printer, Target, Wrench, BookMarked, ExternalLink } from 'lucide-react';
 import type { Resource } from '@/data/types';
 import { useI18n } from '@/i18n';
-import { topicById } from '@/data/topics';
 import { yearLabel } from '@/data/resources';
-import { LESSON_STAGES, downloadDoc, lessonPlanHtml, openPrint } from '@/lib/export';
+import { downloadDoc, lessonPlanHtml, openPrint } from '@/lib/export';
 import Modal from '../Modal';
-import BookmarkButton from '../BookmarkButton';
+import ResourceActions from '../ResourceActions';
 
 export default function LessonViewer({ r, onClose }: { r: Resource; onClose: () => void }) {
   const { t, tr, lang } = useI18n();
-  const topic = r.topicId ? topicById(r.topicId) : undefined;
   const html = () => lessonPlanHtml(r, t, tr, lang);
-  const stageText = (key: string) => {
-    if (!topic) return '';
-    if (key === 'new') return topic.points.map(tr).join(' · ');
-    if (key === 'practice') return topic.terms.map((x) => tr(x.term)).join(', ');
-    if (key === 'assess') return topic.questions.map((q) => tr(q.q)).join(' ');
-    if (key === 'home') return t('lesson.homeworkText');
-    return '';
-  };
+  const stages = r.stages ?? [];
+  const events = r.events ?? [];
+  const terms = r.terms ?? [];
   let elapsed = 0;
 
   return (
@@ -26,7 +19,7 @@ export default function LessonViewer({ r, onClose }: { r: Resource; onClose: () 
       title={tr(r.title)}
       subtitle={`${t('grade.label', { n: r.grade })} · ${t(`track.${r.track}`)} · ${t('typeSingle.lesson')}`}
       onClose={onClose}
-      actions={<BookmarkButton id={r.id} />}
+      actions={<ResourceActions r={r} />}
     >
       <div className="sticky top-0 z-10 flex flex-wrap gap-2 border-b border-parchment-300 bg-parchment-100/95 px-4 py-2.5 backdrop-blur sm:px-6">
         <button className="btn-primary" onClick={() => openPrint(html())}><Printer size={16} />{t('lesson.printPdf')}</button>
@@ -48,44 +41,50 @@ export default function LessonViewer({ r, onClose }: { r: Resource; onClose: () 
             </Section>
           )}
 
-          <Section icon={<Wrench size={18} />} title={t('lesson.equipment')}><p>{t('lesson.equipmentText')}</p></Section>
+          {tr(r.equipment) && <Section icon={<Wrench size={18} />} title={t('lesson.equipment')}><p>{tr(r.equipment)}</p></Section>}
 
-          <Section icon={<ClipboardList size={18} />} title={t('lesson.timeline')}>
+          <Section icon={<ClipboardList size={18} />} title={t('editor.stages')}>
             <ol className="relative space-y-3 border-l-2 border-bronze/30 pl-5">
-              {LESSON_STAGES.map((s) => {
-                const from = elapsed; elapsed += s.min;
+              {stages.map((s, i) => {
+                const from = elapsed; elapsed += Number(s.min) || 0;
                 return (
-                  <li key={s.key} className="relative">
+                  <li key={i} className="relative">
                     <span className="absolute -left-[27px] top-1 h-3 w-3 rounded-full border-2 border-bronze bg-parchment-50" />
                     <div className="flex flex-wrap items-baseline gap-x-2">
-                      <span className="font-semibold text-navy">{t(`lesson.stages.${s.key}`)}</span>
+                      <span className="font-semibold text-navy">{tr(s.title)}</span>
                       <span className="chip">{from}–{elapsed} {t('common.minutes')}</span>
                     </div>
-                    {stageText(s.key) && <p className="mt-0.5 text-sm text-navy-500">{stageText(s.key)}</p>}
+                    {tr(s.text) && <p className="mt-0.5 text-sm text-navy-500">{tr(s.text)}</p>}
                   </li>
                 );
               })}
             </ol>
-            <div className="mt-3 flex h-2 overflow-hidden rounded-full">
-              {LESSON_STAGES.map((s, i) => <div key={s.key} style={{ flex: s.min }} className={['bg-navy', 'bg-navy-500', 'bg-bronze', 'bg-bronze-light', 'bg-[#365314]', 'bg-navy-300'][i]} title={t(`lesson.stages.${s.key}`)} />)}
-            </div>
+            {stages.length > 0 && (
+              <div className="mt-3 flex h-2 overflow-hidden rounded-full">
+                {stages.map((s, i) => <div key={i} style={{ flex: Number(s.min) || 0 }} className={['bg-navy', 'bg-navy-500', 'bg-bronze', 'bg-bronze-light', 'bg-[#365314]', 'bg-navy-300'][i % 6]} title={tr(s.title)} />)}
+              </div>
+            )}
           </Section>
 
-          {topic && (
+          {(events.length > 0 || terms.length > 0) && (
             <div className="grid gap-x-6 sm:grid-cols-2">
-              <Section icon={<CalendarDays size={18} />} title={t('lesson.keyDates')}>
-                <ul className="space-y-1.5">{topic.events.map((e, i) => <li key={i}><b className="font-crest text-bronze-dark">{yearLabel(e.year, lang)}</b> — {tr(e.text)}</li>)}</ul>
-              </Section>
-              <Section icon={<BookMarked size={18} />} title={t('lesson.keyTerms')}>
-                <dl className="space-y-1.5">{topic.terms.map((x, i) => <div key={i}><dt className="inline font-semibold">{tr(x.term)}</dt> — <dd className="inline">{tr(x.def)}</dd></div>)}</dl>
-              </Section>
+              {events.length > 0 && (
+                <Section icon={<CalendarDays size={18} />} title={t('lesson.keyDates')}>
+                  <ul className="space-y-1.5">{events.map((e, i) => <li key={i}><b className="font-crest text-bronze-dark">{yearLabel(e.year, lang)}</b> — {tr(e.text)}</li>)}</ul>
+                </Section>
+              )}
+              {terms.length > 0 && (
+                <Section icon={<BookMarked size={18} />} title={t('lesson.keyTerms')}>
+                  <dl className="space-y-1.5">{terms.map((x, i) => <div key={i}><dt className="inline font-semibold">{tr(x.term)}</dt> — <dd className="inline">{tr(x.def)}</dd></div>)}</dl>
+                </Section>
+              )}
             </div>
           )}
 
-          <Section icon={<Lightbulb size={18} />} title={t('lesson.notes')}>
-            <p className="rounded-lg border-l-4 border-bronze-light bg-bronze-pale px-4 py-3 text-sm">{t('lesson.noteText')}</p>
-          </Section>
-          <Section icon={<ClipboardList size={18} />} title={t('lesson.homework')}><p>{t('lesson.homeworkText')}</p></Section>
+          {tr(r.notes) && <Section icon={<Lightbulb size={18} />} title={t('lesson.notes')}>
+            <p className="whitespace-pre-line rounded-lg border-l-4 border-bronze-light bg-bronze-pale px-4 py-3 text-sm">{tr(r.notes)}</p>
+          </Section>}
+          {tr(r.homework) && <Section icon={<ClipboardList size={18} />} title={t('lesson.homework')}><p className="whitespace-pre-line">{tr(r.homework)}</p></Section>}
         </div>
       </div>
     </Modal>

@@ -4,7 +4,7 @@ import type { Resource } from '@/data/types';
 import { useI18n } from '@/i18n';
 import { openPrint, slidesHtml } from '@/lib/export';
 import Modal, { useFullscreen } from '../Modal';
-import BookmarkButton from '../BookmarkButton';
+import ResourceActions from '../ResourceActions';
 
 type Slide = NonNullable<Resource['slides']>[number];
 
@@ -80,7 +80,7 @@ export default function SlidesViewer({ r, onClose }: { r: Resource; onClose: () 
   }
 
   return (
-    <Modal title={tr(r.title)} subtitle={`${t('grade.label', { n: r.grade })} · ${t('common.slidesCount', { n: slides.length })}`} onClose={onClose} size="xl" actions={<BookmarkButton id={r.id} />}>
+    <Modal title={tr(r.title)} subtitle={`${t('grade.label', { n: r.grade })} · ${t('common.slidesCount', { n: slides.length })}`} onClose={onClose} size="xl" actions={<ResourceActions r={r} />}>
       <div className="sticky top-0 z-10 flex flex-wrap gap-2 border-b border-parchment-300 bg-parchment-100/95 px-4 py-2.5 backdrop-blur sm:px-6">
         {slides.length > 0 && <button className="btn-gold" onClick={startPresenting}><Play size={16} />{t('slides.present')}</button>}
         {slides.length > 0 && <button className="btn-outline" onClick={() => openPrint(slidesHtml(r, tr, lang))}><Printer size={16} />{t('slides.printDeck')}</button>}

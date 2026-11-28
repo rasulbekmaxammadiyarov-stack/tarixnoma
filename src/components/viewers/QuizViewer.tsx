@@ -4,7 +4,7 @@ import type { HistEvent, MCQ, Resource } from '@/data/types';
 import { useI18n } from '@/i18n';
 import { openPrint, quizHtml, shuffle, shuffleStable } from '@/lib/export';
 import Modal, { useFullscreen } from '../Modal';
-import BookmarkButton from '../BookmarkButton';
+import ResourceActions from '../ResourceActions';
 import OrderList from '@/games/OrderList';
 
 type Mode = 'menu' | 'self' | 'classroom';
@@ -28,7 +28,7 @@ export default function QuizViewer({ r, onClose }: { r: Resource; onClose: () =>
   if (mode === 'classroom') return <Classroom key={runKey} r={r} steps={steps} onExit={() => setMode('menu')} />;
 
   return (
-    <Modal title={tr(r.title)} subtitle={`${t('grade.label', { n: r.grade })} · ${t('common.questionsCount', { n: steps.length })}`} onClose={onClose} actions={<BookmarkButton id={r.id} />}>
+    <Modal title={tr(r.title)} subtitle={`${t('grade.label', { n: r.grade })} · ${t('common.questionsCount', { n: steps.length })}`} onClose={onClose} actions={<ResourceActions r={r} />}>
       <div className="sticky top-0 z-10 flex flex-wrap gap-2 border-b border-parchment-300 bg-parchment-100/95 px-4 py-2.5 backdrop-blur sm:px-6">
         <button className={mode === 'self' ? 'btn-primary' : 'btn-outline'} onClick={() => { setRunKey((k) => k + 1); setMode('self'); }}><UserCheck size={16} />{t('quiz.selfCheck')}</button>
         <button className="btn-gold" onClick={() => { setRunKey((k) => k + 1); setMode('classroom'); }}><MonitorPlay size={16} />{t('quiz.classroom')}</button>

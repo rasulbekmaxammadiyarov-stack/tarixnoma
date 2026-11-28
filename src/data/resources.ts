@@ -1,11 +1,47 @@
 import { TOPICS } from './topics';
-import { GRADES, hasTracks, l, type Grade, type MCQ, type Resource, type Topic, type Track } from './types';
+import { ERAS, MAP_QUESTIONS } from './games';
+import {
+  GRADES, hasTracks, l, type Grade, type HistEvent, type L, type LessonStage, type MCQ, type Resource, type Topic, type Track,
+} from './types';
 
-const tagFor: Record<Track, ReturnType<typeof l>> = {
+const tagFor: Record<Track, L> = {
   general: l('Umumiy tarix', 'Ulıwma tariyx'),
   uzbekistan: l('O‘zbekiston tarixi', 'Ózbekstan tariyxı'),
   world: l('Jahon tarixi', 'Dúnya tariyxı'),
 };
+
+export function yearLabel(year: number, lang: 'uz' | 'kaa') {
+  if (year < 0) return lang === 'uz' ? `mil. avv. ${-year}` : `b.e.sh. ${-year}`;
+  return String(year);
+}
+export const eraOf = (e?: HistEvent): L | undefined => (e ? l(yearLabel(e.year, 'uz'), yearLabel(e.year, 'kaa')) : undefined);
+
+/* ── Default lesson-plan texts (also used as a template for new lesson plans) ── */
+export const DEFAULT_NOTES = l(
+  'Darsni xarita va vaqt chizig‘i bilan boshlang. Asosiy sanalarni doskaga yozib, mavzu oxirida «Vaqt chizig‘i» o‘yini orqali mustahkamlang. Guruh ishida har bir guruhga bitta tayanch tushunchani tushuntirib berish vazifasini bering.',
+  'Sabaqtı karta hám waqıt sızıǵı menen baslań. Tiykarǵı sánelerdi taxtaǵa jazıp, tema aqırında «Waqıt sızıǵı» oyını arqalı bekkemleń. Topar jumısında hár bir toparǵa bir tayanısh túsinikti túsindirip beriw tapsırmasın beriń.',
+);
+export const DEFAULT_HOMEWORK = l(
+  'Mavzuni o‘qish, 3 ta muhim sanani vaqt chizig‘iga joylashtirish va qisqa esse (5–7 gap) yozish.',
+  'Temanı oqıw, 3 áhmiyetli sáneni waqıt sızıǵına jaylastırıw hám qısqa esse (5–7 gáp) jazıw.',
+);
+export const DEFAULT_EQUIPMENT = l(
+  'Tarixiy xarita, proyektor, taqdimot, tarqatma kartochkalar',
+  'Tariyxıy karta, proektor, prezentaciya, tarqatpa kartochkalar',
+);
+const join = (items: L[], sep: string): L => l(items.map((x) => x.uz).join(sep), items.map((x) => x.kaa).join(sep));
+
+export function defaultStages(t?: Topic): LessonStage[] {
+  const blank = l('', '');
+  return [
+    { title: l('Tashkiliy qism', 'Shólkemlestiriw bólimi'), min: 2, text: l('Salomlashish, davomatni aniqlash, darsga tayyorgarlik', 'Sálemlesiw, qatnasıwdı anıqlaw, sabaqqa tayarlıq') },
+    { title: l('Uy vazifasini tekshirish', 'Úy tapsırmasın tekseriw'), min: 5, text: l('Savol-javob, o‘tgan mavzu bo‘yicha qisqa so‘rov', 'Soraw-juwap, ótken tema boyınsha qısqa soraw') },
+    { title: l('Yangi mavzu bayoni', 'Jańa temanı túsindiriw'), min: 18, text: t ? join(t.points, ' · ') : blank },
+    { title: l('Mustahkamlash (guruhlarda ishlash)', 'Bekkemlew (toparlarda islew)'), min: 12, text: t ? join(t.terms.map((x) => x.term), ', ') : blank },
+    { title: l('Baholash va yakun', 'Bahalaw hám juwmaq'), min: 5, text: t ? join(t.questions.map((x) => x.q), ' ') : blank },
+    { title: l('Uyga vazifa', 'Úyge tapsırma'), min: 3, text: DEFAULT_HOMEWORK },
+  ];
+}
 
 /** Build "which definition matches this term" questions from a topic's glossary. */
 function termQuestions(topic: Topic, pool: Topic[]): MCQ[] {
@@ -39,14 +75,9 @@ function slidesFor(t: Topic): Resource['slides'] {
   ];
 }
 
-export function yearLabel(year: number, lang: 'uz' | 'kaa') {
-  if (year < 0) return lang === 'uz' ? `mil. avv. ${-year}` : `b.e.sh. ${-year}`;
-  return String(year);
-}
-
 function buildTopicResources(t: Topic): Resource[] {
   const pool = TOPICS.filter((x) => x.grade === t.grade);
-  const base = { grade: t.grade, track: t.track, topicId: t.id };
+  const base = { grade: t.grade, track: t.track, topicId: t.id, builtin: true, era: eraOf(t.events[0]) };
   const tags = [tagFor[t.track], ...t.terms.slice(0, 2).map((x) => x.term)];
   return [
     {
@@ -57,12 +88,12 @@ function buildTopicResources(t: Topic): Resource[] {
         l('Tayanch tushunchalarni o‘z so‘zlari bilan izohlaydi', 'Tayanısh túsiniklerdi óz sózleri menen túsindiredi'),
         l('Milliy va umuminsoniy merosga hurmat tuyg‘usi shakllanadi', 'Milliy hám ulıwma insaniy mieraske húrmet sezimi qáliplesedi'),
       ],
+      stages: defaultStages(t), notes: DEFAULT_NOTES, homework: DEFAULT_HOMEWORK, equipment: DEFAULT_EQUIPMENT,
+      events: t.events, terms: t.terms,
     },
+    { ...base, id: `slides-${t.id}`, type: 'slides', title: t.title, description: t.summary, tags, slides: slidesFor(t) },
     {
-      ...base, id: `slides-${t.id}`, type: 'slides', title: t.title, description: t.summary, tags, slides: slidesFor(t),
-    },
-    {
-      ...base, id: `video-${t.id}`, type: 'video', title: t.title, durationMin: t.videoMin, tags,
+      ...base, id: `video-${t.id}`, type: 'video', title: t.title, durationMin: t.videoMin, tags, events: t.events,
       description: l(`Videodars: ${t.summary.uz}`, `Videosabaq: ${t.summary.kaa}`),
     },
     {
@@ -77,16 +108,19 @@ function gameResources(grade: Grade): Resource[] {
   const tracks: Track[] = hasTracks(grade) ? ['uzbekistan', 'world'] : ['general'];
   const out: Resource[] = [];
   for (const track of tracks) {
+    const topics = TOPICS.filter((x) => x.grade === grade && (x.track === track || track === 'general'));
+    const events = topics.flatMap((x) => x.events);
     const suffix = track === 'general' ? l('', '') : l(` — ${tagFor[track].uz}`, ` — ${tagFor[track].kaa}`);
+    const common = { grade, track, builtin: true, type: 'game' as const };
     out.push(
       {
-        id: `game-timeline-${grade}-${track}`, type: 'game', game: 'timeline', grade, track,
+        ...common, id: `game-timeline-${grade}-${track}`, game: 'timeline', events, era: eraOf([...events].sort((a, b) => a.year - b.year)[0]),
         title: l(`Vaqt chizig‘i quruvchisi${suffix.uz}`, `Waqıt sızıǵın dúziwshi${suffix.kaa}`),
         description: l('Voqealarni sudrab, to‘g‘ri xronologik tartibda joylashtiring.', 'Waqıyalardı súyrep, durıs xronologiyalıq tártipte jaylastırıń.'),
         tags: [tagFor[track], l('Drag & drop', 'Drag & drop')],
       },
       {
-        id: `game-matching-${grade}-${track}`, type: 'game', game: 'matching', grade, track,
+        ...common, id: `game-matching-${grade}-${track}`, game: 'matching', terms: topics.flatMap((x) => x.terms),
         title: l(`Shaxs va atama juftliklari${suffix.uz}`, `Tulǵa hám termin jupları${suffix.kaa}`),
         description: l('Kartochkalarni ochib, atamani ta’rifi bilan juftlang.', 'Kartochkalardı ashıp, termindi anıqlaması menen juplań.'),
         tags: [tagFor[track], l('Xotira o‘yini', 'Yad oyını')],
@@ -94,7 +128,9 @@ function gameResources(grade: Grade): Resource[] {
     );
   }
   out.push({
-    id: `game-era-${grade}`, type: 'game', game: 'era', grade, track: 'general',
+    id: `game-era-${grade}`, type: 'game', game: 'era', grade, track: 'general', builtin: true,
+    eras: ERAS.filter((e) => e.minGrade <= grade).map(({ id, name, period, clues }) => ({ id, name, period, clues })),
+    mapQuestions: MAP_QUESTIONS,
     title: l('Xarita va davr viktorinasi', 'Karta hám dáwir viktorinası'),
     description: l('Belgilar bo‘yicha saltanatni aniqlang va xaritada shaharni toping.', 'Belgiler boyınsha saltanattı anıqlań hám kartada qalanı tabıń.'),
     tags: [l('Xarita', 'Karta'), l('Viktorina', 'Viktorina')],
@@ -109,7 +145,7 @@ function finalQuizzes(grade: Grade): Resource[] {
     const events = ts.flatMap((t) => t.events).sort((a, b) => a.year - b.year);
     const pick = events.filter((_, i) => i % Math.ceil(events.length / 5 || 1) === 0).slice(0, 5);
     return {
-      id: `quiz-final-${grade}-${track}`, type: 'quiz' as const, grade, track,
+      id: `quiz-final-${grade}-${track}`, type: 'quiz' as const, grade, track, builtin: true, era: eraOf(events[0]),
       title: l(`${grade}-sinf: yakuniy nazorat testi${track === 'general' ? '' : ` (${tagFor[track].uz})`}`,
         `${grade}-klass: juwmaqlawshı qadaǵalaw testi${track === 'general' ? '' : ` (${tagFor[track].kaa})`}`),
       description: l('Sinfdagi barcha mavzular bo‘yicha umumlashtiruvchi test', 'Klasstaǵı barlıq temalar boyınsha ulıwmalastırıwshı test'),
@@ -119,11 +155,15 @@ function finalQuizzes(grade: Grade): Resource[] {
   });
 }
 
-export const BUILTIN_RESOURCES: Resource[] = [
-  ...TOPICS.flatMap(buildTopicResources),
-  ...GRADES.flatMap(finalQuizzes),
-  ...GRADES.flatMap(gameResources),
-];
+/** Fresh copy of the shipped template materials (deep-cloned so edits never touch the originals). */
+export function builtinResources(): Resource[] {
+  const list: Resource[] = [
+    ...TOPICS.flatMap(buildTopicResources),
+    ...GRADES.flatMap(finalQuizzes),
+    ...GRADES.flatMap(gameResources),
+  ];
+  return JSON.parse(JSON.stringify(list));
+}
 
 /** Track filter: "general" resources (e.g. map quiz) show under every track. */
 export function matchesTrack(r: Resource, filter: Track | 'all') {
@@ -135,12 +175,16 @@ export function normalize(s: string) {
   return s.toLowerCase().replace(/[áóúıǵńʻ‘’'ʼ`]/g, (c) => FOLD[c] ?? c).normalize('NFD').replace(/[̀-ͯ]/g, '');
 }
 
-/** Search haystack covers both languages so either spelling finds the material. */
-export function haystack(r: Resource, topic?: Topic) {
-  const parts = [r.title.uz, r.title.kaa, r.description.uz, r.description.kaa, ...r.tags.flatMap((x) => [x.uz, x.kaa])];
-  if (topic) {
-    parts.push(...topic.points.flatMap((x) => [x.uz, x.kaa]), ...topic.events.flatMap((e) => [String(Math.abs(e.year)), e.text.uz, e.text.kaa]),
-      ...topic.terms.flatMap((x) => [x.term.uz, x.term.kaa]));
-  }
+/** Search haystack built from the material's own content, in both languages. */
+export function haystack(r: Resource) {
+  const parts: string[] = [];
+  const add = (x?: L) => { if (x) parts.push(x.uz, x.kaa); };
+  add(r.title); add(r.description); add(r.era); r.tags.forEach(add);
+  r.objectives?.forEach(add);
+  r.events?.forEach((e) => { parts.push(String(Math.abs(e.year))); add(e.text); });
+  r.terms?.forEach((x) => { add(x.term); add(x.def); });
+  r.slides?.forEach((s) => { add(s.title); s.bullets.forEach(add); });
+  r.quiz?.mcq.forEach((q) => add(q.q));
+  r.eras?.forEach((e) => add(e.name));
   return normalize(parts.join(' '));
 }

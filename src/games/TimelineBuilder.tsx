@@ -21,7 +21,7 @@ export default function TimelineBuilder({ events }: { events: HistEvent[] }) {
   }, [events, round]);
   const sorted = useMemo(() => [...deck].sort((a, b) => a.year - b.year), [deck]);
 
-  const [slots, setSlots] = useState<(HistEvent | null)[]>(() => Array(COUNT).fill(null));
+  const [slots, setSlots] = useState<(HistEvent | null)[]>(() => Array(deck.length).fill(null));
   const [pool, setPool] = useState<HistEvent[]>(deck);
   const [selected, setSelected] = useState<HistEvent | null>(null);
   const [dragging, setDragging] = useState<HistEvent | null>(null);
@@ -98,7 +98,7 @@ export default function TimelineBuilder({ events }: { events: HistEvent[] }) {
       <p className="label">{t('games.timeline.line')}</p>
       <div className="relative mb-6">
         <div className="absolute left-0 right-0 top-6 hidden h-1 rounded bg-gradient-to-r from-navy via-bronze to-bronze-light md:block" />
-        <div className="grid gap-3 md:grid-cols-6">
+        <div className="grid gap-3 md:grid-cols-[repeat(var(--n),minmax(0,1fr))]" style={{ "--n": slots.length } as React.CSSProperties}>
           {slots.map((s, i) => (
             <div key={i}
               onDragOver={(e) => e.preventDefault()}

@@ -1,16 +1,12 @@
-import { Clock, Layers, ListChecks, Sparkles, Trash2, UserRound } from 'lucide-react';
+import { Clock, Layers, ListChecks, PenLine, Sparkles, UserRound } from 'lucide-react';
 import type { Resource } from '@/data/types';
 import { useI18n } from '@/i18n';
 import { useStore } from '@/context/store';
 import TypeIcon, { TYPE_COLORS } from './TypeIcon';
-import BookmarkButton from './BookmarkButton';
-import { yearLabel } from '@/data/resources';
-import { topicById } from '@/data/topics';
+import ResourceActions from './ResourceActions';
 
 function Thumb({ r }: { r: Resource }) {
-  const { tr, lang } = useI18n();
-  const topic = r.topicId ? topicById(r.topicId) : undefined;
-  const firstYear = topic?.events[0];
+  const { tr } = useI18n();
   const pattern = {
     lesson: 'from-navy to-navy-700', slides: 'from-bronze to-bronze-dark', video: 'from-[#7C2D12] to-[#431407]',
     quiz: 'from-[#365314] to-[#1a2e05]', game: 'from-[#4C1D95] to-[#2e1065]',
@@ -21,7 +17,7 @@ function Thumb({ r }: { r: Resource }) {
       <div className="meander-light absolute inset-x-0 bottom-2 rotate-180 opacity-60" />
       <TypeIcon type={r.type} size={84} strokeWidth={1} className="absolute -right-3 -top-1 text-white/10" />
       <div className="absolute inset-x-4 bottom-6 flex items-end justify-between gap-2 text-parchment">
-        <span className="font-crest text-2xl font-bold drop-shadow">{firstYear ? yearLabel(firstYear.year, lang) : `${r.grade}`}</span>
+        <span className="font-crest text-2xl font-bold drop-shadow">{r.era ? tr(r.era) : `${r.grade}`}</span>
         {r.type === 'slides' && r.slides && <span className="chip border-white/20 bg-black/30 text-parchment"><Layers size={12} />{r.slides.length}</span>}
         {r.type === 'video' && r.durationMin && <span className="chip border-white/20 bg-black/40 text-parchment"><Clock size={12} />{r.durationMin}:00</span>}
         {r.type === 'quiz' && r.quiz && <span className="chip border-white/20 bg-black/30 text-parchment"><ListChecks size={12} />{r.quiz.mcq.length + (r.quiz.chrono?.length ? 1 : 0)}</span>}
@@ -38,7 +34,7 @@ function Thumb({ r }: { r: Resource }) {
 
 export default function ResourceCard({ r, showGrade = false }: { r: Resource; showGrade?: boolean }) {
   const { t, tr } = useI18n();
-  const { open, removeCustom } = useStore();
+  const { open } = useStore();
   return (
     <article className="group card flex cursor-pointer flex-col transition hover:-translate-y-0.5 hover:border-bronze/60 hover:shadow-lift" onClick={() => open(r)}>
       <Thumb r={r} />
@@ -49,6 +45,7 @@ export default function ResourceCard({ r, showGrade = false }: { r: Resource; sh
           </span>
           {showGrade && <span className="chip">{t('grade.label', { n: r.grade })}</span>}
           {r.custom && <span className="chip border-bronze/30 bg-bronze-pale text-bronze-dark"><UserRound size={11} />{t('common.custom')}</span>}
+          {r.edited && <span className="chip border-navy-300 bg-navy-50 text-navy-700"><PenLine size={11} />{t('common.edited')}</span>}
         </div>
         <h3 className="line-clamp-2 text-base font-semibold leading-snug text-navy group-hover:text-bronze-dark">{tr(r.title)}</h3>
         <p className="mt-1 line-clamp-2 text-sm text-navy-500">{tr(r.description)}</p>
@@ -56,14 +53,7 @@ export default function ResourceCard({ r, showGrade = false }: { r: Resource; sh
           <div className="flex min-w-0 flex-wrap gap-1">
             {r.tags.slice(0, 2).map((tag, i) => <span key={i} className="chip truncate">{tr(tag)}</span>)}
           </div>
-          <div className="flex shrink-0 items-center">
-            {r.custom && (
-              <button className="rounded-lg p-2 text-navy-500 hover:bg-red-50 hover:text-red-700" onClick={(e) => { e.stopPropagation(); removeCustom(r.id); }} aria-label={t('common.remove')} title={t('common.remove')}>
-                <Trash2 size={16} />
-              </button>
-            )}
-            <BookmarkButton id={r.id} />
-          </div>
+          <div className="-mr-2 shrink-0"><ResourceActions r={r} size={17} /></div>
         </div>
       </div>
     </article>

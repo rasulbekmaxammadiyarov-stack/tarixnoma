@@ -5,7 +5,6 @@ import { useI18n } from '@/i18n';
 import { useStore } from '@/context/store';
 import { GRADES, RESOURCE_TYPES } from '@/data/types';
 import { haystack, normalize } from '@/data/resources';
-import { topicById } from '@/data/topics';
 import ResourceCard, { EmptyState } from '@/components/ResourceCard';
 
 export default function SearchPage() {
@@ -23,7 +22,7 @@ export default function SearchPage() {
       if (type && r.type !== type) return false;
       if (grade && r.grade !== Number(grade)) return false;
       if (!terms.length) return true;
-      const h = haystack(r, r.topicId ? topicById(r.topicId) : undefined);
+      const h = haystack(r);
       return terms.every((x) => h.includes(x));
     });
   }, [resources, q, type, grade]);

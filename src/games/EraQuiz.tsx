@@ -1,20 +1,22 @@
 import { useMemo, useState } from 'react';
 import { Lightbulb, Map as MapIcon, ScrollText } from 'lucide-react';
-import type { Grade } from '@/data/types';
+import type { EraItem, MapQuestion } from '@/data/types';
 import { useI18n } from '@/i18n';
-import { AMU_DARYA, ARAL_SEA, CITIES, MAP_QUESTIONS, SYR_DARYA, UZ_OUTLINE, erasForGrade, type Era } from '@/data/games';
+import { AMU_DARYA, ARAL_SEA, CITIES, SYR_DARYA, UZ_OUTLINE } from '@/data/games';
 import { shuffle } from '@/lib/export';
 import GameHud, { WinBanner } from './GameHud';
 
 const ROUNDS = 6;
 
-export default function EraQuiz({ grade }: { grade: Grade }) {
+export default function EraQuiz({ eras, mapQuestions }: { eras: EraItem[]; mapQuestions: MapQuestion[] }) {
   const { t } = useI18n();
-  const [mode, setMode] = useState<'era' | 'map'>('era');
+  const canEra = eras.length >= 2;
+  const canMap = mapQuestions.length >= 1;
+  const [mode, setMode] = useState<'era' | 'map'>(canEra ? 'era' : 'map');
   const [round, setRound] = useState(0);
   const tabs = [
-    { id: 'era' as const, icon: ScrollText, label: t('games.era.modeEra') },
-    { id: 'map' as const, icon: MapIcon, label: t('games.era.modeMap') },
+    ...(canEra ? [{ id: 'era' as const, icon: ScrollText, label: t('games.era.modeEra') }] : []),
+    ...(canMap ? [{ id: 'map' as const, icon: MapIcon, label: t('games.era.modeMap') }] : []),
   ];
   return (
     <div>
@@ -26,17 +28,16 @@ export default function EraQuiz({ grade }: { grade: Grade }) {
           </button>
         ))}
       </div>
-      {mode === 'era' ? <EraMode key={`e${round}`} grade={grade} onRestart={() => setRound((r) => r + 1)} /> : <MapMode key={`m${round}`} onRestart={() => setRound((r) => r + 1)} />}
+      {mode === 'era' ? <EraMode key={`e${round}`} pool={eras} onRestart={() => setRound((r) => r + 1)} /> : <MapMode key={`m${round}`} questions={mapQuestions} onRestart={() => setRound((r) => r + 1)} />}
     </div>
   );
 }
 
-function EraMode({ grade, onRestart }: { grade: Grade; onRestart: () => void }) {
+function EraMode({ pool, onRestart }: { pool: EraItem[]; onRestart: () => void }) {
   const { t, tr } = useI18n();
-  const pool = erasForGrade(grade);
   const rounds = useMemo(() => shuffle(pool).slice(0, Math.min(ROUNDS, pool.length)).map((era) => ({
     era,
-    options: shuffle([era, ...shuffle(pool.filter((e) => e.id !== era.id)).slice(0, 3)]) as Era[],
+    options: shuffle([era, ...shuffle(pool.filter((e) => e.id !== era.id)).slice(0, 3)]),
   })), [pool]);
   const [i, setI] = useState(0);
   const [clues, setClues] = useState(1);
@@ -49,7 +50,7 @@ function EraMode({ grade, onRestart }: { grade: Grade; onRestart: () => void }) 
   const pick = (id: string) => {
     if (picked) return;
     setPicked(id);
-    if (id === cur.era.id) setScore((s) => s + (4 - clues));
+    if (id === cur.era.id) setScore((s) => s + Math.max(1, 4 - clues));
   };
 
   return (
@@ -58,14 +59,14 @@ function EraMode({ grade, onRestart }: { grade: Grade; onRestart: () => void }) 
       <div className="frame p-5 sm:p-6">
         <p className="kicker mb-3">{t('games.era.which')}</p>
         <ol className="space-y-2">
-          {cur.era.clues.slice(0, picked ? 3 : clues).map((c, j) => (
+          {cur.era.clues.slice(0, picked ? cur.era.clues.length : clues).map((c, j) => (
             <li key={j} className="flex items-center gap-3 animate-fade-in">
               <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-bronze font-crest text-sm font-bold text-white">{j + 1}</span>
               <span className="font-display text-lg text-navy sm:text-xl">{tr(c)}</span>
             </li>
           ))}
         </ol>
-        {!picked && clues < 3 && (
+        {!picked && clues < cur.era.clues.length && (
           <button className="btn-ghost mt-3 !px-2 text-bronze" onClick={() => setClues((c) => c + 1)}><Lightbulb size={16} />{t('games.era.clue')} +1 <span className="text-xs text-navy-300">(−1)</span></button>
         )}
       </div>
@@ -83,7 +84,7 @@ function EraMode({ grade, onRestart }: { grade: Grade; onRestart: () => void }) 
       </div>
       {picked && (
         <div className="mt-4 flex items-center justify-between gap-3">
-          <p className={`font-semibold ${picked === cur.era.id ? 'text-emerald-700' : 'text-red-600'}`}>{picked === cur.era.id ? `${t('common.correct')} +${4 - clues}` : `${t('common.wrong')} — ${tr(cur.era.name)}`}</p>
+          <p className={`font-semibold ${picked === cur.era.id ? 'text-emerald-700' : 'text-red-600'}`}>{picked === cur.era.id ? `${t('common.correct')} +${Math.max(1, 4 - clues)}` : `${t('common.wrong')} — ${tr(cur.era.name)}`}</p>
           <button className="btn-primary" onClick={() => { setI(i + 1); setClues(1); setPicked(null); }}>{t('common.next')}</button>
         </div>
       )}
@@ -99,10 +100,10 @@ const py = (lat: number) => (LAT0 - lat) * K;
 const path = (pts: [number, number][], close = false) => pts.map(([lo, la], i) => `${i ? 'L' : 'M'}${px(lo).toFixed(1)} ${py(la).toFixed(1)}`).join(' ') + (close ? 'Z' : '');
 const W = px(73.6), H = py(36.8);
 
-function MapMode({ onRestart }: { onRestart: () => void }) {
+function MapMode({ questions, onRestart }: { questions: MapQuestion[]; onRestart: () => void }) {
   const { t, tr, lang } = useI18n();
   const uz = lang === 'uz';
-  const rounds = useMemo(() => shuffle(MAP_QUESTIONS).slice(0, ROUNDS), []);
+  const rounds = useMemo(() => shuffle(questions).slice(0, ROUNDS), [questions]);
   const [i, setI] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);
   const [score, setScore] = useState(0);
