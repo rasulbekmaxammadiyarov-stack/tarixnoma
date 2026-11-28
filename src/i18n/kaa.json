@@ -1,0 +1,97 @@
+{
+  "app": { "name": "TarixNoma", "tagline": "Tariyx muǵallimleri ushın cifrlı arxiv", "footer": "Tariyx muǵallimleri ushın tálim platforması. Barlıq úlgi materiallar tálim maqsetinde tayarlanǵan." },
+  "lang": { "uz": "O‘zbekcha", "kaa": "Qaraqalpaqsha", "label": "Til" },
+  "nav": { "home": "Bas bet", "grades": "Klasslar", "bookmarks": "Saqlanǵanlar", "addMaterial": "Material qosıw", "menu": "Menyu", "close": "Jabıw" },
+  "grade": { "label": "{n}-klass", "short": "{n}-klass", "materials": "{n} material", "open": "Klassqa ótiw" },
+  "gradeEra": {
+    "5": "Tariyxtan gúrrińler",
+    "6": "Áyyemgi dúnya",
+    "7": "Áyyemgi hám erte orta ásirler",
+    "8": "Orta ásirler hám Temuriyler",
+    "9": "Xanlıqlar dáwiri hám Jańa dáwir",
+    "10": "XIX–XX ásir basları",
+    "11": "Eń jańa tariyx hám ǵárezsizlik"
+  },
+  "track": { "all": "Barlıǵı", "general": "Ulıwma tariyx", "uzbekistan": "Ózbekstan tariyxı", "world": "Dúnya tariyxı" },
+  "tabs": { "lesson": "Sabaq islenbeleri", "slides": "Slaydlar", "video": "Videolar", "quiz": "Testler", "game": "Interaktiv oyınlar" },
+  "typeSingle": { "lesson": "Sabaq islenbesi", "slides": "Prezentaciya", "video": "Video", "quiz": "Test", "game": "Oyın" },
+  "home": {
+    "heroKicker": "Cifrlı tariyx arxivi",
+    "heroTitle": "Hár bir sabaqtı tariyxıy sayaxatqa aylandırıń",
+    "heroText": "5–11-klasslar ushın sabaq islenbeleri, prezentaciyalar, videolar, testler hám interaktiv oyınlar — barlıǵı bir jerde, ózbek hám qaraqalpaq tillerinde.",
+    "chooseGrade": "Klasstı tańlań",
+    "chooseGradeText": "Hár bir klass oqıw baǵdarlamasına sáykes materiallar toplamı",
+    "stats": { "materials": "Materiallar", "grades": "Klasslar", "games": "Oyınlar", "langs": "Tiller" },
+    "featured": "Usınıs etilgen materiallar",
+    "quickTools": "Muǵallim quralları",
+    "toolSearch": "Barlıq klasslar hám material túrleri boyınsha izlew",
+    "toolBookmarks": "Sabaqqa kerekli materiallardı saqlap qoyıń",
+    "toolClassroom": "Testlerdi proektorda «Klass rejimi»nde ótkeriń",
+    "toolUpload": "Óz materiallarıńızdı qosıń hám sınap kóriń"
+  },
+  "search": {
+    "placeholder": "Tema, tulǵa yamasa sáne boyınsha izlew…",
+    "inGrade": "Usı bólimde izlew…",
+    "results": "Izlew nátiyjeleri",
+    "resultsFor": "«{q}» boyınsha {n} nátiyje",
+    "empty": "Hesh nárse tabılmadı",
+    "emptyHint": "Basqa gilt sóz benen urınıp kóriń yamasa filtrlerdi tazalań.",
+    "allTopics": "Barlıq temalar",
+    "topic": "Tema",
+    "type": "Material túri",
+    "allTypes": "Barlıq túrler",
+    "allGrades": "Barlıq klasslar",
+    "start": "Izlew ushın gilt sóz kirgiziń"
+  },
+  "common": {
+    "open": "Ashıw", "preview": "Kóriw", "download": "Júklep alıw", "print": "Baspaǵa shıǵarıw", "close": "Jabıw",
+    "save": "Saqlaw", "saved": "Saqlanǵan", "remove": "Óshiriw", "cancel": "Biykar etiw", "back": "Artqa",
+    "next": "Keyingi", "prev": "Aldıńǵı", "start": "Baslaw", "restart": "Qaytadan", "check": "Tekseriw",
+    "minutes": "min", "slidesCount": "{n} slayd", "questionsCount": "{n} soraw", "custom": "Meniń materialım",
+    "fullscreen": "Tolıq ekran", "exitFullscreen": "Tolıq ekrannan shıǵıw", "of": "/", "score": "Nátiyje",
+    "correct": "Durıs!", "wrong": "Qáte", "play": "Oynaw", "time": "Waqıt", "moves": "Júrisler",
+    "duration": "Dawamlılıǵı", "updated": "Jańalanǵan", "author": "Avtor", "noItems": "Bul bólimde házirshe material joq",
+    "noItemsHint": "«Material qosıw» túymesi arqalı óz materialıńızdı qosıwıńız múmkin.",
+    "reviewNote": "Eskertpe"
+  },
+  "lesson": {
+    "objectives": "Sabaq maqsetleri", "timeline": "Sabaq basqıshları (45 minut)", "notes": "Metodikalıq usınıslar",
+    "equipment": "Úskeneler", "homework": "Úyge tapsırma", "keyTerms": "Tayanısh túsinikler", "keyDates": "Áhmiyetli sáneler",
+    "downloadDoc": "Word (.doc)", "printPdf": "PDF / Baspaǵa shıǵarıw", "template": "Shablon",
+    "stages": {
+      "org": "Shólkemlestiriw bólimi", "check": "Úy tapsırmasın tekseriw", "new": "Jańa temanı túsindiriw",
+      "practice": "Bekkemlew (toparlarda islew)", "assess": "Bahalaw hám juwmaq", "home": "Úyge tapsırma"
+    },
+    "objKnow": "Oqıwshılar «{topic}» temasındaǵı tiykarǵı waqıyalar hám sánelerdi biledi",
+    "objAnalyze": "Tariyxıy deregler tiykarında sebep-aqıbet baylanısların analizleydi",
+    "objValue": "Milliy hám ulıwma insaniy mieraske húrmet sezimi qáliplesedi",
+    "noteText": "Sabaqtı karta hám waqıt sızıǵı menen baslań. Tiykarǵı sánelerdi taxtaǵa jazıp, tema aqırında «Waqıt sızıǵı» oyını arqalı bekkemleń. Topar jumısında hár bir toparǵa bir tayanısh túsinikti túsindirip beriw tapsırmasın beriń.",
+    "equipmentText": "Tariyxıy karta, proektor, prezentaciya, tarqatpa kartochkalar",
+    "homeworkText": "Temanı oqıw, 3 áhmiyetli sáneni waqıt sızıǵına jaylastırıw hám qısqa esse (5–7 gáp) jazıw."
+  },
+  "slides": { "present": "Prezentaciyanı baslaw", "thumbnails": "Slaydlar", "slide": "Slayd", "intro": "Kirisiw", "keyDates": "Áhmiyetli sáneler", "terms": "Tayanısh túsinikler", "summary": "Juwmaq", "questions": "Talqılaw ushın sorawlar", "printDeck": "PDF retinde saqlaw" },
+  "video": { "watch": "Kóriw", "demoTitle": "Úlgi video kartochkası", "demoText": "Bul úlgi jazıw. Ózińizdiń YouTube siltemeńizdi «Material qosıw» arqalı qossańız, video usı jerde ashıladı.", "searchYoutube": "YouTube’ta usı temanı izlew", "invalid": "Video siltemesi ashılmadı" },
+  "quiz": {
+    "preview": "Kóriw / Baspaǵa shıǵarıw", "classroom": "Klass rejimi", "selfCheck": "Óz-ózin tekseriw",
+    "order": "Waqıyalardı xronologiyalıq tártipte jaylastırıń", "orderHint": "Kartochkalardı súyrep yamasa ↑ ↓ túymeleri menen tártipleń",
+    "reveal": "Juwaptı kórsetiw", "finish": "Juwmaqlaw", "result": "Siz {total} sorawdan {score} sorawǵa durıs juwap berdińiz",
+    "answerKey": "Juwaplar gilti", "question": "Soraw", "mcq": "Bir juwaplı test", "chrono": "Xronologiyalıq tártip",
+    "studentName": "F.A.Á.: ____________________   Klass: ______   Sáne: ________",
+    "great": "Ájayıp nátiyje!", "good": "Jaqsı nátiyje!", "tryAgain": "Jáne bir ret urınıp kóriń"
+  },
+  "games": {
+    "timeline": { "title": "Waqıt sızıǵın dúziwshi", "desc": "Tariyxıy waqıyalardı súyrep, durıs xronologiyalıq tártipte jaylastırıń.", "pool": "Waqıyalar", "line": "Waqıt sızıǵı", "dropHere": "Waqıyanı usı jerge taslań", "tapHint": "Waqıyanı basıń, keyin waqıt sızıǵındaǵı orındı tańlań", "allCorrect": "Barlıq waqıyalar durıs jaylastırıldı!", "someWrong": "{n} waqıya qáte orında — qızıl kartochkalardı qayta qarap shıǵıń" },
+    "matching": { "title": "Tulǵa hám termin jupları", "desc": "Kartochkalardı ashıp, tariyxıy tulǵa yamasa termindi onıń anıqlaması menen juplań.", "pairs": "Juplar", "win": "Barlıq juplar tabıldı!" },
+    "era": { "title": "Karta hám dáwir viktorinası", "desc": "Belgiler boyınsha dáwir yamasa saltanattı anıqlań, kartada qalanı tabıń.", "modeEra": "Dáwirdi anıqlaw", "modeMap": "Kartadaǵı qala", "clue": "Belgi", "which": "Bul qaysı dáwir yamasa saltanat?", "findCity": "Kartada tabıń:", "finished": "Viktorina juwmaqlandı" }
+  },
+  "bookmarks": { "title": "Saqlanǵanlar", "subtitle": "Keleshek sabaqlar ushın saqlanǵan materiallarıńız (brauzerde saqlanadı)", "empty": "Házirshe saqlanǵan material joq", "emptyHint": "Qálegen material kartochkasındaǵı xatbelgi belgisin basıń.", "add": "Saqlaw", "remove": "Saqlanǵanlardan alıp taslaw", "clear": "Barlıǵın tazalaw" },
+  "upload": {
+    "title": "Material qosıw", "subtitle": "Material tek usı brauzerde (localStorage) saqlanadı — jumıs procesin sınap kóriw ushın.",
+    "type": "Material túri", "grade": "Klass", "track": "Baǵdar", "titleField": "Atama", "description": "Qısqasha táriyp",
+    "url": "Silteme (YouTube, Google Slides, PDF hám t.b.)", "duration": "Dawamlılıǵı (minut)", "tags": "Tegler (útir menen)",
+    "slidesText": "Slaydlar teksti (hár bir qatar — bir slayd)", "questions": "Sorawlar", "addQuestion": "Soraw qosıw",
+    "questionText": "Soraw teksti", "option": "Variant {n}", "correctHint": "Durıs juwaptı dóńgelek penen belgileń",
+    "submit": "Qosıw", "success": "Material qosıldı!", "required": "Atamanı kirgiziń", "gameNote": "Oyınlar ornatılǵan; bul jerde oyın siltemesin qosıwıńız múmkin.",
+    "objectives": "Sabaq maqsetleri (hár bir qatar — bir maqset)", "myMaterials": "Qosılǵan materiallar"
+  }
+}

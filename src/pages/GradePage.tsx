@@ -1,0 +1,108 @@
+import { useMemo, useState } from 'react';
+import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
+import { ChevronRight, Globe2, Landmark, Layers, Plus, Search } from 'lucide-react';
+import { useI18n } from '@/i18n';
+import { useStore } from '@/context/store';
+import { GRADES, RESOURCE_TYPES, hasTracks, type Grade, type ResourceType, type Track } from '@/data/types';
+import { TOPICS, topicById } from '@/data/topics';
+import { haystack, matchesTrack, normalize } from '@/data/resources';
+import Crest from '@/components/Crest';
+import ResourceCard, { EmptyState } from '@/components/ResourceCard';
+import TypeIcon from '@/components/TypeIcon';
+
+export default function GradePage() {
+  const { grade: gParam } = useParams();
+  const grade = Number(gParam) as Grade;
+  const { t, tr } = useI18n();
+  const { resources, setUploadOpen } = useStore();
+  const [params, setParams] = useSearchParams();
+  const tab = (RESOURCE_TYPES.includes(params.get('tab') as ResourceType) ? params.get('tab') : 'lesson') as ResourceType;
+  const trackParam = params.get('track');
+  const track: Track | 'all' = hasTracks(grade) && (trackParam === 'uzbekistan' || trackParam === 'world') ? trackParam : 'all';
+  const [q, setQ] = useState('');
+  const [topic, setTopic] = useState('');
+
+  const setParam = (k: string, v: string | null) => {
+    const next = new URLSearchParams(params);
+    if (v) next.set(k, v); else next.delete(k);
+    setParams(next, { replace: true });
+  };
+
+  const gradeResources = useMemo(() => resources.filter((r) => r.grade === grade && matchesTrack(r, track)), [resources, grade, track]);
+  const topics = TOPICS.filter((x) => x.grade === grade && (track === 'all' || x.track === track));
+  const list = useMemo(() => {
+    const nq = normalize(q.trim());
+    return gradeResources.filter((r) => r.type === tab && (!topic || r.topicId === topic) && (!nq || haystack(r, r.topicId ? topicById(r.topicId) : undefined).includes(nq)));
+  }, [gradeResources, tab, topic, q]);
+
+  if (!GRADES.includes(grade)) return <Navigate to="/" replace />;
+
+  const trackOpts: { id: Track | 'all'; icon: typeof Layers }[] = [
+    { id: 'all', icon: Layers }, { id: 'uzbekistan', icon: Landmark }, { id: 'world', icon: Globe2 },
+  ];
+
+  return (
+    <div>
+      {/* breadcrumb */}
+      <nav className="mb-4 flex items-center gap-1 text-sm text-navy-500">
+        <Link to="/" className="hover:text-bronze">{t('nav.home')}</Link><ChevronRight size={14} /><span className="text-navy">{t('grade.label', { n: grade })}</span>
+      </nav>
+
+      {/* header */}
+      <header className="frame flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:p-6">
+        <Crest grade={grade} size={64} active />
+        <div className="flex-1">
+          <p className="kicker">{t(`gradeEra.${grade}`)}</p>
+          <h1 className="text-3xl font-semibold text-navy sm:text-4xl">{t('grade.label', { n: grade })}</h1>
+          <p className="mt-1 text-sm text-navy-500">{t('grade.materials', { n: gradeResources.length })} · {topics.length} {t('search.topic').toLowerCase()}</p>
+        </div>
+        {hasTracks(grade) && (
+          <div className="flex flex-wrap rounded-xl border border-parchment-300 bg-parchment-100 p-1" role="radiogroup" aria-label={t('upload.track')}>
+            {trackOpts.map(({ id, icon: I }) => (
+              <button key={id} role="radio" aria-checked={track === id} onClick={() => { setParam('track', id === 'all' ? null : id); setTopic(''); }}
+                className={`flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold transition ${track === id ? 'bg-navy text-parchment shadow' : 'text-navy-500 hover:text-navy'}`}>
+                <I size={16} />{t(`track.${id}`)}
+              </button>
+            ))}
+          </div>
+        )}
+      </header>
+
+      {/* tabs */}
+      <div className="no-scrollbar -mx-4 mt-6 overflow-x-auto px-4">
+        <div className="flex min-w-max gap-1 border-b-2 border-parchment-300" role="tablist">
+          {RESOURCE_TYPES.map((type) => {
+            const n = gradeResources.filter((r) => r.type === type).length;
+            const active = tab === type;
+            return (
+              <button key={type} role="tab" aria-selected={active} onClick={() => setParam('tab', type)}
+                className={`-mb-0.5 flex items-center gap-2 rounded-t-lg border-b-2 px-4 py-2.5 text-sm font-semibold transition ${active ? 'border-bronze bg-parchment-50 text-bronze-dark' : 'border-transparent text-navy-500 hover:text-navy'}`}>
+                <TypeIcon type={type} size={17} />{t(`tabs.${type}`)}
+                <span className={`rounded-full px-1.5 text-[11px] ${active ? 'bg-bronze text-white' : 'bg-parchment-200 text-navy-500'}`}>{n}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* filters */}
+      <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+        <div className="relative flex-1">
+          <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-navy-300" />
+          <input className="input pl-9" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('search.inGrade')} aria-label={t('search.inGrade')} />
+        </div>
+        <select className="input sm:w-72" value={topic} onChange={(e) => setTopic(e.target.value)} aria-label={t('search.topic')}>
+          <option value="">{t('search.allTopics')}</option>
+          {topics.map((x) => <option key={x.id} value={x.id}>{tr(x.title)}</option>)}
+        </select>
+        <button className="btn-outline shrink-0" onClick={() => setUploadOpen(true)}><Plus size={16} />{t('nav.addMaterial')}</button>
+      </div>
+
+      <div className="mt-5">
+        {list.length === 0
+          ? <EmptyState title={q || topic ? t('search.empty') : t('common.noItems')} hint={q || topic ? t('search.emptyHint') : t('common.noItemsHint')} />
+          : <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">{list.map((r) => <ResourceCard key={r.id} r={r} />)}</div>}
+      </div>
+    </div>
+  );
+}

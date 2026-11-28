@@ -1,0 +1,97 @@
+{
+  "app": { "name": "TarixNoma", "tagline": "Tarix o‘qituvchilari uchun raqamli arxiv", "footer": "Tarix o‘qituvchilari uchun ta’limiy platforma. Barcha namunaviy materiallar ta’lim maqsadida tayyorlangan." },
+  "lang": { "uz": "O‘zbekcha", "kaa": "Qaraqalpaqsha", "label": "Til" },
+  "nav": { "home": "Bosh sahifa", "grades": "Sinflar", "bookmarks": "Saqlanganlar", "addMaterial": "Material qo‘shish", "menu": "Menyu", "close": "Yopish" },
+  "grade": { "label": "{n}-sinf", "short": "{n}-sinf", "materials": "{n} ta material", "open": "Sinfga o‘tish" },
+  "gradeEra": {
+    "5": "Tarixdan hikoyalar",
+    "6": "Qadimgi dunyo",
+    "7": "Qadimgi va ilk o‘rta asrlar",
+    "8": "O‘rta asrlar va Temuriylar",
+    "9": "Xonliklar davri va Yangi davr",
+    "10": "XIX–XX asr boshlari",
+    "11": "Eng yangi tarix va mustaqillik"
+  },
+  "track": { "all": "Barchasi", "general": "Umumiy tarix", "uzbekistan": "O‘zbekiston tarixi", "world": "Jahon tarixi" },
+  "tabs": { "lesson": "Dars ishlanmalari", "slides": "Slaydlar", "video": "Videolar", "quiz": "Testlar", "game": "Interaktiv o‘yinlar" },
+  "typeSingle": { "lesson": "Dars ishlanmasi", "slides": "Taqdimot", "video": "Video", "quiz": "Test", "game": "O‘yin" },
+  "home": {
+    "heroKicker": "Raqamli tarix arxivi",
+    "heroTitle": "Har bir darsni tarixiy sayohatga aylantiring",
+    "heroText": "5–11-sinflar uchun dars ishlanmalari, taqdimotlar, videolar, testlar va interaktiv o‘yinlar — barchasi bir joyda, o‘zbek va qoraqalpoq tillarida.",
+    "chooseGrade": "Sinfni tanlang",
+    "chooseGradeText": "Har bir sinf o‘quv dasturiga mos materiallar to‘plami",
+    "stats": { "materials": "Materiallar", "grades": "Sinflar", "games": "O‘yinlar", "langs": "Tillar" },
+    "featured": "Tavsiya etilgan materiallar",
+    "quickTools": "O‘qituvchi vositalari",
+    "toolSearch": "Barcha sinflar va material turlari bo‘yicha qidiruv",
+    "toolBookmarks": "Darsga kerakli materiallarni saqlab qo‘ying",
+    "toolClassroom": "Testlarni proyektorda «Sinf rejimi»da o‘tkazing",
+    "toolUpload": "O‘z materiallaringizni qo‘shing va sinab ko‘ring"
+  },
+  "search": {
+    "placeholder": "Mavzu, shaxs yoki sana bo‘yicha qidirish…",
+    "inGrade": "Ushbu bo‘limda qidirish…",
+    "results": "Qidiruv natijalari",
+    "resultsFor": "«{q}» bo‘yicha {n} ta natija",
+    "empty": "Hech narsa topilmadi",
+    "emptyHint": "Boshqa kalit so‘z bilan urinib ko‘ring yoki filtrlarni tozalang.",
+    "allTopics": "Barcha mavzular",
+    "topic": "Mavzu",
+    "type": "Material turi",
+    "allTypes": "Barcha turlar",
+    "allGrades": "Barcha sinflar",
+    "start": "Qidirish uchun kalit so‘z kiriting"
+  },
+  "common": {
+    "open": "Ochish", "preview": "Ko‘rish", "download": "Yuklab olish", "print": "Chop etish", "close": "Yopish",
+    "save": "Saqlash", "saved": "Saqlangan", "remove": "O‘chirish", "cancel": "Bekor qilish", "back": "Orqaga",
+    "next": "Keyingi", "prev": "Oldingi", "start": "Boshlash", "restart": "Qaytadan", "check": "Tekshirish",
+    "minutes": "daq", "slidesCount": "{n} slayd", "questionsCount": "{n} savol", "custom": "Mening materialim",
+    "fullscreen": "To‘liq ekran", "exitFullscreen": "To‘liq ekrandan chiqish", "of": "/", "score": "Natija",
+    "correct": "To‘g‘ri!", "wrong": "Noto‘g‘ri", "play": "O‘ynash", "time": "Vaqt", "moves": "Yurishlar",
+    "duration": "Davomiyligi", "updated": "Yangilangan", "author": "Muallif", "noItems": "Bu bo‘limda hozircha material yo‘q",
+    "noItemsHint": "«Material qo‘shish» tugmasi orqali o‘z materialingizni qo‘shishingiz mumkin.",
+    "reviewNote": "Eslatma"
+  },
+  "lesson": {
+    "objectives": "Dars maqsadlari", "timeline": "Dars bosqichlari (45 daqiqa)", "notes": "Metodik tavsiyalar",
+    "equipment": "Jihozlar", "homework": "Uyga vazifa", "keyTerms": "Tayanch tushunchalar", "keyDates": "Muhim sanalar",
+    "downloadDoc": "Word (.doc)", "printPdf": "PDF / Chop etish", "template": "Shablon",
+    "stages": {
+      "org": "Tashkiliy qism", "check": "Uy vazifasini tekshirish", "new": "Yangi mavzu bayoni",
+      "practice": "Mustahkamlash (guruhlarda ishlash)", "assess": "Baholash va yakun", "home": "Uyga vazifa"
+    },
+    "objKnow": "O‘quvchilar «{topic}» mavzusidagi asosiy voqea va sanalarni biladi",
+    "objAnalyze": "Tarixiy manbalar asosida sabab-oqibat bog‘liqliklarini tahlil qiladi",
+    "objValue": "Milliy va umuminsoniy merosga hurmat tuyg‘usi shakllanadi",
+    "noteText": "Darsni xarita va vaqt chizig‘i bilan boshlang. Asosiy sanalarni doskaga yozib, mavzu oxirida «Vaqt chizig‘i» o‘yini orqali mustahkamlang. Guruh ishida har bir guruhga bitta tayanch tushunchani tushuntirib berish vazifasini bering.",
+    "equipmentText": "Tarixiy xarita, proyektor, taqdimot, tarqatma kartochkalar",
+    "homeworkText": "Mavzuni o‘qish, 3 ta muhim sanani vaqt chizig‘iga joylashtirish va qisqa esse (5–7 gap) yozish."
+  },
+  "slides": { "present": "Taqdimotni boshlash", "thumbnails": "Slaydlar", "slide": "Slayd", "intro": "Kirish", "keyDates": "Muhim sanalar", "terms": "Tayanch tushunchalar", "summary": "Xulosa", "questions": "Muhokama uchun savollar", "printDeck": "PDF sifatida saqlash" },
+  "video": { "watch": "Ko‘rish", "demoTitle": "Namunaviy video kartochkasi", "demoText": "Bu namunaviy yozuv. O‘zingizning YouTube havolangizni «Material qo‘shish» orqali qo‘shsangiz, video shu yerda ochiladi.", "searchYoutube": "YouTube’da shu mavzuni qidirish", "invalid": "Video havolasi ochilmadi" },
+  "quiz": {
+    "preview": "Ko‘rish / Chop etish", "classroom": "Sinf rejimi", "selfCheck": "O‘z-o‘zini tekshirish",
+    "order": "Voqealarni xronologik tartibda joylashtiring", "orderHint": "Kartochkalarni sudrab yoki ↑ ↓ tugmalari bilan tartiblang",
+    "reveal": "Javobni ko‘rsatish", "finish": "Yakunlash", "result": "Siz {total} ta savoldan {score} tasiga to‘g‘ri javob berdingiz",
+    "answerKey": "Javoblar kaliti", "question": "Savol", "mcq": "Bir javobli test", "chrono": "Xronologik tartib",
+    "studentName": "F.I.Sh.: ____________________   Sinf: ______   Sana: ________",
+    "great": "Ajoyib natija!", "good": "Yaxshi natija!", "tryAgain": "Yana bir bor urinib ko‘ring"
+  },
+  "games": {
+    "timeline": { "title": "Vaqt chizig‘i quruvchisi", "desc": "Tarixiy voqealarni sudrab, to‘g‘ri xronologik tartibda joylashtiring.", "pool": "Voqealar", "line": "Vaqt chizig‘i", "dropHere": "Voqeani shu yerga tashlang", "tapHint": "Voqeani bosing, so‘ng vaqt chizig‘idagi joyni tanlang", "allCorrect": "Barcha voqealar to‘g‘ri joylashtirildi!", "someWrong": "{n} ta voqea noto‘g‘ri joyda — qizil kartochkalarni qayta ko‘rib chiqing" },
+    "matching": { "title": "Shaxs va atama juftliklari", "desc": "Kartochkalarni ochib, tarixiy shaxs yoki atamani uning ta’rifi bilan juftlang.", "pairs": "Juftliklar", "win": "Barcha juftliklar topildi!" },
+    "era": { "title": "Xarita va davr viktorinasi", "desc": "Belgilar bo‘yicha davr yoki saltanatni aniqlang, xaritada shaharni toping.", "modeEra": "Davrni aniqlash", "modeMap": "Xaritadagi shahar", "clue": "Belgi", "which": "Bu qaysi davr yoki saltanat?", "findCity": "Xaritada toping:", "finished": "Viktorina yakunlandi" }
+  },
+  "bookmarks": { "title": "Saqlanganlar", "subtitle": "Kelgusi darslar uchun saqlangan materiallaringiz (brauzerda saqlanadi)", "empty": "Hozircha saqlangan material yo‘q", "emptyHint": "Istalgan material kartochkasidagi xatcho‘p belgisini bosing.", "add": "Saqlash", "remove": "Saqlanganlardan olib tashlash", "clear": "Hammasini tozalash" },
+  "upload": {
+    "title": "Material qo‘shish", "subtitle": "Material faqat shu brauzerda (localStorage) saqlanadi — ish jarayonini sinab ko‘rish uchun.",
+    "type": "Material turi", "grade": "Sinf", "track": "Yo‘nalish", "titleField": "Sarlavha", "description": "Qisqacha tavsif",
+    "url": "Havola (YouTube, Google Slides, PDF va h.k.)", "duration": "Davomiyligi (daqiqa)", "tags": "Teglar (vergul bilan)",
+    "slidesText": "Slaydlar matni (har bir qator — bitta slayd)", "questions": "Savollar", "addQuestion": "Savol qo‘shish",
+    "questionText": "Savol matni", "option": "Variant {n}", "correctHint": "To‘g‘ri javobni doiracha bilan belgilang",
+    "submit": "Qo‘shish", "success": "Material qo‘shildi!", "required": "Sarlavhani kiriting", "gameNote": "O‘yinlar o‘rnatilgan; bu yerda o‘yin havolasini qo‘shishingiz mumkin.",
+    "objectives": "Dars maqsadlari (har bir qator — bitta maqsad)", "myMaterials": "Qo‘shilgan materiallar"
+  }
+}
