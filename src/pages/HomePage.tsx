@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/auth/AuthContext';
 import {
-  ArrowRight, BookOpenText, Bookmark, Dices, Download, FolderKanban, Languages, Layers3, ListChecks, MonitorPlay, Play, RotateCcw, Search, Trophy, Upload,
+  ArrowRight, BookOpenText, Bookmark, Download, FolderKanban, Languages, Layers3, ListChecks, MonitorPlay, RotateCcw, Search, Upload,
 } from 'lucide-react';
 import { useI18n } from '@/i18n';
 import { useStore } from '@/context/store';
@@ -13,7 +13,6 @@ import Crest from '@/components/Crest';
 import ResourceCard from '@/components/ResourceCard';
 import TypeIcon from '@/components/TypeIcon';
 import SaveStatus from '@/components/SaveStatus';
-import ContinentHall from '@/components/heritage/ContinentHall';
 import { MapTexture, Skyline, SunStone } from '@/components/heritage/Monuments';
 import { useDataActions } from '@/components/DataMenu';
 
@@ -28,7 +27,7 @@ function spotlightTopic() {
 
 export default function HomePage() {
   const { t, tr, lang } = useI18n();
-  const { resources, startNew, open, openDraw, openScore, packs, startPack } = useStore();
+  const { resources, startNew, open } = useStore();
   const data = useDataActions();
   const { canManage } = useAuth();
   const countFor = (g: number) => resources.filter((r) => r.grade === g).length;
@@ -37,7 +36,6 @@ export default function HomePage() {
   const ev = topic.events[0];
   const spotLesson = resources.find((r) => r.id === `lesson-${topic.id}`);
   const spotQuiz = resources.find((r) => r.id === `quiz-${topic.id}`);
-  const recentPack = [...packs].sort((a, b) => (b.lastUsed ?? b.updatedAt) - (a.lastUsed ?? a.updatedAt))[0];
   const th = GRADE_THEMES[topic.grade];
 
   return (
@@ -101,34 +99,6 @@ export default function HomePage() {
               {spotLesson && <button className="btn-primary !py-1.5" onClick={() => open(spotLesson)}><BookOpenText size={15} />{t('home.openLesson')}</button>}
               {spotQuiz && <button className="btn-outline !py-1.5" onClick={() => open(spotQuiz)}><ListChecks size={15} />{t('home.startQuiz')}</button>}
             </div>
-            <div className="my-5 h-px bg-gradient-to-r from-bronze/40 via-bronze/15 to-transparent" />
-            <p className="eyebrow mb-2">{t('home.quickStart')}</p>
-            <ul className="space-y-1.5">
-              <li>
-                {recentPack ? (
-                  <button className="group flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-parchment-200" onClick={() => startPack(recentPack.id)}>
-                    <span className="grid h-9 w-9 place-items-center rounded-lg bg-navy text-bronze-light"><Play size={16} /></span>
-                    <span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-navy">{t('home.resumePack')}</span><span className="block truncate text-xs text-navy-500">{recentPack.title}</span></span>
-                    <ArrowRight size={15} className="text-navy-300 transition group-hover:translate-x-0.5 group-hover:text-bronze" />
-                  </button>
-                ) : (
-                  <Link to="/packs" className="group flex w-full items-center gap-3 rounded-lg px-2 py-2 hover:bg-parchment-200">
-                    <span className="grid h-9 w-9 place-items-center rounded-lg bg-navy text-bronze-light"><FolderKanban size={16} /></span>
-                    <span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-navy">{t('home.buildPack')}</span><span className="block text-xs text-navy-500">{t('tools.packsDesc')}</span></span>
-                    <ArrowRight size={15} className="text-navy-300 transition group-hover:translate-x-0.5 group-hover:text-bronze" />
-                  </Link>
-                )}
-              </li>
-              {[{ icon: Dices, k: 'draw.title', d: 'tools.drawDesc', fn: () => openDraw() }, { icon: Trophy, k: 'score.title', d: 'tools.scoreDesc', fn: () => openScore() }].map(({ icon: I, k, d, fn }) => (
-                <li key={k}>
-                  <button className="group flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-parchment-200" onClick={fn}>
-                    <span className="grid h-9 w-9 place-items-center rounded-lg bg-bronze-pale text-bronze-dark"><I size={16} /></span>
-                    <span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-navy">{t(k)}</span><span className="block truncate text-xs text-navy-500">{t(d)}</span></span>
-                    <ArrowRight size={15} className="text-navy-300 transition group-hover:translate-x-0.5 group-hover:text-bronze" />
-                  </button>
-                </li>
-              ))}
-            </ul>
           </aside>
         </div>
       </section>
@@ -162,9 +132,6 @@ export default function HomePage() {
           })}
         </div>
       </section>
-
-      {/* ── Four-continent heritage hall ── */}
-      <ContinentHall />
 
       {/* ── Resource types ── */}
       <section className="card grid divide-y divide-parchment-300 !rounded-2xl sm:grid-cols-5 sm:divide-x sm:divide-y-0">

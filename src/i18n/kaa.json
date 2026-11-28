@@ -76,10 +76,7 @@
     "value3": "Qaraqalpaq, ózbek hám rus tillerinde",
     "spotlight": "Kún teması",
     "openLesson": "Sabaq rejesin ashıw",
-    "startQuiz": "Testti baslaw",
-    "quickStart": "Tez baslaw",
-    "resumePack": "Sońǵı sabaq toplamın dawam ettiriw",
-    "buildPack": "Búgingi sabaq toplamın dúziw"
+    "startQuiz": "Testti baslaw"
   },
   "search": {
     "placeholder": "Tema, tulǵa yamasa sáne boyınsha izlew…",
@@ -617,19 +614,7 @@
     "asia": "Aziya",
     "europe": "Evropa",
     "africa": "Afrika",
-    "americas": "Amerika",
-    "kicker": "Ekspoziciya zalı",
-    "title": "Tórt qıta mirası",
-    "text": "Samarqand gúmbezlerinen Rim amfiteatrlarına shekem, Nil piramidalarınan maya ibadatxanalarına shekem — adamzat civilizaciyası bir zalda.",
-    "asiaRegion": "Ullı Jipek jolı",
-    "europeRegion": "Antik dúnya",
-    "africaRegion": "Nil oypatı",
-    "americasRegion": "Mezoamerika hám And",
-    "asiaText": "Samarqand hám Xorezm gúmbezleri, kárwan jolları hám qoljazbalar mirası.",
-    "europeText": "Rim hám Greciya baǵanaları, Kolizey hám imperiya gerbleri.",
-    "africaText": "Mısır piramidaları, Sfinks hám Nil boyındaǵı ilim-pán mirası.",
-    "americasText": "Maya, inka hám actekler basqıshlı piramidaları hám quyash kalendarı.",
-    "explore": "Materiallardı kóriw"
+    "americas": "Amerika"
   },
   "admin": {
     "kicker": "Basqarıw",

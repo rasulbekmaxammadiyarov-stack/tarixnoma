@@ -76,10 +76,7 @@
     "value3": "Qoraqalpoq, o‘zbek va rus tillarida",
     "spotlight": "Kun mavzusi",
     "openLesson": "Dars rejasini ochish",
-    "startQuiz": "Testni boshlash",
-    "quickStart": "Tezkor boshlash",
-    "resumePack": "So‘nggi dars to‘plamini davom ettirish",
-    "buildPack": "Bugungi dars to‘plamini tuzish"
+    "startQuiz": "Testni boshlash"
   },
   "search": {
     "placeholder": "Mavzu, shaxs yoki sana bo‘yicha qidirish…",
@@ -617,19 +614,7 @@
     "asia": "Osiyo",
     "europe": "Yevropa",
     "africa": "Afrika",
-    "americas": "Amerika",
-    "kicker": "Ekspozitsiya zali",
-    "title": "To‘rt qit’a merosi",
-    "text": "Samarqand gumbazlaridan Rim amfiteatrlarigacha, Nil piramidalaridan mayya ibodatxonalarigacha — insoniyat sivilizatsiyasi bir zalda.",
-    "asiaRegion": "Buyuk Ipak yo‘li",
-    "europeRegion": "Antik dunyo",
-    "africaRegion": "Nil vodiysi",
-    "americasRegion": "Mezoamerika va And",
-    "asiaText": "Samarqand va Xorazm gumbazlari, karvon yo‘llari va qo‘lyozmalar merosi.",
-    "europeText": "Rim va Yunoniston ustunlari, Kolizey va imperiya gerblari.",
-    "africaText": "Misr piramidalari, Sfinks va Nil bo‘yidagi ilm-fan merosi.",
-    "americasText": "Mayya, inka va atsteklarning pog‘onali piramidalari va quyosh taqvimi.",
-    "explore": "Materiallarni ko‘rish"
+    "americas": "Amerika"
   },
   "admin": {
     "kicker": "Boshqaruv",
