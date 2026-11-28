@@ -608,7 +608,17 @@
     "err_notfound": "Paydalanıwshı tabılmadı.",
     "err_lastAdmin": "Sońǵı administratordı óshirip yamasa bloklap bolmaydı.",
     "account": "Esap",
-    "logout": "Shıǵıw"
+    "logout": "Shıǵıw",
+    "emailField": "E-mail",
+    "setupCode": "Administrator sazlaw kodı",
+    "setupCodeHint": "Bir retlik kod (TN-…). Ol joybar iyesine ayrıqsha berilgen; qollanılǵannan keyin óshedi.",
+    "cloudNote": "Esaplar Supabase bult bazasında saqlanadı — qálegen qurılmadan kiriw múmkin.",
+    "err_email": "E-mail mánzili qáte yamasa bul domen xat qabıllamaydı. Haqıyqıy e-mail kirgiziń.",
+    "err_confirm": "Supabase joybarında «Confirm email» qosılǵan. Administrator onı Authentication → Sign In / Providers → Email bóliminde óshiriwi kerek.",
+    "err_rate": "Júdá kóp urınıs. Biraz waqıttan keyin qayta urınıp kóriń.",
+    "err_badCode": "Sazlaw kodı qáte yamasa áldeqashan qollanılǵan.",
+    "err_unknown": "Qátelik júz berdi. Qaytadan urınıp kóriń.",
+    "err_unconfirmed": "E-mail tastıyıqlanbaǵan: Supabase joybarında «Confirm email» óshirilmegen. Administratorǵa xabar beriń."
   },
   "heritage": {
     "asia": "Aziya",
@@ -659,7 +669,9 @@
     "deleteUser": "Paydalanıwshını óshiriw",
     "deleteUserText": "«{name}» esabı tolıq óshirilsin be?",
     "deleted": "Paydalanıwshı óshirildi",
-    "localNote": "Demo rejim: esaplar usı brauzerde saqlanadı. Bir neshe qurılmada ulıwma esaplar ushın Supabase jalǵanadı (README)."
+    "localNote": "Demo rejim: esaplar usı brauzerde saqlanadı. Bir neshe qurılmada ulıwma esaplar ushın Supabase jalǵanadı (README).",
+    "cloudNote": "Esaplar hám materiallar Supabase bazasında (Row Level Security penen qorǵalǵan) saqlanadı.",
+    "refresh": "Jańalaw"
   },
   "tier": {
     "label": "Tarif",
@@ -702,5 +714,12 @@
       "beforeClear": "Tazalawdan aldın",
       "beforeReplace": "Almastırıwdan aldın"
     }
+  },
+  "remote": {
+    "seeded": "Supabase bazası toltırıldı: {n} material",
+    "saveError": "Bult bazasına saqlap bolmadı — internetti yamasa ruqsatlardı tekseriń.",
+    "loadError": "Bult bazasınan júklep bolmadı — saqlanǵan nusqa kórsetilmekte.",
+    "synced": "Supabase penen sinxronlanǵan",
+    "loading": "Supabase penen baylanısıwda…"
   }
 }

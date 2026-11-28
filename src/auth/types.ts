@@ -23,7 +23,7 @@ export interface AuthSettings {
 
 export type LoginResult =
   | { ok: true; user: User }
-  | { ok: false; reason: 'invalid' | 'pending' | 'rejected' | 'blocked' };
+  | { ok: false; reason: 'invalid' | 'pending' | 'rejected' | 'blocked' | 'unconfirmed' };
 
 /**
  * Contract every auth backend implements. The bundled `localAdapter` keeps accounts in
@@ -31,8 +31,11 @@ export type LoginResult =
  * supabase/schema.sql) implements the same calls with Auth + Postgres RLS.
  */
 export interface AuthAdapter {
+  /** 'local' = this browser only (demo); 'supabase' = shared cloud accounts */
+  readonly kind: 'local' | 'supabase';
   needsSetup(): Promise<boolean>;
-  createAdmin(input: { name: string; login: string; password: string }): Promise<User>;
+  /** setupCode is required by the Supabase backend (one-time admin claim code) */
+  createAdmin(input: { name: string; login: string; password: string; setupCode?: string }): Promise<User>;
   register(input: { name: string; login: string; password: string; role: Exclude<Role, 'admin'> }): Promise<User>;
   login(login: string, password: string): Promise<LoginResult>;
   current(): Promise<User | null>;

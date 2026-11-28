@@ -608,7 +608,17 @@
     "err_notfound": "Foydalanuvchi topilmadi.",
     "err_lastAdmin": "Oxirgi administratorni o‘chirib yoki bloklab bo‘lmaydi.",
     "account": "Hisob",
-    "logout": "Chiqish"
+    "logout": "Chiqish",
+    "emailField": "E-mail",
+    "setupCode": "Administrator sozlash kodi",
+    "setupCodeHint": "Bir martalik kod (TN-…). U loyiha egasiga alohida berilgan; ishlatilgach o‘chadi.",
+    "cloudNote": "Hisoblar Supabase bulut bazasida saqlanadi — istalgan qurilmadan kirish mumkin.",
+    "err_email": "E-mail manzili noto‘g‘ri yoki bu domen xat qabul qilmaydi. Haqiqiy e-mail kiriting.",
+    "err_confirm": "Supabase loyihasida «Confirm email» yoqilgan. Administrator uni Authentication → Sign In / Providers → Email bo‘limida o‘chirishi kerak.",
+    "err_rate": "Juda ko‘p urinish. Birozdan so‘ng qayta urinib ko‘ring.",
+    "err_badCode": "Sozlash kodi noto‘g‘ri yoki allaqachon ishlatilgan.",
+    "err_unknown": "Xatolik yuz berdi. Qaytadan urinib ko‘ring.",
+    "err_unconfirmed": "E-mail tasdiqlanmagan: Supabase loyihasida «Confirm email» o‘chirilmagan. Administratorga xabar bering."
   },
   "heritage": {
     "asia": "Osiyo",
@@ -659,7 +669,9 @@
     "deleteUser": "Foydalanuvchini o‘chirish",
     "deleteUserText": "«{name}» hisobi butunlay o‘chirilsinmi?",
     "deleted": "Foydalanuvchi o‘chirildi",
-    "localNote": "Demo rejim: hisoblar shu brauzerda saqlanadi. Bir nechta qurilmada umumiy hisoblar uchun Supabase ulanadi (README)."
+    "localNote": "Demo rejim: hisoblar shu brauzerda saqlanadi. Bir nechta qurilmada umumiy hisoblar uchun Supabase ulanadi (README).",
+    "cloudNote": "Hisoblar va materiallar Supabase bazasida (Row Level Security bilan himoyalangan) saqlanadi.",
+    "refresh": "Yangilash"
   },
   "tier": {
     "label": "Tarif",
@@ -702,5 +714,12 @@
       "beforeClear": "Tozalashdan oldin",
       "beforeReplace": "Almashtirishdan oldin"
     }
+  },
+  "remote": {
+    "seeded": "Supabase bazasi to‘ldirildi: {n} ta material",
+    "saveError": "Bulut bazasiga saqlab bo‘lmadi — internetni yoki ruxsatlarni tekshiring.",
+    "loadError": "Bulut bazasidan yuklab bo‘lmadi — saqlangan nusxa ko‘rsatilmoqda.",
+    "synced": "Supabase bilan sinxronlangan",
+    "loading": "Supabase bilan ulanmoqda…"
   }
 }

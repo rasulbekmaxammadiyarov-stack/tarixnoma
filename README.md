@@ -21,7 +21,9 @@ src/
   data/topics.ts           Curriculum topics (28) with points, events, terms, questions
   data/resources.ts        Builds lesson plans, slides, videos, quizzes, games from topics; search
   data/games.ts            Era clues, map cities, schematic Uzbekistan outline
-  context/store.tsx        Local database (localStorage): CRUD, reset, export/import, bookmarks
+  context/store.tsx        Materials DB: Supabase `materials` table in cloud mode, localStorage offline
+  auth/                    AuthContext + supabaseAdapter (cloud) / localAdapter (demo)
+  lib/supabase.ts          Supabase client (enabled when VITE_SUPABASE_* are set)
   context/dialog.tsx       Bilingual confirm dialogs and toasts
   components/editor/       Bilingual add/edit form for every material type
   components/viewers/      Lesson / Slides / Video / Quiz (self-check, classroom) / Game viewers
@@ -32,8 +34,8 @@ src/
 
 ## Editing materials
 
-On first visit all built-in template materials are copied into `localStorage`
-(`tarixnoma.db.v2`) alongside the teacher's own materials, so **every** material can be
+In cloud mode materials live in Supabase (see below). In local mode, on first visit all built-in
+template materials are copied into `localStorage` (`tarixnoma.db.v2`) alongside the teacher's own materials, so **every** material can be
 edited (✏️) or deleted (🗑) from its card or viewer. Each record is self-contained
 (lesson stages, slides, questions, timeline events, matching pairs, era/map questions).
 
@@ -93,25 +95,37 @@ editor shows UZ / QQ / RU fields side by side. Karakalpakstan has no flag emoji,
   disabled, and opened materials carry a watermark with the viewer's name, login and date.
   These are **deterrents**: nothing in a browser can stop screenshots, phone cameras or devtools.
 
-### Local demo vs. real accounts
+### Supabase (cloud mode) — active on the live site
 
-The bundled `localAdapter` (`src/auth/localAdapter.ts`) keeps accounts in **this browser's
-localStorage** with salted SHA-256 password hashes. It works immediately for testing, but it is not
-a security boundary and accounts don't sync between devices.
+The production build reads `.env.production` (`VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`).
+The publishable key is public by design: every table is protected by Row Level Security.
 
-### Real accounts with Supabase
+- **Accounts:** Supabase Auth (e-mail + password). A trigger creates a `profiles` row with status
+  `pending`; a pending/rejected/blocked user is signed out right after login.
+- **Admin panel:** approve / reject / block, change role and tier (Free / PRO), reset password
+  (`admin_set_password`), delete (`admin_delete_user`). The last approved admin cannot be removed.
+- **Materials:** the `materials` table is the source of truth. Only admins can write. While
+  "paid mode" is on, RLS hides PRO materials from free users. The first admin's login seeds the
+  built-in curriculum.
+- **First administrator:** open the site, choose "create admin", sign up with a **real e-mail** and
+  the one-time setup code. Only its SHA-256 hash is stored (`private.setup_codes`); it is consumed on
+  use. To issue a new code, see section 4 of [`supabase/schema.sql`](supabase/schema.sql).
 
-1. Create a Supabase project; in **SQL editor** run [`supabase/schema.sql`](supabase/schema.sql)
-   (profiles with a `pending` default, app settings, materials, Row Level Security policies).
-2. In **Authentication → Providers** keep e-mail/password on (optionally require e-mail confirmation).
-3. Add the client: `npm i @supabase/supabase-js`, create `.env` with
-   `VITE_SUPABASE_URL=…` and `VITE_SUPABASE_ANON_KEY=…` (the anon key is public by design; RLS protects data).
-4. Implement `AuthAdapter` (`src/auth/types.ts`) with `supabase.auth.signUp / signInWithPassword /
-   signOut` and the `profiles` / `app_settings` tables, then swap `adapter` in `src/auth/AuthContext.tsx`.
-   Login results map to the same `pending / rejected / blocked` states.
-5. Sign up once through the app, then promote yourself with the SQL at the end of `schema.sql`.
-6. For GitHub Pages, add the two variables as repository **Actions secrets** and pass them to `npm run build`.
-   To make the curriculum itself server-side, load/save `materials` rows instead of localStorage.
+New project setup:
+
+1. Create a Supabase project and run [`supabase/schema.sql`](supabase/schema.sql) in the SQL editor.
+2. **Authentication → Sign In / Providers → Email:** keep e-mail/password on and turn
+   **"Confirm email" off** (accounts are confirmed by the admin instead). Use real e-mail addresses:
+   Supabase rejects made-up domains.
+3. Put the project URL and publishable key in `.env.production`, then build and deploy.
+
+**Local/demo mode:** build with the variables empty
+(`VITE_SUPABASE_URL= VITE_SUPABASE_PUBLISHABLE_KEY= npm run build`). Accounts and materials then
+live in this browser's localStorage (`src/auth/localAdapter.ts`), which is fine for offline demos but
+is not a security boundary.
+
+Copy protection (no right-click, saving, printing or text selection for non-admin users) only
+discourages casual copying. An approved user can still read the data they are allowed to see.
 
 ## Design system
 

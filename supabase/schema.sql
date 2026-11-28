@@ -1,7 +1,11 @@
 -- TarixNoma — Supabase schema (Auth + Postgres with Row Level Security)
--- Run in the Supabase SQL editor of a new project. See README → "Real accounts with Supabase".
+-- This is exactly what is applied to the live project. To set up a NEW project, run this whole
+-- file in the Supabase SQL editor, then follow README → "Supabase (cloud mode)".
+-- Idempotent: safe to run again.
 
--- 1. Profiles: one row per auth user, created automatically in 'pending' state ----------
+create extension if not exists pgcrypto with schema extensions;
+
+-- 1. Profiles: one row per auth user, created automatically in 'pending' state -----------
 create table if not exists public.profiles (
   id          uuid primary key references auth.users (id) on delete cascade,
   name        text not null default '',
@@ -14,14 +18,14 @@ create table if not exists public.profiles (
 );
 
 create or replace function public.handle_new_user() returns trigger
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = '' as $$
 begin
   insert into public.profiles (id, name, login, role)
   values (
     new.id,
-    coalesce(new.raw_user_meta_data ->> 'name', ''),
-    coalesce(new.email, ''),
-    -- self-registration may only request teacher/user; admins are promoted manually
+    left(coalesce(new.raw_user_meta_data ->> 'name', ''), 120),
+    left(coalesce(nullif(new.raw_user_meta_data ->> 'login', ''), new.email, ''), 160),
+    -- self-registration may only request teacher/user; admin comes only from claim_admin()
     case when new.raw_user_meta_data ->> 'role' = 'user' then 'user' else 'teacher' end
   );
   return new;
@@ -33,28 +37,57 @@ create trigger on_auth_user_created after insert on auth.users
 
 -- helpers (security definer so policies can call them without recursion)
 create or replace function public.is_admin() returns boolean
-language sql stable security definer set search_path = public as $$
+language sql stable security definer set search_path = '' as $$
   select exists (select 1 from public.profiles where id = auth.uid() and role = 'admin' and status = 'approved');
 $$;
 create or replace function public.is_approved() returns boolean
-language sql stable security definer set search_path = public as $$
+language sql stable security definer set search_path = '' as $$
   select exists (select 1 from public.profiles where id = auth.uid() and status = 'approved');
 $$;
 create or replace function public.is_pro() returns boolean
-language sql stable security definer set search_path = public as $$
-  select exists (select 1 from public.profiles where id = auth.uid() and tier = 'pro');
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.profiles where id = auth.uid() and tier = 'pro' and status = 'approved');
 $$;
+-- public: lets the login screen decide between "create admin" and "sign in"
+create or replace function public.admin_exists() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.profiles where role = 'admin' and status = 'approved');
+$$;
+
+-- never leave the platform without an approved admin; ids are immutable
+create or replace function public.protect_last_admin() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare others int;
+begin
+  if old.role = 'admin' and old.status = 'approved'
+     and (tg_op = 'DELETE' or new.role <> 'admin' or new.status <> 'approved') then
+    select count(*) into others from public.profiles
+      where role = 'admin' and status = 'approved' and id <> old.id;
+    if others = 0 then raise exception 'last_admin'; end if;
+  end if;
+  if tg_op = 'UPDATE' then
+    if new.id <> old.id then raise exception 'immutable_id'; end if;
+    if new.status = 'approved' and old.status <> 'approved' and new.approved_at is null then new.approved_at := now(); end if;
+    return new;
+  end if;
+  return old;
+end $$;
+drop trigger if exists profiles_protect on public.profiles;
+create trigger profiles_protect before update or delete on public.profiles
+  for each row execute function public.protect_last_admin();
 
 alter table public.profiles enable row level security;
 drop policy if exists "read own profile"        on public.profiles;
 drop policy if exists "admins read all"         on public.profiles;
 drop policy if exists "admins manage profiles"  on public.profiles;
-create policy "read own profile"       on public.profiles for select using (id = auth.uid());
-create policy "admins read all"        on public.profiles for select using (public.is_admin());
-create policy "admins manage profiles" on public.profiles for update using (public.is_admin()) with check (public.is_admin());
--- (no insert policy: rows come from the trigger; no self-update, so users cannot approve themselves)
+create policy "read own profile"       on public.profiles for select to authenticated using (id = (select auth.uid()));
+create policy "admins read all"        on public.profiles for select to authenticated using ((select public.is_admin()));
+create policy "admins manage profiles" on public.profiles for update to authenticated
+  using ((select public.is_admin())) with check ((select public.is_admin()));
+-- no insert/delete policy: rows come from the trigger, deletion goes through admin_delete_user();
+-- no self-update, so users cannot approve or upgrade themselves
 
--- 2. App settings (paid mode switch) ------------------------------------------------------
+-- 2. App settings (paid mode switch) -----------------------------------------------------
 create table if not exists public.app_settings (
   id         int primary key default 1 check (id = 1),
   paid_mode  boolean not null default false,
@@ -64,10 +97,11 @@ insert into public.app_settings (id) values (1) on conflict do nothing;
 alter table public.app_settings enable row level security;
 drop policy if exists "approved read settings" on public.app_settings;
 drop policy if exists "admins write settings"  on public.app_settings;
-create policy "approved read settings" on public.app_settings for select using (public.is_approved());
-create policy "admins write settings"  on public.app_settings for update using (public.is_admin()) with check (public.is_admin());
+create policy "approved read settings" on public.app_settings for select to authenticated using ((select public.is_approved()));
+create policy "admins write settings"  on public.app_settings for update to authenticated
+  using ((select public.is_admin())) with check ((select public.is_admin()));
 
--- 3. Materials: the curriculum database (one JSON document per material) ----------------
+-- 3. Materials: the curriculum (one JSON document per material) --------------------------
 create table if not exists public.materials (
   id         text primary key,
   grade      int  not null check (grade between 5 and 11),
@@ -79,15 +113,71 @@ create table if not exists public.materials (
 alter table public.materials enable row level security;
 drop policy if exists "approved users read materials" on public.materials;
 drop policy if exists "admins write materials"        on public.materials;
+drop policy if exists "admins insert materials"       on public.materials;
+drop policy if exists "admins update materials"       on public.materials;
+drop policy if exists "admins delete materials"       on public.materials;
 -- free materials for every approved user; PRO ones only for PRO users while paid mode is on
-create policy "approved users read materials" on public.materials for select using (
-  public.is_approved() and (
-    tier = 'free' or public.is_admin() or public.is_pro()
+create policy "approved users read materials" on public.materials for select to authenticated using (
+  (select public.is_approved()) and (
+    tier = 'free' or (select public.is_admin()) or (select public.is_pro())
     or not (select paid_mode from public.app_settings where id = 1)
   )
 );
-create policy "admins write materials" on public.materials for all using (public.is_admin()) with check (public.is_admin());
+create policy "admins insert materials" on public.materials for insert to authenticated with check ((select public.is_admin()));
+create policy "admins update materials" on public.materials for update to authenticated
+  using ((select public.is_admin())) with check ((select public.is_admin()));
+create policy "admins delete materials" on public.materials for delete to authenticated using ((select public.is_admin()));
 
--- 4. First administrator: after signing up through the app, promote yourself once:
---   update public.profiles set role = 'admin', status = 'approved', tier = 'pro', approved_at = now()
---   where login = 'you@example.com';
+-- 4. First administrator: one-time setup code ---------------------------------------------
+-- Only the SHA-256 hash of the code is stored, in a schema the API cannot reach.
+create schema if not exists private;
+revoke all on schema private from public, anon, authenticated;
+create table if not exists private.setup_codes (
+  code_hash  text primary key,
+  created_at timestamptz not null default now()
+);
+
+create or replace function public.claim_admin(code text) returns boolean
+language plpgsql security definer set search_path = '' as $$
+declare h text := encode(extensions.digest(coalesce(code, ''), 'sha256'), 'hex');
+begin
+  if auth.uid() is null then return false; end if;
+  if exists (select 1 from public.profiles where role = 'admin' and status = 'approved') then return false; end if;
+  if not exists (select 1 from private.setup_codes where code_hash = h) then return false; end if;
+  update public.profiles set role = 'admin', status = 'approved', tier = 'pro', approved_at = now() where id = auth.uid();
+  delete from private.setup_codes where code_hash is not null;  -- all codes are single-use
+  return true;
+end $$;
+
+-- To (re)issue a setup code, pick a secret like TN-XXXX-XXXX-XXXX and run:
+--   insert into private.setup_codes (code_hash)
+--   values (encode(extensions.digest('TN-XXXX-XXXX-XXXX', 'sha256'), 'hex'));
+-- The first person who signs up on the site with that code becomes the administrator.
+
+-- 5. Admin-only account operations ---------------------------------------------------------
+create or replace function public.admin_set_password(target uuid, new_password text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.is_admin() then raise exception 'forbidden'; end if;
+  if length(coalesce(new_password, '')) < 8 then raise exception 'weak'; end if;
+  update auth.users set encrypted_password = extensions.crypt(new_password, extensions.gen_salt('bf')), updated_at = now()
+    where id = target;
+end $$;
+
+create or replace function public.admin_delete_user(target uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.is_admin() then raise exception 'forbidden'; end if;
+  if target = auth.uid() then raise exception 'self'; end if;
+  delete from public.profiles where id = target;  -- fires last-admin protection
+  delete from auth.users where id = target;
+end $$;
+
+-- 6. Function privileges ----------------------------------------------------------------------
+revoke execute on function public.handle_new_user()    from public, anon, authenticated;
+revoke execute on function public.protect_last_admin() from public, anon, authenticated;
+revoke execute on function public.claim_admin(text), public.admin_set_password(uuid, text),
+  public.admin_delete_user(uuid), public.is_admin(), public.is_approved(), public.is_pro() from public, anon;
+grant  execute on function public.claim_admin(text), public.admin_set_password(uuid, text),
+  public.admin_delete_user(uuid), public.is_admin(), public.is_approved(), public.is_pro() to authenticated;
+grant  execute on function public.admin_exists() to anon, authenticated;

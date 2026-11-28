@@ -3,6 +3,8 @@ import { builtinResources, isV3Game } from '@/data/resources';
 import { GRADES, RESOURCE_TYPES, type ClassGroup, type Grade, type LessonPack, type Resource, type RosterSnapshot, type ScoreEntry, type Scoreboard } from '@/data/types';
 import { useI18n } from '@/i18n';
 import { useDialog } from './dialog';
+import { useAuth } from '@/auth/AuthContext';
+import { remoteMaterials } from '@/lib/remoteMaterials';
 
 /*
  * Local database. On first visit every built-in template material is copied into
@@ -17,6 +19,8 @@ const PACKS_KEY = 'tarixnoma.packs';
 const SCORE_KEY = 'tarixnoma.score';
 const EXPORT_KEY = 'tarixnoma.lastExport';
 const ARCHIVE_KEY = 'tarixnoma.rosterArchive';
+/** cloud mode: last copy of the Supabase curriculum (never mixed with local defaults) */
+export const CLOUD_CACHE_KEY = 'tarixnoma.cloud.cache';
 const ARCHIVE_MAX = 60;
 const DB_VERSION = 3;
 const builtinCount = builtinResources().length;
@@ -148,6 +152,8 @@ interface StoreValue {
   lastExport: number | null;
   /** true when there are teacher changes newer than the last export */
   needsBackup: boolean;
+  /** Supabase materials sync state */
+  cloud: 'local' | 'loading' | 'synced' | 'error';
 }
 
 const StoreContext = createContext<StoreValue | null>(null);
@@ -155,7 +161,34 @@ const StoreContext = createContext<StoreValue | null>(null);
 export function StoreProvider({ children }: { children: ReactNode }) {
   const { t } = useI18n();
   const { confirm, toast } = useDialog();
-  const [resources, setResources] = useState<Resource[]>(loadInitial);
+  const { isAdmin } = useAuth();
+  const [resources, setResources] = useState<Resource[]>(() => (remoteMaterials ? readJSON<Resource[]>(CLOUD_CACHE_KEY) ?? [] : loadInitial()));
+  /** 'local' (no cloud), 'loading', 'synced' or 'error' — state of the Supabase materials table */
+  const [cloud, setCloud] = useState<'local' | 'loading' | 'synced' | 'error'>(remoteMaterials ? 'loading' : 'local');
+  /** run a cloud write; failures are reported (RLS refuses writes from non-admins) */
+  const pushCloud = useCallback((job: () => Promise<void>) => {
+    if (!remoteMaterials) return;
+    job().then(() => setCloud('synced')).catch(() => { setCloud('error'); toast(t('remote.saveError'), 'error'); });
+  }, [t, toast]);
+
+  // Cloud is the source of truth: load the curriculum; the first admin seeds an empty table.
+  useEffect(() => {
+    if (!remoteMaterials) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const rows = await remoteMaterials.fetchAll();
+        if (cancelled) return;
+        if (rows.length) { setResources(rows); setCloud('synced'); return; }
+        if (isAdmin) {
+          const seed = builtinResources();
+          await remoteMaterials.upsert(seed);
+          if (!cancelled) { setResources(seed); setCloud('synced'); toast(t('remote.seeded', { n: seed.length })); }
+        } else setCloud('synced');
+      } catch { if (!cancelled) { setCloud('error'); toast(t('remote.loadError'), 'error'); } }
+    })();
+    return () => { cancelled = true; };
+  }, [isAdmin]); // eslint-disable-line react-hooks/exhaustive-deps
   const [bookmarks, setBookmarks] = useState<string[]>(() => readJSON<string[]>(BM_KEY) ?? []);
   const [active, setActive] = useState<Resource | null>(null);
   const [editing, setEditing] = useState<EditTarget | null>(null);
@@ -179,7 +212,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   useEffect(() => { const id = setTimeout(() => { firstRun.current = false; }, 0); return () => clearTimeout(id); }, []);
 
   useEffect(() => {
-    const ok = writeJSON(DB_KEY, { app: 'tarixnoma', version: DB_VERSION, savedAt: Date.now(), resources } satisfies DbFile);
+    const ok = remoteMaterials
+      ? writeJSON(CLOUD_CACHE_KEY, resources)
+      : writeJSON(DB_KEY, { app: 'tarixnoma', version: DB_VERSION, savedAt: Date.now(), resources } satisfies DbFile);
     if (ok) { stamp(); try { localStorage.removeItem(LEGACY_CUSTOM_KEY); } catch { /* ignore */ } }
     if (!ok && !warned.current) { warned.current = true; toast(t('data.storageFull'), 'error'); }
   }, [resources, toast, t]);
@@ -197,7 +232,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       return next;
     });
     setActive((a) => (a && a.id === r.id ? r : a));
-  }, []);
+    pushCloud(() => remoteMaterials!.upsert([r]));
+  }, [pushCloud]);
 
   const requestDelete = useCallback(async (r: Resource) => {
     const yes = await confirm({
@@ -211,17 +247,20 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     // keep lesson packs consistent: drop the deleted material from every pack
     setPacks((ps) => ps.some((p) => p.items.includes(r.id)) ? ps.map((p) => ({ ...p, items: p.items.filter((x) => x !== r.id) })) : ps);
     setActive((a) => (a?.id === r.id ? null : a));
+    pushCloud(() => remoteMaterials!.remove(r.id));
     toast(t('data.deleted'));
     return true;
-  }, [confirm, t, toast]);
+  }, [confirm, t, toast, pushCloud]);
 
   const requestReset = useCallback(async () => {
     const yes = await confirm({ title: t('data.reset'), message: t('confirm.resetText'), hint: t('confirm.resetHint'), confirmLabel: t('data.resetShort') });
     if (!yes) return;
-    setResources((list) => [...list.filter((x) => !x.builtin), ...builtinResources()]);
+    const fresh = builtinResources();
+    setResources((list) => [...list.filter((x) => !x.builtin), ...fresh]);
     setActive(null);
+    pushCloud(() => remoteMaterials!.upsert(fresh));
     toast(t('data.resetDone'));
-  }, [confirm, t, toast]);
+  }, [confirm, t, toast, pushCloud]);
 
   const exportDb = useCallback(() => {
     const data: DbFile = { app: 'tarixnoma', version: DB_VERSION, savedAt: Date.now(), resources, bookmarks, classes, packs, rosterArchive };
@@ -245,6 +284,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (!yes) return;
     const ids = new Set(list.map((r) => r.id));
     setResources(list);
+    pushCloud(() => remoteMaterials!.replaceAll(list));
     const bm = (parsed as DbFile).bookmarks;
     setBookmarks(Array.isArray(bm) ? bm.filter((x) => ids.has(x)) : (b) => b.filter((x) => ids.has(x)));
     const cls = validClasses((parsed as DbFile).classes);
@@ -256,7 +296,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setPackRun(null);
     setActive(null);
     toast(t('data.imported', { n: list.length }));
-  }, [confirm, t, toast]);
+  }, [confirm, t, toast, pushCloud]);
 
   const value: StoreValue = {
     resources, bookmarks,
@@ -306,7 +346,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const added: ScoreEntry[] = (names ?? []).filter((n) => !have.has(n)).map((n) => ({ id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, name: n, score: 0 }));
       return { ...s, open: true, collapsed: false, entries: [...s.entries, ...added] };
     }),
-    lastSaved, lastExport,
+    lastSaved, lastExport, cloud,
     needsBackup: changedAt > (lastExport ?? 0) && (resources.some((r) => r.custom || r.edited) || packs.length > 0 || classes.length > 0 || resources.length < builtinCount),
   };
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

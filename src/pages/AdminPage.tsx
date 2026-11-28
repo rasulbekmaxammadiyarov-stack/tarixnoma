@@ -17,7 +17,7 @@ const STATUS_STYLE: Record<Status, string> = {
 
 export default function AdminPage() {
   const { t } = useI18n();
-  const { isAdmin, user: me, users, updateUser, deleteUser, resetPassword, settings, saveSettings } = useAuth();
+  const { isAdmin, user: me, users, updateUser, deleteUser, resetPassword, settings, saveSettings, backend, refreshUsers } = useAuth();
   const { resources } = useStore();
   const { confirm, toast } = useDialog();
   const pendingCount = users.filter((u) => u.status === 'pending').length;
@@ -61,7 +61,7 @@ export default function AdminPage() {
         <h2 className="rule-title text-xl font-semibold text-navy">{t('admin.tiersTitle')}</h2>
         <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-center">
           <label className="flex flex-1 cursor-pointer items-start gap-3">
-            <input type="checkbox" className="mt-1 h-5 w-5 accent-bronze" checked={settings.paidMode} onChange={(e) => saveSettings({ ...settings, paidMode: e.target.checked })} />
+            <input type="checkbox" className="mt-1 h-5 w-5 accent-bronze" checked={settings.paidMode} onChange={(e) => run(() => saveSettings({ ...settings, paidMode: e.target.checked }), t('data.saved'))} />
             <span>
               <span className="block font-semibold text-navy">{t('admin.paidMode')}</span>
               <span className="block text-sm text-navy-500">{settings.paidMode ? t('admin.paidOn') : t('admin.paidOff')}</span>
@@ -75,6 +75,7 @@ export default function AdminPage() {
       <section>
         <div className="mb-3 flex flex-wrap items-center gap-2">
           <h2 className="mr-auto text-xl font-semibold text-navy">{t('admin.users')}</h2>
+          {backend === 'supabase' && <button className="btn-ghost !px-2 !py-1 text-xs" onClick={() => void refreshUsers()}>{t('admin.refresh')}</button>}
           {(['pending', 'approved', 'blocked', 'all'] as Filter[]).map((f) => (
             <button key={f} onClick={() => setFilter(f)} className={`rounded-full border px-3 py-1 text-sm font-semibold ${filter === f ? 'border-navy bg-navy text-parchment' : 'border-parchment-400 text-navy-500 hover:border-bronze'}`}>
               {t(`admin.filter.${f}`)}{f === 'pending' && pendingCount > 0 && <span className="tnum ml-1.5 rounded-full bg-amber-500 px-1.5 text-xs text-white">{pendingCount}</span>}
@@ -122,7 +123,7 @@ export default function AdminPage() {
             </table>
           </div>
         )}
-        <p className="mt-3 text-xs text-navy-500">{t('admin.localNote')}</p>
+        <p className="mt-3 text-xs text-navy-500">{backend === 'supabase' ? t('admin.cloudNote') : t('admin.localNote')}</p>
       </section>
     </div>
   );

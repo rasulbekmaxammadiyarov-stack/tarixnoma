@@ -11,7 +11,9 @@ type Mode = 'login' | 'register' | 'pending';
 
 export default function AuthScreen() {
   const { t } = useI18n();
-  const { needsSetup, createAdmin, register, login } = useAuth();
+  const { needsSetup, createAdmin, register, login, backend } = useAuth();
+  const cloud = backend === 'supabase';
+  const [setupCode, setSetupCode] = useState('');
   const [mode, setMode] = useState<Mode>('login');
   const [name, setName] = useState('');
   const [userLogin, setUserLogin] = useState('');
@@ -31,7 +33,8 @@ export default function AuthScreen() {
     if ((setup || mode === 'register') && password !== password2) { setError(t('auth.errMismatch')); return; }
     setBusy(true);
     try {
-      if (setup) await createAdmin({ name, login: userLogin, password });
+      if (setup && cloud && !setupCode.trim()) { setError(t('auth.err_badCode')); return; }
+      if (setup) await createAdmin({ name, login: userLogin, password, setupCode });
       else if (mode === 'register') { await register({ name, login: userLogin, password, role }); setMode('pending'); }
       else {
         const r = await login(userLogin, password);
@@ -109,8 +112,8 @@ export default function AuthScreen() {
                       </div>
                     </div>
                   )}
-                  <label className="block"><span className="label">{t('auth.loginField')}</span>
-                    <input className="input !py-2.5" value={userLogin} onChange={(e) => setUserLogin(e.target.value)} autoComplete="username" autoCapitalize="none" spellCheck={false} /></label>
+                  <label className="block"><span className="label">{cloud ? t('auth.emailField') : t('auth.loginField')}</span>
+                    <input className="input !py-2.5" type={cloud ? 'email' : 'text'} inputMode={cloud ? 'email' : 'text'} value={userLogin} onChange={(e) => setUserLogin(e.target.value)} autoComplete={cloud ? 'email' : 'username'} autoCapitalize="none" spellCheck={false} /></label>
                   <label className="block"><span className="label">{t('auth.password')}</span>
                     <span className="relative block">
                       <input className="input !py-2.5 pr-10" type={show ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={setup || mode === 'register' ? 'new-password' : 'current-password'} />
@@ -122,6 +125,11 @@ export default function AuthScreen() {
                       <input className="input !py-2.5" type={show ? 'text' : 'password'} value={password2} onChange={(e) => setPassword2(e.target.value)} autoComplete="new-password" />
                       <span className="mt-1 block text-[11px] text-navy-500">{t('auth.passwordHint')}</span></label>
                   )}
+                  {setup && cloud && (
+                    <label className="block"><span className="label">{t('auth.setupCode')}</span>
+                      <input className="input !py-2.5 font-mono uppercase tracking-widest" value={setupCode} onChange={(e) => setSetupCode(e.target.value)} placeholder="TN-XXXX-XXXX-XXXX" autoComplete="off" spellCheck={false} />
+                      <span className="mt-1 block text-[11px] text-navy-500">{t('auth.setupCodeHint')}</span></label>
+                  )}
                   {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-800">{error}</p>}
                   <button className="btn-gold w-full !py-3 !text-base" disabled={busy}>
                     {setup ? <ShieldCheck size={18} /> : mode === 'register' ? <UserPlus size={18} /> : <LogIn size={18} />}
@@ -129,7 +137,7 @@ export default function AuthScreen() {
                   </button>
                 </form>
                 {mode === 'register' && !setup && <p className="mt-3 text-center text-xs text-navy-500">{t('auth.approvalNote')}</p>}
-                {setup && <p className="mt-3 text-center text-xs text-navy-500">{t('auth.localNote')}</p>}
+                <p className="mt-3 text-center text-xs text-navy-500">{cloud ? t('auth.cloudNote') : setup ? t('auth.localNote') : ''}</p>
               </>
             )}
           </div>

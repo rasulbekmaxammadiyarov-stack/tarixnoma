@@ -90,7 +90,7 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
 
 export default function Layout({ children }: { children: ReactNode }) {
   const { t } = useI18n();
-  const { bookmarks, editing, startNew, draw, open, packDialog, packRun, score } = useStore();
+  const { bookmarks, editing, startNew, draw, open, packDialog, packRun, score, cloud, resources } = useStore();
   const { canManage } = useAuth();
   const [drawer, setDrawer] = useState(false);
   const [mobileSearch, setMobileSearch] = useState(false);
@@ -130,7 +130,14 @@ export default function Layout({ children }: { children: ReactNode }) {
         <aside className="print-hide sticky top-[76px] hidden h-[calc(100vh-76px)] w-64 shrink-0 overflow-y-auto border-r border-parchment-300 p-4 scrollbar-thin lg:block">
           <SidebarNav />
         </aside>
-        <main className="min-w-0 flex-1 px-4 py-6 sm:py-8 lg:px-8">{children}</main>
+        <main className="min-w-0 flex-1 px-4 py-6 sm:py-8 lg:px-8">
+          {cloud === 'loading' && resources.length === 0 ? (
+            <div className="frame flex flex-col items-center px-6 py-16 text-center" role="status" aria-live="polite">
+              <span className="h-10 w-10 animate-spin rounded-full border-4 border-bronze/30 border-t-bronze" />
+              <p className="mt-4 font-display text-lg text-navy">{t('remote.loading')}</p>
+            </div>
+          ) : children}
+        </main>
       </div>
 
       <footer className="print-hide relative mt-16 bg-[#0B0907] text-parchment/70">

@@ -1,0 +1,140 @@
+import type { AuthError as SbAuthError, PostgrestError } from '@supabase/supabase-js';
+import { supabase } from '@/lib/supabase';
+import { AuthError } from './localAdapter';
+import type { AuthAdapter, LoginResult, Role, Status, Tier, User } from './types';
+
+/*
+ * Supabase backend: Auth (e-mail + password) + Postgres with Row Level Security.
+ * Schema, policies and RPCs: supabase/schema.sql. New sign-ups get a 'pending' profile
+ * from a database trigger; only approved profiles may enter. The first administrator is
+ * claimed once with a one-time setup code (claim_admin RPC).
+ */
+const sb = () => {
+  if (!supabase) throw new Error('Supabase is not configured');
+  return supabase;
+};
+
+interface ProfileRow { id: string; name: string; login: string; role: Role; status: Status; tier: Tier; created_at: string; approved_at: string | null }
+const toUser = (p: ProfileRow): User => ({
+  id: p.id, name: p.name, login: p.login, role: p.role, status: p.status, tier: p.tier,
+  createdAt: Date.parse(p.created_at), approvedAt: p.approved_at ? Date.parse(p.approved_at) : undefined,
+});
+const email = (login: string) => login.trim().toLowerCase();
+
+/** Translate Supabase errors into the app's error codes. */
+function mapAuthError(e: SbAuthError | PostgrestError | Error): AuthError {
+  const code = (e as { code?: string }).code ?? '';
+  const msg = e.message ?? '';
+  if (code === 'user_already_exists' || code === 'email_exists' || /already registered/i.test(msg)) return new AuthError('exists');
+  if (code === 'email_address_invalid' || code === 'validation_failed' || /invalid.*email|email.*invalid/i.test(msg)) return new AuthError('email');
+  if (code === 'weak_password') return new AuthError('weak');
+  if (code === 'over_email_send_rate_limit' || code === 'over_request_rate_limit') return new AuthError('rate');
+  if (code === 'email_not_confirmed' || /sending (confirmation|magic link) email|confirm/i.test(msg)) return new AuthError('confirm');
+  if (/last_admin/.test(msg)) return new AuthError('lastAdmin');
+  return new AuthError('unknown');
+}
+
+async function profile(id: string): Promise<User | null> {
+  const { data, error } = await sb().from('profiles').select('*').eq('id', id).maybeSingle<ProfileRow>();
+  if (error || !data) return null;
+  return toUser(data);
+}
+
+export const supabaseAdapter: AuthAdapter = {
+  kind: 'supabase',
+
+  async needsSetup() {
+    const { data, error } = await sb().rpc('admin_exists');
+    return !error && data === false;
+  },
+
+  async createAdmin({ name, login, password, setupCode }) {
+    if (password.length < 8) throw new AuthError('weak');
+    const client = sb();
+    const { data, error } = await client.auth.signUp({ email: email(login), password, options: { data: { name: name.trim(), login: email(login), role: 'teacher' } } });
+    // a previous attempt (e.g. with a mistyped code) may already have created this account:
+    // then sign in with the same password and claim with it
+    if (error && mapAuthError(error).code !== 'exists') throw mapAuthError(error);
+    if (error || !data.session) {
+      // e-mail confirmation is switched on in the project → sign-in is refused until it is turned off
+      const r = await client.auth.signInWithPassword({ email: email(login), password });
+      if (r.error) throw mapAuthError(r.error).code === 'confirm' ? new AuthError('confirm') : new AuthError(error ? 'exists' : 'unknown');
+    }
+    const { data: ok, error: rpcErr } = await client.rpc('claim_admin', { code: (setupCode ?? '').trim().toUpperCase() });
+    if (rpcErr || ok !== true) { await client.auth.signOut(); throw new AuthError('badCode'); }
+    const me = (await client.auth.getUser()).data.user;
+    const u = me ? await profile(me.id) : null;
+    if (!u) throw new AuthError('unknown');
+    return u;
+  },
+
+  async register({ name, login, password, role }) {
+    if (password.length < 8) throw new AuthError('weak');
+    const client = sb();
+    const { data, error } = await client.auth.signUp({ email: email(login), password, options: { data: { name: name.trim(), login: email(login), role } } });
+    if (error) throw mapAuthError(error);
+    // Supabase hides "already registered" by returning a user without identities
+    if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) throw new AuthError('exists');
+    if (data.session) await client.auth.signOut(); // pending accounts don't stay signed in
+    return { id: data.user?.id ?? '', name: name.trim(), login: email(login), role, status: 'pending', tier: 'free', createdAt: Date.now() };
+  },
+
+  async login(login, password): Promise<LoginResult> {
+    const client = sb();
+    const { data, error } = await client.auth.signInWithPassword({ email: email(login), password });
+    if (error) {
+      const m = mapAuthError(error);
+      return { ok: false, reason: m.code === 'confirm' ? 'unconfirmed' : 'invalid' };
+    }
+    const u = await profile(data.user.id);
+    if (!u || u.status !== 'approved') {
+      await client.auth.signOut();
+      return { ok: false, reason: u ? u.status as Exclude<Status, 'approved'> : 'pending' };
+    }
+    return { ok: true, user: u };
+  },
+
+  async current() {
+    const client = sb();
+    const { data } = await client.auth.getSession();
+    if (!data.session) return null;
+    const u = await profile(data.session.user.id);
+    if (!u || u.status !== 'approved') { await client.auth.signOut(); return null; }
+    return u;
+  },
+
+  async logout() { await sb().auth.signOut(); },
+
+  async listUsers() {
+    const { data, error } = await sb().from('profiles').select('*').order('created_at', { ascending: false });
+    if (error) throw mapAuthError(error);
+    return (data as ProfileRow[]).map(toUser);
+  },
+
+  async updateUser(id, patch) {
+    const { data, error } = await sb().from('profiles').update(patch).eq('id', id).select('*').single<ProfileRow>();
+    if (error) throw mapAuthError(error);
+    return toUser(data);
+  },
+
+  async deleteUser(id) {
+    const { error } = await sb().rpc('admin_delete_user', { target: id });
+    if (error) throw mapAuthError(error);
+  },
+
+  async resetPassword(id, password) {
+    if (password.length < 8) throw new AuthError('weak');
+    const { error } = await sb().rpc('admin_set_password', { target: id, new_password: password });
+    if (error) throw mapAuthError(error);
+  },
+
+  async getSettings() {
+    const { data } = await sb().from('app_settings').select('paid_mode').eq('id', 1).maybeSingle<{ paid_mode: boolean }>();
+    return { paidMode: !!data?.paid_mode };
+  },
+
+  async saveSettings(s) {
+    const { error } = await sb().from('app_settings').update({ paid_mode: s.paidMode, updated_at: new Date().toISOString() }).eq('id', 1);
+    if (error) throw mapAuthError(error);
+  },
+};

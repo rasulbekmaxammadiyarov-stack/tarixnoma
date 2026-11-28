@@ -28,9 +28,11 @@ function newSalt() {
   return [...a].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-export class AuthError extends Error { constructor(public code: 'exists' | 'weak' | 'notfound' | 'lastAdmin') { super(code); } }
+export type AuthErrorCode = 'exists' | 'weak' | 'notfound' | 'lastAdmin' | 'email' | 'confirm' | 'rate' | 'badCode' | 'unknown';
+export class AuthError extends Error { constructor(public code: AuthErrorCode) { super(code); } }
 
 export const localAdapter: AuthAdapter = {
+  kind: 'local',
   async needsSetup() { return !users().some((u) => u.role === 'admin'); },
 
   async createAdmin({ name, login, password }) {

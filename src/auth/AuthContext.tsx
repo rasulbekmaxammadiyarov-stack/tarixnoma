@@ -1,12 +1,16 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { localAdapter } from './localAdapter';
+import { supabaseAdapter } from './supabaseAdapter';
+import { cloudEnabled } from '@/lib/supabase';
 import type { AuthSettings, Role, User } from './types';
 
-/** Swap this for a Supabase implementation of `AuthAdapter` to get real multi-device accounts. */
-const adapter = localAdapter;
+/** Supabase (shared cloud accounts) when configured at build time, otherwise the local demo backend. */
+const adapter = cloudEnabled ? supabaseAdapter : localAdapter;
 
 interface AuthValue {
   ready: boolean;
+  /** 'supabase' when accounts live in the cloud database */
+  backend: 'local' | 'supabase';
   user: User | null;
   needsSetup: boolean;
   settings: AuthSettings;
@@ -59,14 +63,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const isAdmin = user?.role === 'admin';
   const value = useMemo<AuthValue>(() => ({
-    ready, user, needsSetup, settings, isAdmin,
+    ready, backend: adapter.kind, user, needsSetup, settings, isAdmin,
     canManage: isAdmin,
     canSave: isAdmin,
     canAccess: (tier) => isAdmin || !settings.paidMode || tier !== 'pro' || user?.tier === 'pro',
     createAdmin: async (input) => { const u = await adapter.createAdmin(input); setUser(u); setNeedsSetup(false); return u; },
     register: (input) => adapter.register(input),
     login: async (login, password) => { const r = await adapter.login(login, password); if (r.ok) setUser(r.user); return r; },
-    logout: async () => { await adapter.logout(); setUser(null); },
+    // the cloud curriculum cache belongs to the signed-in account (PRO rows may differ)
+    logout: async () => { await adapter.logout(); try { localStorage.removeItem('tarixnoma.cloud.cache'); } catch { /* ignore */ } setUser(null); },
     users, refreshUsers,
     updateUser: async (id, patch) => {
       const u = await adapter.updateUser(id, patch);
@@ -75,7 +80,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     deleteUser: async (id) => { await adapter.deleteUser(id); await refreshUsers(); },
     resetPassword: (id, password) => adapter.resetPassword(id, password),
-    saveSettings: async (s) => { await adapter.saveSettings(s); setSettings(s); },
+    // optimistic: the switch moves at once and rolls back if the server refuses
+    saveSettings: async (s) => { const prev = settings; setSettings(s); try { await adapter.saveSettings(s); } catch (e) { setSettings(prev); throw e; } },
   }), [ready, user, needsSetup, settings, isAdmin, users, refreshUsers]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
