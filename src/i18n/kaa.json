@@ -7,7 +7,8 @@
   "lang": {
     "uz": "O‘zbekcha",
     "kaa": "Qaraqalpaqsha",
-    "label": "Til"
+    "label": "Til",
+    "ru": "Русский"
   },
   "nav": {
     "home": "Bas bet",
@@ -55,7 +56,7 @@
   "home": {
     "heroKicker": "Cifrlı tariyx arxivi",
     "heroTitle": "Hár bir sabaqtı tariyxıy sayaxatqa aylandırıń",
-    "heroText": "5–11-klasslar ushın sabaq islenbeleri, prezentaciyalar, videolar, testler hám interaktiv oyınlar — barlıǵı bir jerde, ózbek hám qaraqalpaq tillerinde.",
+    "heroText": "5–11-klasslar ushın sabaq islenbeleri, prezentaciyalar, videolar, testler hám interaktiv oyınlar — barlıǵı bir jerde, qaraqalpaq, ózbek hám rus tillerinde.",
     "chooseGrade": "Klasstı tańlań",
     "chooseGradeText": "Hár bir klass oqıw baǵdarlamasına sáykes materiallar toplamı",
     "stats": {
@@ -72,7 +73,7 @@
     "toolUpload": "Óz materiallarıńızdı qosıń hám sınap kóriń",
     "value1": "5 bólim: reje, slayd, video, test, oyın",
     "value2": "Proektor ushın klass rejimi hám oyınlar",
-    "value3": "Ózbek hám qaraqalpaq tillerinde",
+    "value3": "Qaraqalpaq, ózbek hám rus tillerinde",
     "spotlight": "Kún teması",
     "openLesson": "Sabaq rejesin ashıw",
     "startQuiz": "Testti baslaw",
@@ -127,7 +128,7 @@
     "updated": "Jańalanǵan",
     "author": "Avtor",
     "noItems": "Bul bólimde házirshe material joq",
-    "noItemsHint": "«Material qosıw» túymesi arqalı óz materialıńızdı qosıwıńız múmkin.",
+    "noItemsHint": "Administrator «Material qosıw» túymesi arqalı material qosıwı múmkin.",
     "reviewNote": "Eskertpe",
     "edit": "Tahrirlaw",
     "delete": "Óshiriw",
@@ -209,7 +210,9 @@
       "dropHere": "Waqıyanı usı jerge taslań",
       "tapHint": "Waqıyanı basıń, keyin waqıt sızıǵındaǵı orındı tańlań",
       "allCorrect": "Barlıq waqıyalar durıs jaylastırıldı!",
-      "someWrong": "{n} waqıya qáte orında — qızıl kartochkalardı qayta qarap shıǵıń"
+      "someWrong": "{n} waqıya qáte orında — qızıl kartochkalardı qayta qarap shıǵıń",
+      "older": "Áyyemgirek",
+      "newer": "Jańaraq"
     },
     "matching": {
       "title": "Tulǵa hám termin jupları",
@@ -341,7 +344,7 @@
   "editor": {
     "titleNew": "Material qosıw",
     "titleEdit": "Materialdı tahrirlaw",
-    "subtitle": "Eki tilde toltırıń. Qaraqalpaqsha maydan bos qalsa, ózbekshe tekst qollanıladı.",
+    "subtitle": "Úsh tilde toltırıń. Qaraqalpaqsha yamasa orıssha maydan bos qalsa, ózbekshe tekst qollanıladı.",
     "general": "Ulıwma maǵlıwmatlar",
     "content": "Bólim mazmunı",
     "titleField": "Atama",
@@ -542,7 +545,17 @@
     "copied": "Nátiyjeler kóshirildi",
     "copyFailed": "Kóshirip bolmadı",
     "newRound": "Jańa aylanıs",
-    "addWinners": "Ballarǵa qosıw"
+    "addWinners": "Ballarǵa qosıw",
+    "drag": "Súyrep ornın ózgertiw (yamasa ← ↑ → ↓)",
+    "dock": "Múyeshke qaytarıw",
+    "tab": {
+      "scores": "Ballar",
+      "classes": "Klasslar hám oqıwshılar"
+    },
+    "fromClass": "Klass diziminen",
+    "custom": "Erkin ball",
+    "apply": "Qos",
+    "allGrades": "Barlıq klasslar"
   },
   "print": {
     "printSheet": "Sabaq paraǵın baspaǵa shıǵarıw",
@@ -552,5 +565,157 @@
     "class": "Klass",
     "date": "Sáne",
     "score": "Nátiyje"
+  },
+  "auth": {
+    "kicker": "Muzey-arxiv · Tórt qıta mirası",
+    "lead": "Tariyx muǵallimleri ushın jabıq cifrlı arxiv. Kiriw ushın esabıńız administrator tárepinen tastıyıqlanıwı kerek.",
+    "setupTitle": "Administratordı dúziw",
+    "setupText": "Bul brauzerde ele esap joq. Birinshi bolıp administrator esabın dúziń — ol paydalanıwshılardı tastıyıqlaydı hám materiallardı basqaradı.",
+    "loginTitle": "Kiriw",
+    "loginText": "Login hám parolıńızdı kirgiziń.",
+    "registerTitle": "Dizimnen ótiw",
+    "registerText": "Arza jiberiń — administrator tastıyıqlaǵannan keyin platformaǵa kire alasız.",
+    "login": "Kiriw",
+    "register": "Dizimnen ótiw",
+    "name": "Atı-familiyası",
+    "role": "Paydalanıwshı túri",
+    "roles": {
+      "teacher": "Muǵallim",
+      "user": "Ápiwayı paydalanıwshı",
+      "admin": "Administrator"
+    },
+    "loginField": "Login yamasa e-mail",
+    "password": "Parol",
+    "password2": "Paroldı qaytalań",
+    "passwordHint": "Keminde 8 belgi.",
+    "show": "Paroldı kórsetiw",
+    "hide": "Paroldı jasırıw",
+    "createAdmin": "Administratordı dúziw",
+    "registerBtn": "Arza jiberiw",
+    "loginBtn": "Kiriw",
+    "approvalNote": "Jańa esaplar administrator tastıyıqlaǵansha «Tastıyıqlaw kútilmekte» jaǵdayında boladı.",
+    "localNote": "Demo rejim: esaplar usı brauzerde saqlanadı. Bir neshe qurılma ushın Supabase jalǵań (README).",
+    "pendingTitle": "Tastıyıqlaw kútilmekte",
+    "pendingText": "Arzańız qabıllandı. Administrator esabıńızdı tastıyıqlaǵannan keyin usı login hám parol menen kiriwińiz múmkin.",
+    "backToLogin": "Kiriw betine qaytıw",
+    "errRequired": "Barlıq maydanlardı toltırıń.",
+    "errWeak": "Parol keminde 8 belgiden ibarat bolsın.",
+    "errMismatch": "Paroller sáykes kelmedi.",
+    "errUnknown": "Qátelik júz berdi. Qaytadan urınıp kóriń.",
+    "err_invalid": "Login yamasa parol qáte.",
+    "err_pending": "Esabıńız ele tastıyıqlanbaǵan. Administratordıń tastıyıqlawın kútiń.",
+    "err_rejected": "Arzańız biykar etilgen. Administrator menen baylanısıń.",
+    "err_blocked": "Esabıńız bloklanǵan. Administrator menen baylanısıń.",
+    "err_exists": "Bul login bánt. Basqasın tańlań.",
+    "err_weak": "Parol keminde 8 belgiden ibarat bolsın.",
+    "err_notfound": "Paydalanıwshı tabılmadı.",
+    "err_lastAdmin": "Sońǵı administratordı óshirip yamasa bloklap bolmaydı.",
+    "account": "Esap",
+    "logout": "Shıǵıw"
+  },
+  "heritage": {
+    "asia": "Aziya",
+    "europe": "Evropa",
+    "africa": "Afrika",
+    "americas": "Amerika",
+    "kicker": "Ekspoziciya zalı",
+    "title": "Tórt qıta mirası",
+    "text": "Samarqand gúmbezlerinen Rim amfiteatrlarına shekem, Nil piramidalarınan maya ibadatxanalarına shekem — adamzat civilizaciyası bir zalda.",
+    "asiaRegion": "Ullı Jipek jolı",
+    "europeRegion": "Antik dúnya",
+    "africaRegion": "Nil oypatı",
+    "americasRegion": "Mezoamerika hám And",
+    "asiaText": "Samarqand hám Xorezm gúmbezleri, kárwan jolları hám qoljazbalar mirası.",
+    "europeText": "Rim hám Greciya baǵanaları, Kolizey hám imperiya gerbleri.",
+    "africaText": "Mısır piramidaları, Sfinks hám Nil boyındaǵı ilim-pán mirası.",
+    "americasText": "Maya, inka hám actekler basqıshlı piramidaları hám quyash kalendarı.",
+    "explore": "Materiallardı kóriw"
+  },
+  "admin": {
+    "kicker": "Basqarıw",
+    "title": "Admin panel",
+    "intro": "Paydalanıwshılardı tastıyıqlaw, roller, tarifler hám pullı rejimdi basqarıw.",
+    "statUsers": "Paydalanıwshılar",
+    "statPending": "Tastıyıqlaw kútpekte",
+    "statPro": "PRO paydalanıwshılar",
+    "statProMaterials": "PRO materiallar",
+    "tiersTitle": "Tarifler: Biypul / Pullı PRO",
+    "paidMode": "Pullı rejimdi qosıw",
+    "paidOn": "Qosılǵan: «PRO» dep belgilengen materiallar tek PRO paydalanıwshılarǵa ashıq.",
+    "paidOff": "Óshirilgen: barlıq materiallar hámme ushın biypul (házirgi jaǵday).",
+    "tiersHint": "Materialdı PRO etiw ushın onı tahrirlań hám «Tarif» maydanında PRO nı tańlań. Paydalanıwshı tarifin tómendegi kestede ózgertiń.",
+    "users": "Paydalanıwshılar",
+    "filter": {
+      "pending": "Kútilmekte",
+      "approved": "Tastıyıqlanǵan",
+      "blocked": "Bloklanǵan / biykar etilgen",
+      "all": "Barlıǵı"
+    },
+    "none": "Bul bólimde paydalanıwshı joq.",
+    "status": "Jaǵday",
+    "registered": "Dizimnen ótken",
+    "actions": "Háreketler",
+    "you": "siz",
+    "statuses": {
+      "pending": "Tastıyıqlaw kútilmekte",
+      "approved": "Tastıyıqlanǵan",
+      "rejected": "Biykar etilgen",
+      "blocked": "Bloklanǵan"
+    },
+    "approve": "Tastıyıqlaw",
+    "approved": "Paydalanıwshı tastıyıqlandı",
+    "reject": "Biykar etiw",
+    "rejected": "Arza biykar etildi",
+    "block": "Bloklaw",
+    "blocked": "Paydalanıwshı bloklandı",
+    "resetPw": "Paroldı tiklew",
+    "resetPwText": "«{name}» ushın jańa waqıtsha parol dúzilsin be?",
+    "resetPwDone": "Jańa parol: {pw} (kóshirildi)",
+    "deleteUser": "Paydalanıwshını óshiriw",
+    "deleteUserText": "«{name}» esabı tolıq óshirilsin be?",
+    "deleted": "Paydalanıwshı óshirildi",
+    "localNote": "Demo rejim: esaplar usı brauzerde saqlanadı. Bir neshe qurılmada ulıwma esaplar ushın Supabase jalǵanadı (README)."
+  },
+  "tier": {
+    "label": "Tarif",
+    "free": "Biypul",
+    "pro": "Pullı PRO",
+    "paidModeOn": "Pullı rejim qosılǵan",
+    "allFree": "Barlıǵı biypul",
+    "lockedTitle": "Bul material PRO tarifinde",
+    "lockedText": "Bul material tek PRO paydalanıwshılar ushın ashıq. Tarifti ózgertiw ushın administratorǵa múrájat etiń.",
+    "editorHint": "PRO tek pullı rejim qosılǵanda sheklenedi."
+  },
+  "protect": {
+    "printBlocked": "Materiallardı baspaǵa shıǵarıw hám saqlaw sheklengen — TarixNoma"
+  },
+  "roster": {
+    "clearAll": "Barlıǵın tazalaw",
+    "clearTitle": "Dizimdi tazalaw",
+    "clearText": "«{name}» toparındaǵı {n} oqıwshı óshirilsin be?",
+    "clearHint": "Óshiriwden aldın dizim avtomat túrde «Arxiv»ke saqlanadı — keyin tiklew múmkin.",
+    "cleared": "Dizim tazalandı hám arxivke saqlandı",
+    "saveSnapshot": "Dizimdi arxivke saqlaw",
+    "snapName": "Arxiv atı",
+    "snapSaved": "Arxivke saqlandı: {n} oqıwshı",
+    "snapEmpty": "Dizim bos — saqlanatuǵın nárse joq",
+    "archive": "Saqlanǵan dizimler (Arxiv)",
+    "showAll": "Barlıq klasslar",
+    "archiveEmpty": "Arxiv bos. Dizim tazalanǵanda yamasa almastırılǵanda nusqa usı jerge avtomat saqlanadı.",
+    "merge": "Birlestiriw",
+    "mergeHint": "Arxivtegi atlardı házirgi dizimge qosıw (qaytalawsız)",
+    "replace": "Almastırıw",
+    "replaceTitle": "Dizimdi almastırıw",
+    "replaceText": "«{name}» dizimi «{label}» menen almastırılsın ba?",
+    "replaceHint": "Házirgi dizim aldın arxivke saqlanadı.",
+    "restoredReplace": "Dizim tiklendi: {n} oqıwshı",
+    "restoredMerge": "Qosıldı: {n} jańa oqıwshı",
+    "deleteSnap": "Arxiv nusqasın óshiriw",
+    "deleteSnapText": "«{label}» arxivten óshirilsin be?",
+    "reason": {
+      "manual": "Qolda saqlanǵan",
+      "beforeClear": "Tazalawdan aldın",
+      "beforeReplace": "Almastırıwdan aldın"
+    }
   }
 }

@@ -102,7 +102,7 @@ const W = px(73.6), H = py(36.8);
 
 function MapMode({ questions, onRestart }: { questions: MapQuestion[]; onRestart: () => void }) {
   const { t, tr, lang } = useI18n();
-  const uz = lang === 'uz';
+  const ML = (uz: string, kaa: string, ru: string) => (lang === 'uz' ? uz : lang === 'ru' ? ru : kaa);
   const rounds = useMemo(() => shuffle(questions).slice(0, ROUNDS), [questions]);
   const [i, setI] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);
@@ -132,7 +132,7 @@ function MapMode({ questions, onRestart }: { questions: MapQuestion[]; onRestart
         </div>
       )}
       <div className="frame overflow-hidden p-2">
-        <svg viewBox={`-10 -10 ${W + 20} ${H + 20}`} className="mx-auto h-auto max-h-[58vh] w-full" role="img" aria-label={uz ? 'O‘zbekiston sxematik xaritasi' : 'Ózbekstannıń sxemalıq kartası'}>
+        <svg viewBox={`-10 -10 ${W + 20} ${H + 20}`} className="mx-auto h-auto max-h-[58vh] w-full" role="img" aria-label={ML('O‘zbekiston sxematik xaritasi', 'Ózbekstannıń sxemalıq kartası', 'Схематическая карта Узбекистана')}>
           <defs>
             <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="#B45309" strokeOpacity=".12" strokeWidth="2" /></pattern>
           </defs>
@@ -145,9 +145,9 @@ function MapMode({ questions, onRestart }: { questions: MapQuestion[]; onRestart
           <path d={path(UZ_OUTLINE, true)} fill="url(#hatch)" />
           <path d={path(AMU_DARYA)} fill="none" stroke="#3F7CA3" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
           <path d={path(SYR_DARYA)} fill="none" stroke="#3F7CA3" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-          <text x={px(60.1)} y={py(45.2)} fontSize="14" fill="#35617A" fontStyle="italic" fontFamily="Playfair Display, serif">{uz ? 'Orol' : 'Aral'}</text>
-          <text x={px(62.6)} y={py(40.6)} fontSize="12" fill="#35617A" fontStyle="italic" fontFamily="Playfair Display, serif" transform={`rotate(-38 ${px(62.6)} ${py(40.6)})`}>{uz ? 'Amudaryo' : 'Ámiwdárya'}</text>
-          <text x={px(67.0)} y={py(43.6)} fontSize="12" fill="#35617A" fontStyle="italic" fontFamily="Playfair Display, serif" transform={`rotate(-40 ${px(67)} ${py(43.6)})`}>{uz ? 'Sirdaryo' : 'Sırdárya'}</text>
+          <text x={px(60.1)} y={py(45.2)} fontSize="14" fill="#35617A" fontStyle="italic" fontFamily="Playfair Display, serif">{ML('Orol', 'Aral', 'Арал')}</text>
+          <text x={px(62.6)} y={py(40.6)} fontSize="12" fill="#35617A" fontStyle="italic" fontFamily="Playfair Display, serif" transform={`rotate(-38 ${px(62.6)} ${py(40.6)})`}>{ML('Amudaryo', 'Ámiwdárya', 'Амударья')}</text>
+          <text x={px(67.0)} y={py(43.6)} fontSize="12" fill="#35617A" fontStyle="italic" fontFamily="Playfair Display, serif" transform={`rotate(-40 ${px(67)} ${py(43.6)})`}>{ML('Sirdaryo', 'Sırdárya', 'Сырдарья')}</text>
           {/* compass */}
           <g transform={`translate(${W - 40} 40)`}><circle r="22" fill="#FAF6F0" stroke="#B45309" /><path d="M0-18 5 0 0 18-5 0z" fill="#1E293B" /><path d="M0-18 5 0H-5z" fill="#D97706" /><text y="-26" textAnchor="middle" fontSize="11" fontFamily="Cinzel" fill="#1E293B">N</text></g>
           {CITIES.map((c) => {
@@ -165,7 +165,7 @@ function MapMode({ questions, onRestart }: { questions: MapQuestion[]; onRestart
           })}
         </svg>
       </div>
-      <p className="mt-2 text-xs text-navy-500">* {uz ? 'Xarita sxematik — chegaralar taxminiy ko‘rsatilgan.' : 'Karta sxemalıq — shegaralar shamalap kórsetilgen.'}</p>
+      <p className="mt-2 text-xs text-navy-500">* {ML('Xarita sxematik — chegaralar taxminiy ko‘rsatilgan.', 'Karta sxemalıq — shegaralar shamalap kórsetilgen.', 'Карта схематическая — границы показаны приблизительно.')}</p>
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { CalendarDays, ClipboardList, FileDown, Lightbulb, Printer, Target, Wrench, BookMarked, ExternalLink } from 'lucide-react';
+import { useAuth } from '@/auth/AuthContext';
 import type { Resource } from '@/data/types';
 import { useI18n } from '@/i18n';
 import { yearLabel } from '@/data/resources';
@@ -9,6 +10,7 @@ import ResourceActions from '../ResourceActions';
 
 export default function LessonViewer({ r, onClose }: { r: Resource; onClose: () => void }) {
   const { t, tr, lang } = useI18n();
+  const { canSave } = useAuth();
   const html = () => lessonPlanHtml(r, t, tr, lang);
   const stages = r.stages ?? [];
   const events = r.events ?? [];
@@ -22,13 +24,15 @@ export default function LessonViewer({ r, onClose }: { r: Resource; onClose: () 
       onClose={onClose}
       actions={<ResourceActions r={r} />}
     >
+      {(canSave || r.url) && (
       <div className="sticky top-0 z-10 flex flex-wrap gap-2 border-b border-parchment-300 bg-parchment-100/95 px-4 py-2.5 backdrop-blur sm:px-6">
-        <button className="btn-primary" onClick={printNow}><Printer size={16} />{t('print.printSheet')}</button>
-        <button className="btn-outline" onClick={() => downloadDoc(html(), tr(r.title))}><FileDown size={16} />{t('lesson.downloadDoc')}</button>
-        {r.url && <a className="btn-outline" href={r.url} target="_blank" rel="noopener noreferrer"><ExternalLink size={16} />{t('common.open')}</a>}
-      </div>
+          {canSave && <><button className="btn-primary" onClick={printNow}><Printer size={16} />{t('print.printSheet')}</button>
+          <button className="btn-outline" onClick={() => downloadDoc(html(), tr(r.title))}><FileDown size={16} />{t('lesson.downloadDoc')}</button></>}
+          {r.url && <a className="btn-outline" href={r.url} target="_blank" rel="noopener noreferrer"><ExternalLink size={16} />{t('common.open')}</a>}
+        </div>
+      )}
 
-      <LessonSheet r={r} />
+      {canSave && <LessonSheet r={r} />}
       {/* Document preview styled like an archival sheet */}
       <div className="bg-parchment-200/60 p-3 sm:p-6">
         <div className="frame mx-auto max-w-3xl p-5 sm:p-8">

@@ -1,0 +1,104 @@
+import type { AuthAdapter, AuthSettings, LoginResult, StoredUser, User } from './types';
+
+/*
+ * Local (single-browser) auth backend for demos and offline use.
+ * Passwords are salted + SHA-256 hashed via Web Crypto, but everything lives in this
+ * browser's localStorage, so it is NOT a security boundary — use the Supabase adapter
+ * for real accounts shared across devices.
+ */
+const USERS = 'tarixnoma.users';
+const SESSION = 'tarixnoma.session';
+const SETTINGS = 'tarixnoma.authSettings';
+
+const read = <T,>(k: string, fb: T): T => { try { const r = localStorage.getItem(k); return r ? (JSON.parse(r) as T) : fb; } catch { return fb; } };
+const write = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* ignore */ } };
+const users = () => read<StoredUser[]>(USERS, []);
+const saveUsers = (u: StoredUser[]) => write(USERS, u);
+const strip = ({ salt: _s, hash: _h, ...u }: StoredUser): User => u; // eslint-disable-line @typescript-eslint/no-unused-vars
+const norm = (login: string) => login.trim().toLowerCase();
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`);
+
+async function hash(password: string, salt: string) {
+  const bytes = new TextEncoder().encode(`${salt}:${password}`);
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+function newSalt() {
+  const a = new Uint8Array(16); crypto.getRandomValues(a);
+  return [...a].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+export class AuthError extends Error { constructor(public code: 'exists' | 'weak' | 'notfound' | 'lastAdmin') { super(code); } }
+
+export const localAdapter: AuthAdapter = {
+  async needsSetup() { return !users().some((u) => u.role === 'admin'); },
+
+  async createAdmin({ name, login, password }) {
+    if (!(await this.needsSetup())) throw new AuthError('exists');
+    if (password.length < 8) throw new AuthError('weak');
+    const salt = newSalt();
+    const u: StoredUser = { id: uid(), name: name.trim(), login: norm(login), role: 'admin', status: 'approved', tier: 'pro', createdAt: Date.now(), approvedAt: Date.now(), salt, hash: await hash(password, salt) };
+    saveUsers([...users(), u]);
+    write(SESSION, { userId: u.id });
+    return strip(u);
+  },
+
+  async register({ name, login, password, role }) {
+    if (password.length < 8) throw new AuthError('weak');
+    if (users().some((u) => u.login === norm(login))) throw new AuthError('exists');
+    const salt = newSalt();
+    const u: StoredUser = { id: uid(), name: name.trim(), login: norm(login), role, status: 'pending', tier: 'free', createdAt: Date.now(), salt, hash: await hash(password, salt) };
+    saveUsers([...users(), u]);
+    return strip(u);
+  },
+
+  async login(login, password): Promise<LoginResult> {
+    const u = users().find((x) => x.login === norm(login));
+    if (!u || (await hash(password, u.salt)) !== u.hash) return { ok: false, reason: 'invalid' };
+    if (u.status !== 'approved') return { ok: false, reason: u.status };
+    write(SESSION, { userId: u.id });
+    return { ok: true, user: strip(u) };
+  },
+
+  async current() {
+    const s = read<{ userId?: string } | null>(SESSION, null);
+    const u = s?.userId ? users().find((x) => x.id === s.userId) : undefined;
+    return u && u.status === 'approved' ? strip(u) : null;
+  },
+
+  async logout() { try { localStorage.removeItem(SESSION); } catch { /* ignore */ } },
+
+  async listUsers() { return users().map(strip).sort((a, b) => b.createdAt - a.createdAt); },
+
+  async updateUser(id, patch) {
+    const list = users();
+    const i = list.findIndex((u) => u.id === id);
+    if (i < 0) throw new AuthError('notfound');
+    const next = { ...list[i], ...patch };
+    // never remove the last approved administrator
+    const admins = list.filter((u) => u.role === 'admin' && u.status === 'approved');
+    if (list[i].role === 'admin' && admins.length === 1 && (next.role !== 'admin' || next.status !== 'approved')) throw new AuthError('lastAdmin');
+    if (patch.status === 'approved' && !list[i].approvedAt) next.approvedAt = Date.now();
+    list[i] = next; saveUsers(list);
+    return strip(next);
+  },
+
+  async deleteUser(id) {
+    const list = users();
+    const u = list.find((x) => x.id === id);
+    if (u?.role === 'admin' && list.filter((x) => x.role === 'admin').length === 1) throw new AuthError('lastAdmin');
+    saveUsers(list.filter((x) => x.id !== id));
+  },
+
+  async resetPassword(id, password) {
+    if (password.length < 8) throw new AuthError('weak');
+    const list = users();
+    const u = list.find((x) => x.id === id);
+    if (!u) throw new AuthError('notfound');
+    u.salt = newSalt(); u.hash = await hash(password, u.salt);
+    saveUsers(list);
+  },
+
+  async getSettings() { return read<AuthSettings>(SETTINGS, { paidMode: false }); },
+  async saveSettings(s) { write(SETTINGS, s); },
+};

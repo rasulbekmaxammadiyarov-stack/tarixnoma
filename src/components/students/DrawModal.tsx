@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { BookOpenCheck, Dices, History, Trophy, Gamepad2, ListChecks, Pencil, Plus, RotateCcw, Sparkles, Trash2, UserCheck, UserPlus, Users, UsersRound, X } from 'lucide-react';
+import { Archive, ArchiveRestore, BookOpenCheck, Combine, Dices, Eraser, History, Replace, Save, Trophy, Gamepad2, ListChecks, Pencil, Plus, RotateCcw, Sparkles, Trash2, UserCheck, UserPlus, Users, UsersRound, X } from 'lucide-react';
 import { useI18n } from '@/i18n';
 import { useStore } from '@/context/store';
 import { useDialog } from '@/context/dialog';
@@ -268,10 +268,23 @@ function DrawPanel({ group, onEditRoster, onFillSample }: { group: ClassGroup; o
 /* ───────────────────────── roster ───────────────────────── */
 function RosterPanel({ group, onNewClass, onFillSample }: { group: ClassGroup; onNewClass: () => void; onFillSample: () => void }) {
   const { t } = useI18n();
-  const { saveClass, deleteClass } = useStore();
+  const { saveClass, deleteClass, archiveRoster } = useStore();
   const { confirm, toast } = useDialog();
   const [bulk, setBulk] = useState('');
   const [name, setName] = useState(group.name);
+  const [snapLabel, setSnapLabel] = useState('');
+
+  const clearAll = async () => {
+    if (!group.students.length) return;
+    if (!(await confirm({ title: t('roster.clearTitle'), message: t('roster.clearText', { name: group.name, n: group.students.length }), hint: t('roster.clearHint'), confirmLabel: t('roster.clearAll'), danger: true }))) return;
+    archiveRoster(group, 'beforeClear');
+    saveClass({ ...group, students: [], called: [] });
+    toast(t('roster.cleared'));
+  };
+  const saveSnapshot = () => {
+    const snap = archiveRoster(group, 'manual', snapLabel || `${group.name} · ${new Date().toLocaleDateString()}`);
+    if (snap) { setSnapLabel(''); toast(t('roster.snapSaved', { n: snap.students.length })); } else toast(t('roster.snapEmpty'), 'error');
+  };
 
   const addBulk = () => {
     const names = bulk.split(/\r?\n/).map((x) => x.replace(/^\s*\d+[.)]\s*/, '').trim()).filter(Boolean);
@@ -284,6 +297,7 @@ function RosterPanel({ group, onNewClass, onFillSample }: { group: ClassGroup; o
   const removeStudent = (id: string) => saveClass({ ...group, students: group.students.filter((s) => s.id !== id), called: group.called.filter((x) => x !== id) });
 
   return (
+    <div className="space-y-6">
     <div className="grid gap-6 lg:grid-cols-2">
       <div className="space-y-4">
         <div className="flex flex-wrap items-end gap-2">
@@ -294,7 +308,7 @@ function RosterPanel({ group, onNewClass, onFillSample }: { group: ClassGroup; o
           </label>
           <button className="btn-outline" onClick={onNewClass}><Plus size={16} />{t('draw.newGroup')}</button>
           <button className="btn-ghost text-red-800 hover:!bg-red-50" title={t('draw.deleteGroup')} aria-label={t('draw.deleteGroup')}
-            onClick={async () => { if (await confirm({ title: t('draw.deleteGroup'), message: t('draw.deleteGroupText', { name: group.name }), confirmLabel: t('common.delete'), danger: true })) deleteClass(group.id); }}>
+            onClick={async () => { if (await confirm({ title: t('draw.deleteGroup'), message: t('draw.deleteGroupText', { name: group.name }), confirmLabel: t('common.delete'), danger: true })) { archiveRoster(group, 'beforeClear'); deleteClass(group.id); } }}>
             <Trash2 size={16} />
           </button>
         </div>
@@ -307,9 +321,20 @@ function RosterPanel({ group, onNewClass, onFillSample }: { group: ClassGroup; o
           </div>
           <p className="mt-2 text-xs text-navy-500">{t('draw.storedHint')}</p>
         </div>
+        <div className="rounded-xl border border-dashed border-bronze/40 p-3">
+          <span className="label flex items-center gap-1.5"><Archive size={13} />{t('roster.saveSnapshot')}</span>
+          <div className="flex gap-2">
+            <input className="input" value={snapLabel} onChange={(e) => setSnapLabel(e.target.value)} placeholder={`${group.name} · ${new Date().toLocaleDateString()}`} aria-label={t('roster.snapName')}
+              onKeyDown={(e) => e.key === 'Enter' && saveSnapshot()} />
+            <button className="btn-outline shrink-0" onClick={saveSnapshot} disabled={!group.students.length}><Save size={15} />{t('common.save')}</button>
+          </div>
+        </div>
       </div>
       <div>
-        <span className="label">{t('draw.students')} <span className="ml-1 rounded-full bg-parchment-200 px-1.5 text-navy-500">{group.students.length}</span></span>
+        <div className="mb-1 flex items-center justify-between gap-2">
+          <span className="label !mb-0">{t('draw.students')} <span className="tnum ml-1 rounded-full bg-parchment-200 px-1.5 text-navy-500">{group.students.length}</span></span>
+          <button className="btn-ghost !px-2 !py-1 text-xs text-red-800 hover:!bg-red-50 disabled:opacity-40" onClick={clearAll} disabled={!group.students.length}><Eraser size={14} />{t('roster.clearAll')}</button>
+        </div>
         {group.students.length === 0 ? <p className="rounded-lg border border-dashed border-parchment-400 p-6 text-center text-sm text-navy-300">{t('editor.empty')}</p> : (
           <ol className="scrollbar-thin max-h-[52vh] space-y-1.5 overflow-y-auto pr-1">
             {group.students.map((s, i) => (
@@ -325,5 +350,65 @@ function RosterPanel({ group, onNewClass, onFillSample }: { group: ClassGroup; o
         )}
       </div>
     </div>
+    <ArchivePanel group={group} />
+    </div>
+  );
+}
+
+/** Saved rosters: view, restore (merge or replace) and delete snapshots. */
+function ArchivePanel({ group }: { group: ClassGroup }) {
+  const { t } = useI18n();
+  const { rosterArchive, deleteSnapshot, saveClass, archiveRoster } = useStore();
+  const { confirm, toast } = useDialog();
+  const [all, setAll] = useState(false);
+  const list = all ? rosterArchive : rosterArchive.filter((a) => a.grade === group.grade);
+
+  const restore = async (snapId: string, mode: 'merge' | 'replace') => {
+    const snap = rosterArchive.find((a) => a.id === snapId);
+    if (!snap) return;
+    if (mode === 'replace') {
+      if (group.students.length && !(await confirm({ title: t('roster.replaceTitle'), message: t('roster.replaceText', { name: group.name, label: snap.label }), hint: t('roster.replaceHint'), confirmLabel: t('roster.replace') }))) return;
+      archiveRoster(group, 'beforeReplace');
+      saveClass({ ...group, students: snap.students.map((n) => ({ id: uid(), name: n })), called: [] });
+      toast(t('roster.restoredReplace', { n: snap.students.length }));
+    } else {
+      const have = new Set(group.students.map((s) => s.name.trim().toLowerCase()));
+      const add = snap.students.filter((n) => !have.has(n.trim().toLowerCase()));
+      saveClass({ ...group, students: [...group.students, ...add.map((n) => ({ id: uid(), name: n }))] });
+      toast(t('roster.restoredMerge', { n: add.length }));
+    }
+  };
+
+  return (
+    <section className="rounded-xl border border-parchment-300 bg-parchment-100/60 p-4">
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <h3 className="mr-auto flex items-center gap-2 font-display text-lg font-semibold text-navy"><Archive size={18} className="text-bronze" />{t('roster.archive')}
+          <span className="tnum rounded-full bg-parchment-200 px-1.5 font-sans text-xs text-navy-500">{list.length}</span></h3>
+        <label className="flex items-center gap-1.5 text-xs text-navy-500"><input type="checkbox" className="accent-bronze" checked={all} onChange={(e) => setAll(e.target.checked)} />{t('roster.showAll')}</label>
+      </div>
+      {list.length === 0 ? <p className="text-sm text-navy-500">{t('roster.archiveEmpty')}</p> : (
+        <ul className="scrollbar-thin grid max-h-[40vh] gap-2 overflow-y-auto pr-1 md:grid-cols-2">
+          {list.map((a) => (
+            <li key={a.id} className="rounded-lg border border-parchment-300 bg-parchment-50 p-3">
+              <div className="flex items-start gap-2">
+                <ArchiveRestore size={16} className="mt-0.5 shrink-0 text-bronze" />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-semibold text-navy" title={a.label}>{a.label}</p>
+                  <p className="tnum text-xs text-navy-500">{t('grade.label', { n: a.grade })} · {a.groupName} · {t('draw.studentsCount', { n: a.students.length })} · {new Date(a.savedAt).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })}</p>
+                  <span className={`mt-1 inline-block rounded px-1.5 text-[10px] font-semibold uppercase tracking-wider ${a.reason === 'manual' ? 'bg-navy-50 text-navy-700' : 'bg-amber-100 text-amber-900'}`}>{t(`roster.reason.${a.reason}`)}</span>
+                </div>
+              </div>
+              <p className="mt-2 line-clamp-2 text-xs text-navy-500">{a.students.join(', ')}</p>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                <button className="btn-outline !px-2 !py-1 text-xs" onClick={() => restore(a.id, 'merge')} title={t('roster.mergeHint')}><Combine size={13} />{t('roster.merge')}</button>
+                <button className="btn-outline !px-2 !py-1 text-xs" onClick={() => restore(a.id, 'replace')} title={t('roster.replaceHint')}><Replace size={13} />{t('roster.replace')}</button>
+                <button className="ml-auto rounded p-1.5 text-navy-300 hover:bg-red-50 hover:text-red-600" title={t('common.delete')} aria-label={`${t('common.delete')}: ${a.label}`}
+                  onClick={async () => { if (await confirm({ title: t('roster.deleteSnap'), message: t('roster.deleteSnapText', { label: a.label }), confirmLabel: t('common.delete'), danger: true })) deleteSnapshot(a.id); }}><Trash2 size={14} /></button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }

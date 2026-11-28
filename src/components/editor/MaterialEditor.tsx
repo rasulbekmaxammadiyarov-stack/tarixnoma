@@ -4,6 +4,7 @@ import { useI18n } from '@/i18n';
 import { useStore } from '@/context/store';
 import { useDialog } from '@/context/dialog';
 import { CITIES } from '@/data/games';
+import { ruText } from '@/i18n/ruContent';
 import { DEFAULT_EQUIPMENT, DEFAULT_HOMEWORK, DEFAULT_NOTES, defaultStages } from '@/data/resources';
 import { GAME_KINDS, GRADES, RESOURCE_TYPES, hasTracks, l, type GameKind, type Grade, type L, type MCQ, type Resource, type ResourceType, type Track } from '@/data/types';
 import Modal from '../Modal';
@@ -38,21 +39,36 @@ function withTypeDefaults(d: Resource): Resource {
   return r;
 }
 
+/** Pre-fill Russian fields from the built-in content dictionary so admins can edit them. */
+function hydrateRu<T>(x: T): T {
+  if (Array.isArray(x)) return x.map(hydrateRu) as T;
+  if (x && typeof x === 'object') {
+    const o = x as Record<string, unknown>;
+    if (typeof o.uz === 'string' && typeof o.kaa === 'string' && Object.keys(o).length <= 3) {
+      return (o.ru ? o : { ...o, ru: ruText(o.uz) ?? '' }) as T;
+    }
+    return Object.fromEntries(Object.entries(o).map(([k, v]) => [k, hydrateRu(v)])) as T;
+  }
+  return x;
+}
+
 /** Deep pass on save: trim text and fill an empty Karakalpak value from Uzbek. */
 function finalizeText<T>(x: T): T {
   if (Array.isArray(x)) return x.map(finalizeText) as T;
   if (x && typeof x === 'object') {
     const o = x as Record<string, unknown>;
     const keys = Object.keys(o);
-    if (keys.length === 2 && typeof o.uz === 'string' && typeof o.kaa === 'string') {
-      const uz = o.uz.trim(), kaa = o.kaa.trim();
-      return { uz: uz || kaa, kaa: kaa || uz } as T;
+    if ((keys.length === 2 || keys.length === 3) && typeof o.uz === 'string' && typeof o.kaa === 'string') {
+      const uz = o.uz.trim(), kaa = o.kaa.trim(), ru = typeof o.ru === 'string' ? o.ru.trim() : '';
+      const base = uz || kaa || ru;
+      // Russian stays optional: empty → dictionary / Uzbek fallback at display time
+      return (ru ? { uz: base, kaa: kaa || base, ru } : { uz: base, kaa: kaa || base }) as T;
     }
     return Object.fromEntries(keys.map((k) => [k, finalizeText(o[k])])) as T;
   }
   return x;
 }
-const hasText = (v?: L) => !!v && !!(v.uz.trim() || v.kaa.trim());
+const hasText = (v?: L) => !!v && !!(v.uz.trim() || v.kaa.trim() || v.ru?.trim());
 
 /** Drop empty rows so a half-filled form never produces broken materials. */
 function clean(r: Resource): Resource {
@@ -89,7 +105,7 @@ export default function MaterialEditor() {
   const isEdit = editing?.mode === 'edit';
 
   const initial = useMemo<Resource>(() => {
-    if (editing?.mode === 'edit') return withTypeDefaults(clone(editing.resource));
+    if (editing?.mode === 'edit') return withTypeDefaults(hydrateRu(clone(editing.resource)));
     const d = editing?.mode === 'new' ? editing.defaults ?? {} : {};
     return withTypeDefaults({
       id: '', type: 'lesson', grade: 7, track: 'uzbekistan', title: blank(), description: blank(), tags: [], ...d,
@@ -100,16 +116,17 @@ export default function MaterialEditor() {
   const set = (patch: Partial<Resource>) => setDraft((d) => ({ ...d, ...patch }));
   const dirty = JSON.stringify(draft) !== JSON.stringify(initial);
 
-  const tagText = (k: 'uz' | 'kaa') => draft.tags.map((x) => x[k]).join(', ');
-  const [tagsRaw, setTagsRaw] = useState({ uz: tagText('uz'), kaa: tagText('kaa') });
-  const setTags = (k: 'uz' | 'kaa', v: string) => {
+  type TK = 'uz' | 'kaa' | 'ru';
+  const tagText = (k: TK) => draft.tags.map((x) => x[k] ?? '').join(', ');
+  const [tagsRaw, setTagsRaw] = useState({ uz: tagText('uz'), kaa: tagText('kaa'), ru: tagText('ru') });
+  const setTags = (k: TK, v: string) => {
     const next = { ...tagsRaw, [k]: v };
     setTagsRaw(next);
-    const a = next.uz.split(','), b = next.kaa.split(',');
+    const a = next.uz.split(','), b = next.kaa.split(','), c = next.ru.split(',');
     const tags: L[] = [];
-    for (let i = 0; i < Math.max(a.length, b.length); i++) {
-      const tag = l((a[i] ?? '').trim(), (b[i] ?? '').trim());
-      if (tag.uz || tag.kaa) tags.push(tag);
+    for (let i = 0; i < Math.max(a.length, b.length, c.length); i++) {
+      const tag = l((a[i] ?? '').trim(), (b[i] ?? '').trim(), (c[i] ?? '').trim());
+      if (tag.uz || tag.kaa || tag.ru) tags.push(tag);
     }
     set({ tags });
   };
@@ -184,10 +201,10 @@ export default function MaterialEditor() {
             </label>
             <div>
               <span className="label">{t('editor.era')}</span>
-              <div className="grid grid-cols-2 gap-2">
-                {(['uz', 'kaa'] as const).map((k) => (
+              <div className="grid grid-cols-3 gap-2">
+                {(['uz', 'kaa', 'ru'] as const).map((k) => (
                   <div key={k} className="relative">
-                    <span className={`absolute left-2 top-2 z-10 rounded px-1 text-[9px] font-bold ${k === 'uz' ? 'bg-navy text-parchment' : 'bg-bronze text-white'}`}>{k === 'uz' ? 'UZ' : 'QQ'}</span>
+                    <span className={`absolute left-2 top-2 z-10 rounded px-1 text-[9px] font-bold ${k === 'uz' ? 'bg-navy text-parchment' : k === 'kaa' ? 'bg-bronze text-white' : 'bg-[#1F4E8C] text-white'}`}>{k === 'uz' ? 'UZ' : k === 'kaa' ? 'QQ' : 'RU'}</span>
                     <input className="input !pl-9 font-crest" value={draft.era?.[k] ?? ''} placeholder={k === 'uz' ? '1370' : ''} title={t('editor.eraHint')} aria-label={`${t('editor.era')} (${k})`}
                       onChange={(e) => set({ era: { ...(draft.era ?? blank()), [k]: e.target.value } })} />
                   </div>
@@ -196,6 +213,16 @@ export default function MaterialEditor() {
               <span className="mt-0.5 block text-[11px] text-navy-500">{t('editor.eraHint')}</span>
             </div>
           </div>
+          <div className="flex flex-wrap items-center gap-3 rounded-lg border border-parchment-300 bg-parchment-100/60 px-3 py-2">
+            <span className="label !mb-0">{t('tier.label')}</span>
+            <div className="inline-flex rounded-lg border border-parchment-300 bg-parchment-50 p-0.5" role="radiogroup" aria-label={t('tier.label')}>
+              {(['free', 'pro'] as const).map((x) => (
+                <button type="button" key={x} role="radio" aria-checked={(draft.tier ?? 'free') === x} onClick={() => set({ tier: x === 'free' ? undefined : 'pro' })}
+                  className={`rounded-md px-3 py-1 text-xs font-bold ${(draft.tier ?? 'free') === x ? (x === 'pro' ? 'bg-bronze text-white' : 'bg-navy text-parchment') : 'text-navy-500'}`}>{t(`tier.${x}`)}</button>
+              ))}
+            </div>
+            <span className="text-[11px] text-navy-500">{t('tier.editorHint')}</span>
+          </div>
           <div id="editor-title">
             <BiInput label={t('editor.titleField')} required value={draft.title} onChange={(title) => { set({ title }); setError(''); }} placeholder="Amir Temur davlatining boshqaruv tizimi" />
             {error && <span className="mt-1 block text-xs font-medium text-red-600">{error}</span>}
@@ -203,9 +230,10 @@ export default function MaterialEditor() {
           <BiInput label={t('editor.description')} value={draft.description} onChange={(description) => set({ description })} multiline rows={3} />
           <div>
             <span className="label">{t('editor.tags')}</span>
-            <div className="grid gap-2 sm:grid-cols-2">
+            <div className="grid gap-2 sm:grid-cols-3">
               <input className="input" value={tagsRaw.uz} onChange={(e) => setTags('uz', e.target.value)} placeholder="UZ: Temuriylar, XIV asr" aria-label={`${t('editor.tags')} (uz)`} />
               <input className="input" value={tagsRaw.kaa} onChange={(e) => setTags('kaa', e.target.value)} placeholder="QQ: Temuriyler, XIV ásir" aria-label={`${t('editor.tags')} (kaa)`} />
+              <input className="input" value={tagsRaw.ru} onChange={(e) => setTags('ru', e.target.value)} placeholder="RU: Темуриды, XIV век" aria-label={`${t('editor.tags')} (ru)`} />
             </div>
           </div>
           <div className="grid gap-4 sm:grid-cols-[1fr_180px]">

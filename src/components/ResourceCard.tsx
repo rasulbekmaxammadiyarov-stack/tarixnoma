@@ -1,4 +1,4 @@
-import { Clock, Layers, ListChecks, PenLine, Sparkles, UserRound } from 'lucide-react';
+import { Clock, Crown, Layers, ListChecks, PenLine, Sparkles, UserRound } from 'lucide-react';
 import type { Resource } from '@/data/types';
 import { useI18n } from '@/i18n';
 import { useStore } from '@/context/store';
@@ -59,6 +59,7 @@ export default function ResourceCard({ r, showGrade = false }: { r: Resource; sh
           {showGrade && <span className="chip">{t('grade.label', { n: r.grade })}</span>}
           {r.custom && <span className="chip border-bronze/30 bg-bronze-pale text-bronze-dark"><UserRound size={11} />{t('common.custom')}</span>}
           {r.edited && <span className="chip border-navy-300 bg-navy-50 text-navy-700"><PenLine size={11} />{t('common.edited')}</span>}
+          {r.tier === 'pro' && <span className="chip border-bronze bg-gradient-to-r from-bronze-pale to-amber-100 font-bold text-bronze-dark"><Crown size={11} />PRO</span>}
         </div>
         <h3 className="line-clamp-2 font-display text-[1.05rem] font-semibold leading-snug text-navy transition group-hover:text-bronze-dark">{tr(r.title)}</h3>
         <p className="mb-3 mt-1.5 line-clamp-2 text-[13px] leading-relaxed text-navy-500">{tr(r.description)}</p>

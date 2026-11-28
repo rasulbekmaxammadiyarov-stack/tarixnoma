@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useAuth } from '@/auth/AuthContext';
 import { Link } from 'react-router-dom';
 import { ChevronDown, Dices, Download, FolderKanban, RotateCcw, Trophy, Upload, Wrench } from 'lucide-react';
 import { useI18n } from '@/i18n';
@@ -10,7 +11,9 @@ import SaveStatus from './SaveStatus';
 /** Grouped teacher utilities: classroom tools + database actions + save status. */
 export default function ToolsMenu({ grade }: { grade?: Grade }) {
   const { t } = useI18n();
-  const { openDraw, openScore, packs, needsBackup } = useStore();
+  const { openDraw, openScore, packs, needsBackup: backupDue } = useStore();
+  const { canManage } = useAuth();
+  const needsBackup = canManage && backupDue;
   const { exportDb, pickImport, requestReset, fileInput } = useDataActions();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -50,12 +53,14 @@ export default function ToolsMenu({ grade }: { grade?: Grade }) {
           <button role="menuitem" className={item} onClick={run(() => openScore())}>
             <Trophy size={18} className="shrink-0 text-bronze" /><span className="flex-1 font-semibold">{t('score.title')}{desc('tools.scoreDesc')}</span>
           </button>
+          {canManage && <>
           <div className="mx-3 my-2 h-px bg-gradient-to-r from-bronze/40 to-transparent" />
           <p className="eyebrow px-3 pb-1">{t('data.menu')}</p>
           <button role="menuitem" className={item} onClick={run(exportDb)}><Download size={17} className="text-navy-500" />{t('data.export')}</button>
           <button role="menuitem" className={item} onClick={run(pickImport)}><Upload size={17} className="text-navy-500" />{t('data.import')}</button>
           <button role="menuitem" className={`${item} text-red-800 hover:!bg-red-50`} onClick={run(requestReset)}><RotateCcw size={17} />{t('data.reset')}</button>
           <div className="px-1 pb-1 pt-2"><SaveStatus compact /></div>
+          </>}
         </div>
       )}
     </div>

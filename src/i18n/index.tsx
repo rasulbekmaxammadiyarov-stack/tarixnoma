@@ -1,9 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import uz from './uz.json';
 import kaa from './kaa.json';
+import ru from './ru.json';
+import { ruOf } from './ruContent';
 import type { L, Lang } from '@/data/types';
 
-const dictionaries: Record<Lang, unknown> = { uz, kaa };
+const dictionaries: Record<Lang, unknown> = { uz, kaa, ru };
 const STORAGE_KEY = 'tarixnoma.lang';
 
 type Vars = Record<string, string | number>;
@@ -37,16 +39,17 @@ function interpolate(s: string, vars?: Vars) {
 function initialLang(): Lang {
   try {
     const v = localStorage.getItem(STORAGE_KEY);
-    if (v === 'uz' || v === 'kaa') return v;
+    if (v === 'uz' || v === 'kaa' || v === 'ru') return v;
   } catch { /* storage unavailable */ }
-  return 'uz';
+  // Karakalpak is the platform's primary language
+  return 'kaa';
 }
 
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>(initialLang);
 
   useEffect(() => {
-    document.documentElement.lang = lang === 'kaa' ? 'kaa' : 'uz';
+    document.documentElement.lang = lang;
   }, [lang]);
 
   const setLang = useCallback((l: Lang) => {
@@ -64,6 +67,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     (value: L | string | undefined) => {
       if (!value) return '';
       if (typeof value === 'string') return value;
+      if (lang === 'ru') return ruOf(value);
       return value[lang] || value.uz;
     },
     [lang],

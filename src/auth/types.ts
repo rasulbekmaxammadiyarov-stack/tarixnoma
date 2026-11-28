@@ -1,0 +1,46 @@
+export type Role = 'admin' | 'teacher' | 'user';
+export type Status = 'pending' | 'approved' | 'rejected' | 'blocked';
+export type Tier = 'free' | 'pro';
+
+export interface User {
+  id: string;
+  name: string;
+  /** username or e-mail used to sign in */
+  login: string;
+  role: Role;
+  status: Status;
+  tier: Tier;
+  createdAt: number;
+  approvedAt?: number;
+}
+/** Stored record (local adapter only): never exported or shown. */
+export interface StoredUser extends User { salt: string; hash: string }
+
+export interface AuthSettings {
+  /** When false (default) every material and game is free for everyone. */
+  paidMode: boolean;
+}
+
+export type LoginResult =
+  | { ok: true; user: User }
+  | { ok: false; reason: 'invalid' | 'pending' | 'rejected' | 'blocked' };
+
+/**
+ * Contract every auth backend implements. The bundled `localAdapter` keeps accounts in
+ * this browser (demo / single device). A Supabase adapter (see README and
+ * supabase/schema.sql) implements the same calls with Auth + Postgres RLS.
+ */
+export interface AuthAdapter {
+  needsSetup(): Promise<boolean>;
+  createAdmin(input: { name: string; login: string; password: string }): Promise<User>;
+  register(input: { name: string; login: string; password: string; role: Exclude<Role, 'admin'> }): Promise<User>;
+  login(login: string, password: string): Promise<LoginResult>;
+  current(): Promise<User | null>;
+  logout(): Promise<void>;
+  listUsers(): Promise<User[]>;
+  updateUser(id: string, patch: Partial<Pick<User, 'name' | 'role' | 'status' | 'tier'>>): Promise<User>;
+  deleteUser(id: string): Promise<void>;
+  resetPassword(id: string, password: string): Promise<void>;
+  getSettings(): Promise<AuthSettings>;
+  saveSettings(s: AuthSettings): Promise<void>;
+}

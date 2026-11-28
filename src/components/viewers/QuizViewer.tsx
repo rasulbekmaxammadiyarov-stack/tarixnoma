@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useAuth } from '@/auth/AuthContext';
 import { Check, ChevronLeft, ChevronRight, Eye, KeyRound, MonitorPlay, Printer, RotateCcw, Trophy, UserCheck, X } from 'lucide-react';
 import type { HistEvent, MCQ, Resource } from '@/data/types';
 import { useI18n } from '@/i18n';
@@ -27,6 +28,7 @@ export default function QuizViewer({ r, onClose }: { r: Resource; onClose: () =>
   const [mode, setMode] = useState<Mode>('menu');
   const [runKey, setRunKey] = useState(0);
   const [withKey, setWithKey] = useState(false);
+  const { canSave } = useAuth();
   const print = (k: boolean) => { setWithKey(k); printNow(); };
 
   if (mode === 'classroom') return <Classroom key={runKey} r={r} steps={steps} onExit={() => setMode('menu')} />;
@@ -36,9 +38,9 @@ export default function QuizViewer({ r, onClose }: { r: Resource; onClose: () =>
       <div className="sticky top-0 z-10 flex flex-wrap gap-2 border-b border-parchment-300 bg-parchment-100/95 px-4 py-2.5 backdrop-blur sm:px-6">
         <button className={mode === 'self' ? 'btn-primary' : 'btn-outline'} onClick={() => { setRunKey((k) => k + 1); setMode('self'); }}><UserCheck size={16} />{t('quiz.selfCheck')}</button>
         <button className="btn-gold" onClick={() => { setRunKey((k) => k + 1); setMode('classroom'); }}><MonitorPlay size={16} />{t('quiz.classroom')}</button>
-        <button className="btn-outline" onClick={() => print(false)}><Printer size={16} />{t('print.printSheet')}</button>
+        {canSave && <><button className="btn-outline" onClick={() => print(false)}><Printer size={16} />{t('print.printSheet')}</button>
         <button className="btn-ghost" onClick={() => print(true)}><KeyRound size={16} />{t('quiz.answerKey')}</button>
-        <QuizSheet r={r} withKey={withKey} />
+        <QuizSheet r={r} withKey={withKey} /></>}
       </div>
       {mode === 'menu' ? <Preview steps={steps} /> : <SelfCheck key={runKey} steps={steps} onRestart={() => setRunKey((k) => k + 1)} />}
     </Modal>

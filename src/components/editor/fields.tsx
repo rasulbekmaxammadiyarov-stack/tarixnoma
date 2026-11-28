@@ -4,8 +4,11 @@ import { useI18n } from '@/i18n';
 import { l, type HistEvent, type L, type Term } from '@/data/types';
 import { yearLabel } from '@/data/resources';
 
-const LangBadge = ({ code }: { code: 'UZ' | 'QQ' }) => (
-  <span className={`absolute left-2 top-2 z-10 rounded px-1 text-[9px] font-bold tracking-wider ${code === 'UZ' ? 'bg-navy text-parchment' : 'bg-bronze text-white'}`}>{code}</span>
+type K = 'uz' | 'kaa' | 'ru';
+const KEYS: K[] = ['uz', 'kaa', 'ru'];
+const CODE: Record<K, string> = { uz: 'UZ', kaa: 'QQ', ru: 'RU' };
+const LangBadge = ({ k }: { k: K }) => (
+  <span className={`absolute left-2 top-2 z-10 rounded px-1 text-[9px] font-bold tracking-wider ${k === 'uz' ? 'bg-navy text-parchment' : k === 'kaa' ? 'bg-bronze text-white' : 'bg-[#1F4E8C] text-white'}`}>{CODE[k]}</span>
 );
 
 /** Side-by-side Uzbek / Karakalpak inputs for one bilingual value. */
@@ -17,13 +20,13 @@ export function BiInput({ label, value, onChange, multiline = false, rows = 2, p
   return (
     <div>
       {label && <span className="label">{label}{required && ' *'}</span>}
-      <div className="grid gap-2 sm:grid-cols-2">
-        {(['uz', 'kaa'] as const).map((k) => (
+      <div className="grid gap-2 sm:grid-cols-3">
+        {KEYS.map((k) => (
           <div key={k} className="relative">
-            <LangBadge code={k === 'uz' ? 'UZ' : 'QQ'} />
+            <LangBadge k={k} />
             {multiline
-              ? <textarea className={`${cls} resize-y`} rows={rows} value={v[k]} placeholder={k === 'uz' ? placeholder : undefined} onChange={(e) => onChange({ ...v, [k]: e.target.value })} aria-label={`${label ?? ''} (${k})`} />
-              : <input className={cls} value={v[k]} placeholder={k === 'uz' ? placeholder : undefined} onChange={(e) => onChange({ ...v, [k]: e.target.value })} aria-label={`${label ?? ''} (${k})`} />}
+              ? <textarea className={`${cls} resize-y`} rows={rows} value={v[k] ?? ''} placeholder={k === 'uz' ? placeholder : undefined} onChange={(e) => onChange({ ...v, [k]: e.target.value })} aria-label={`${label ?? ''} (${k})`} />
+              : <input className={cls} value={v[k] ?? ''} placeholder={k === 'uz' ? placeholder : undefined} onChange={(e) => onChange({ ...v, [k]: e.target.value })} aria-label={`${label ?? ''} (${k})`} />}
           </div>
         ))}
       </div>
@@ -31,25 +34,27 @@ export function BiInput({ label, value, onChange, multiline = false, rows = 2, p
   );
 }
 
-const toText = (items: L[], k: 'uz' | 'kaa') => items.map((x) => x[k]).join('\n');
-function parseLines(raw: { uz: string; kaa: string }): L[] {
-  const a = raw.uz.split('\n'), b = raw.kaa.split('\n');
+const toText = (items: L[], k: K) => items.map((x) => x[k] ?? '').join('\n');
+type Raw = Record<K, string>;
+function parseLines(raw: Raw): L[] {
+  const a = raw.uz.split('\n'), b = raw.kaa.split('\n'), c = raw.ru.split('\n');
   const out: L[] = [];
-  for (let i = 0; i < Math.max(a.length, b.length); i++) {
-    const item = l((a[i] ?? '').trim(), (b[i] ?? '').trim());
-    if (item.uz || item.kaa) out.push(item);
+  for (let i = 0; i < Math.max(a.length, b.length, c.length); i++) {
+    const item = l((a[i] ?? '').trim(), (b[i] ?? '').trim(), (c[i] ?? '').trim());
+    if (item.uz || item.kaa || item.ru) out.push(item);
   }
   return out;
 }
+const rawOf = (v: L[]): Raw => ({ uz: toText(v, 'uz'), kaa: toText(v, 'kaa'), ru: toText(v, 'ru') });
 /** A list of bilingual lines edited as two textareas (one line = one item). */
 export function BiLines({ label, value, onChange, rows = 4 }: { label: string; value: L[]; onChange: (v: L[]) => void; rows?: number }) {
   // raw text is kept locally so empty lines can be typed; parsed items flow upward
-  const [raw, setRaw] = useState({ uz: toText(value, 'uz'), kaa: toText(value, 'kaa') });
+  const [raw, setRaw] = useState<Raw>(() => rawOf(value));
   // resync when the list changes from outside (e.g. the parent row was reordered)
-  if (JSON.stringify(parseLines(raw)) !== JSON.stringify(parseLines({ uz: toText(value, 'uz'), kaa: toText(value, 'kaa') }))) {
-    setRaw({ uz: toText(value, 'uz'), kaa: toText(value, 'kaa') });
+  if (JSON.stringify(parseLines(raw)) !== JSON.stringify(parseLines(rawOf(value)))) {
+    setRaw(rawOf(value));
   }
-  const update = (k: 'uz' | 'kaa', text: string) => {
+  const update = (k: K, text: string) => {
     const next = { ...raw, [k]: text };
     setRaw(next);
     onChange(parseLines(next));
@@ -57,10 +62,10 @@ export function BiLines({ label, value, onChange, rows = 4 }: { label: string; v
   return (
     <div>
       <span className="label">{label}</span>
-      <div className="grid gap-2 sm:grid-cols-2">
-        {(['uz', 'kaa'] as const).map((k) => (
+      <div className="grid gap-2 sm:grid-cols-3">
+        {KEYS.map((k) => (
           <div key={k} className="relative">
-            <LangBadge code={k === 'uz' ? 'UZ' : 'QQ'} />
+            <LangBadge k={k} />
             <textarea className="input resize-y !pl-9 leading-relaxed" rows={rows} value={raw[k]} onChange={(e) => update(k, e.target.value)} aria-label={`${label} (${k})`} />
           </div>
         ))}

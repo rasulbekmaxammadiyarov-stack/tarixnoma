@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { builtinResources, isV3Game } from '@/data/resources';
-import { GRADES, RESOURCE_TYPES, type ClassGroup, type Grade, type LessonPack, type Resource, type ScoreEntry, type Scoreboard } from '@/data/types';
+import { GRADES, RESOURCE_TYPES, type ClassGroup, type Grade, type LessonPack, type Resource, type RosterSnapshot, type ScoreEntry, type Scoreboard } from '@/data/types';
 import { useI18n } from '@/i18n';
 import { useDialog } from './dialog';
 
@@ -16,10 +16,12 @@ const CLASSES_KEY = 'tarixnoma.classes';
 const PACKS_KEY = 'tarixnoma.packs';
 const SCORE_KEY = 'tarixnoma.score';
 const EXPORT_KEY = 'tarixnoma.lastExport';
+const ARCHIVE_KEY = 'tarixnoma.rosterArchive';
+const ARCHIVE_MAX = 60;
 const DB_VERSION = 3;
 const builtinCount = builtinResources().length;
 
-interface DbFile { app: 'tarixnoma'; version: number; savedAt: number; resources: Resource[]; bookmarks?: string[]; classes?: ClassGroup[]; packs?: LessonPack[] }
+interface DbFile { app: 'tarixnoma'; version: number; savedAt: number; resources: Resource[]; bookmarks?: string[]; classes?: ClassGroup[]; packs?: LessonPack[]; rosterArchive?: RosterSnapshot[] }
 
 function readJSON<T>(key: string): T | null {
   try {
@@ -70,6 +72,13 @@ function validPacks(data: unknown): LessonPack[] | null {
     .map((p) => ({ ...p, items: p.items.filter((x: unknown) => typeof x === 'string'), createdAt: p.createdAt ?? Date.now(), updatedAt: p.updatedAt ?? Date.now() }));
 }
 
+function validArchive(data: unknown): RosterSnapshot[] | null {
+  if (!Array.isArray(data)) return null;
+  return data.filter((a) => a && typeof a.id === 'string' && Array.isArray(a.students) && GRADES.includes(a.grade))
+    .map((a) => ({ ...a, students: a.students.filter((x: unknown) => typeof x === 'string'), label: String(a.label ?? ''), groupName: String(a.groupName ?? '') }))
+    .slice(0, ARCHIVE_MAX);
+}
+
 const SCORE_DEFAULT: Scoreboard = { open: false, collapsed: false, title: '', entries: [] };
 
 /** Light validation for imported files: keeps only records that look like materials. */
@@ -116,6 +125,11 @@ interface StoreValue {
   draw: { grade?: Grade } | null;
   openDraw: (grade?: Grade) => void;
   closeDraw: () => void;
+  /* saved rosters archive */
+  rosterArchive: RosterSnapshot[];
+  /** store a copy of a class list; returns the snapshot (null when the list is empty) */
+  archiveRoster: (c: ClassGroup, reason: RosterSnapshot['reason'], label?: string) => RosterSnapshot | null;
+  deleteSnapshot: (id: string) => void;
   /* lesson packs */
   packs: LessonPack[];
   savePack: (p: LessonPack) => void;
@@ -148,6 +162,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [classes, setClasses] = useState<ClassGroup[]>(() => validClasses(readJSON(CLASSES_KEY)) ?? []);
   const [draw, setDraw] = useState<{ grade?: Grade } | null>(null);
   const [packs, setPacks] = useState<LessonPack[]>(() => validPacks(readJSON(PACKS_KEY)) ?? []);
+  const [rosterArchive, setRosterArchive] = useState<RosterSnapshot[]>(() => validArchive(readJSON(ARCHIVE_KEY)) ?? []);
   const [packRun, setPackRun] = useState<{ packId: string; index: number } | null>(null);
   const [packDialog, setPackDialog] = useState<StoreValue['packDialog']>(null);
   const [score, setScoreState] = useState<Scoreboard>(() => ({ ...SCORE_DEFAULT, ...(readJSON<Scoreboard>(SCORE_KEY) ?? {}), open: false }));
@@ -160,6 +175,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   useEffect(() => { if (writeJSON(CLASSES_KEY, classes)) stamp(); }, [classes]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (writeJSON(PACKS_KEY, packs)) stamp(); }, [packs]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { writeJSON(SCORE_KEY, score); }, [score]);
+  useEffect(() => { if (writeJSON(ARCHIVE_KEY, rosterArchive)) stamp(); }, [rosterArchive]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const id = setTimeout(() => { firstRun.current = false; }, 0); return () => clearTimeout(id); }, []);
 
   useEffect(() => {
@@ -208,7 +224,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [confirm, t, toast]);
 
   const exportDb = useCallback(() => {
-    const data: DbFile = { app: 'tarixnoma', version: DB_VERSION, savedAt: Date.now(), resources, bookmarks, classes, packs };
+    const data: DbFile = { app: 'tarixnoma', version: DB_VERSION, savedAt: Date.now(), resources, bookmarks, classes, packs, rosterArchive };
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
@@ -218,7 +234,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const now = Date.now();
     writeJSON(EXPORT_KEY, now); setLastExport(now);
     toast(t('data.exported'));
-  }, [resources, bookmarks, classes, packs, t, toast]);
+  }, [resources, bookmarks, classes, packs, rosterArchive, t, toast]);
 
   const importDb = useCallback(async (file: File) => {
     let parsed: unknown;
@@ -235,6 +251,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (cls) setClasses(cls);
     const pk = validPacks((parsed as DbFile).packs);
     if (pk) setPacks(pk);
+    const ar = validArchive((parsed as DbFile).rosterArchive);
+    if (ar) setRosterArchive(ar);
     setPackRun(null);
     setActive(null);
     toast(t('data.imported', { n: list.length }));
@@ -257,6 +275,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     draw,
     openDraw: (grade) => setDraw({ grade }),
     closeDraw: () => setDraw(null),
+    rosterArchive,
+    archiveRoster: (c, reason, label) => {
+      const names = c.students.map((x) => x.name.trim()).filter(Boolean);
+      if (!names.length) return null;
+      const snap: RosterSnapshot = { id: `arc-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, label: label?.trim() || c.name, grade: c.grade, groupName: c.name, students: names, savedAt: Date.now(), reason };
+      setRosterArchive((a) => [snap, ...a].slice(0, ARCHIVE_MAX));
+      return snap;
+    },
+    deleteSnapshot: (id) => setRosterArchive((a) => a.filter((x) => x.id !== id)),
     packs,
     savePack: (p) => setPacks((list) => (list.some((x) => x.id === p.id) ? list.map((x) => (x.id === p.id ? p : x)) : [p, ...list])),
     requestDeletePack: async (p) => {

@@ -1,13 +1,18 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { useAuth } from '@/auth/AuthContext';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { Bookmark, Dices, FolderKanban, Home, Menu, Plus, Search, Trophy, X } from 'lucide-react';
 import BrandMark from './BrandMark';
 import { useI18n } from '@/i18n';
 import { useStore } from '@/context/store';
-import { GRADES, type Grade, type Lang } from '@/data/types';
+import { GRADES, type Grade } from '@/data/types';
 import Crest from './Crest';
 import MaterialEditor from './editor/MaterialEditor';
 import ToolsMenu from './ToolsMenu';
+import UserMenu from './auth/UserMenu';
+import Protection from './auth/Protection';
+import { Skyline } from './heritage/Monuments';
+import LangMenu from './LangMenu';
 import SaveStatus from './SaveStatus';
 import PackDialog from './packs/PackDialog';
 import PackRunBar from './packs/PackRunBar';
@@ -28,20 +33,6 @@ function Logo() {
   );
 }
 
-export function LangSwitch({ compact = false }: { compact?: boolean }) {
-  const { lang, setLang, t } = useI18n();
-  const opts: { id: Lang; short: string }[] = [{ id: 'uz', short: 'UZ' }, { id: 'kaa', short: 'QQ' }];
-  return (
-    <div className="inline-flex rounded-lg border border-parchment-400 bg-parchment-100 p-0.5" role="radiogroup" aria-label={t('lang.label')}>
-      {opts.map((o) => (
-        <button key={o.id} role="radio" aria-checked={lang === o.id} onClick={() => setLang(o.id)} title={t(`lang.${o.id}`)}
-          className={`rounded-md px-2.5 py-1 text-xs font-bold transition ${lang === o.id ? 'bg-navy text-parchment shadow' : 'text-navy-500 hover:text-navy'}`}>
-          {compact ? o.short : <><span className="sm:hidden">{o.short}</span><span className="hidden sm:inline">{t(`lang.${o.id}`)}</span></>}
-        </button>
-      ))}
-    </div>
-  );
-}
 
 function GlobalSearch({ onDone }: { onDone?: () => void }) {
   const { t } = useI18n();
@@ -61,6 +52,7 @@ function GlobalSearch({ onDone }: { onDone?: () => void }) {
 function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
   const { t } = useI18n();
   const { bookmarks, openDraw, openScore, packs } = useStore();
+  const { canManage } = useAuth();
   const item = ({ isActive }: { isActive: boolean }) =>
     `flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition ${isActive ? 'bg-navy text-parchment shadow' : 'text-navy-700 hover:bg-parchment-200'}`;
   return (
@@ -91,7 +83,7 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
           )}
         </NavLink>
       ))}
-      <div className="pt-5"><SaveStatus compact /></div>
+      {canManage && <div className="pt-5"><SaveStatus compact /></div>}
     </nav>
   );
 }
@@ -99,6 +91,7 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
 export default function Layout({ children }: { children: ReactNode }) {
   const { t } = useI18n();
   const { bookmarks, editing, startNew, draw, open, packDialog, packRun, score } = useStore();
+  const { canManage } = useAuth();
   const [drawer, setDrawer] = useState(false);
   const [mobileSearch, setMobileSearch] = useState(false);
   const loc = useLocation();
@@ -116,16 +109,17 @@ export default function Layout({ children }: { children: ReactNode }) {
           <div className="mx-auto hidden w-full max-w-xl md:block"><GlobalSearch /></div>
           <div className="ml-auto flex items-center gap-1.5 sm:gap-2 md:ml-0">
             <button className="rounded-lg p-2 text-navy hover:bg-parchment-200 md:hidden" onClick={() => setMobileSearch((v) => !v)} aria-label={t('search.placeholder')}><Search size={20} /></button>
-            <LangSwitch />
+            <LangMenu />
             <Link to="/bookmarks" className="relative hidden rounded-lg p-2 text-navy hover:bg-parchment-200 sm:block" title={t('nav.bookmarks')} aria-label={t('nav.bookmarks')}>
               <Bookmark size={20} />
               {bookmarks.length > 0 && <span className="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-bronze px-1 text-[10px] font-bold text-white">{bookmarks.length}</span>}
             </Link>
             <span className="mx-0.5 hidden h-6 w-px bg-parchment-400 sm:block" aria-hidden="true" />
             <ToolsMenu grade={gradeMatch ? (Number(gradeMatch[1]) as Grade) : undefined} />
-            <button className="btn-gold shrink-0 whitespace-nowrap !px-3" onClick={() => startNew(gradeMatch ? { grade: Number(gradeMatch[1]) as Grade } : undefined)} title={t('nav.addMaterial')}>
+            {canManage && <button className="btn-gold shrink-0 whitespace-nowrap !px-3" onClick={() => startNew(gradeMatch ? { grade: Number(gradeMatch[1]) as Grade } : undefined)} title={t('nav.addMaterial')}>
               <Plus size={18} /><span className="hidden xl:inline">{t('nav.addMaterial')}</span>
-            </button>
+            </button>}
+            <UserMenu />
           </div>
         </div>
         {mobileSearch && <div className="border-t border-parchment-300 px-4 py-2 md:hidden"><GlobalSearch onDone={() => setMobileSearch(false)} /></div>}
@@ -139,11 +133,12 @@ export default function Layout({ children }: { children: ReactNode }) {
         <main className="min-w-0 flex-1 px-4 py-6 sm:py-8 lg:px-8">{children}</main>
       </div>
 
-      <footer className="print-hide mt-8 bg-navy text-parchment/70">
+      <footer className="print-hide relative mt-16 bg-[#0B0907] text-parchment/70">
+        <Skyline className="pointer-events-none absolute inset-x-0 bottom-full h-20 w-full opacity-[.18]" fill="#1E293B" light="rgba(30,41,59,.25)" rim="rgba(180,83,9,.6)" />
         <div className="meander-light opacity-60" />
         <div className="mx-auto flex max-w-[1440px] flex-col gap-2 px-4 py-6 text-sm sm:flex-row sm:items-center sm:justify-between lg:px-6">
           <p className="flex items-center gap-2.5"><BrandMark size={28} simple className="shrink-0" /><span><span className="font-crest font-bold text-bronze-light">{t('app.name')}</span> — {t('app.footer')}</span></p>
-          <LangSwitch compact />
+          <LangMenu up dark />
         </div>
       </footer>
 
@@ -163,7 +158,8 @@ export default function Layout({ children }: { children: ReactNode }) {
       {packDialog && <PackDialog />}
       {packRun && <PackRunBar />}
       {score.open && <ScoreboardPanel />}
-      {editing && <MaterialEditor key={editing.mode === 'edit' ? editing.resource.id : 'new'} />}
+      <Protection />
+      {canManage && editing && <MaterialEditor key={editing.mode === 'edit' ? editing.resource.id : 'new'} />}
     </div>
   );
 }

@@ -6,13 +6,13 @@ export type Motif = 'flame' | 'column' | 'caravan' | 'dome' | 'minaret' | 'quill
 export interface GradeTheme { grade: Grade; accent: string; deep: string; tint: string; motif: Motif; span: L }
 
 export const GRADE_THEMES: Record<Grade, GradeTheme> = {
-  5: { grade: 5, accent: '#B7791F', deep: '#5C3A0A', tint: '#FBF1DC', motif: 'flame', span: l('Ibtidoiy davr — Qadimgi Sharq', 'Dáslepki dáwir — Áyyemgi Shıǵıs') },
-  6: { grade: 6, accent: '#B4532A', deep: '#5A2412', tint: '#FBE9E0', motif: 'column', span: l('Antik dunyo', 'Antik dúnya') },
-  7: { grade: 7, accent: '#1F7A6E', deep: '#0B3B35', tint: '#E3F2EF', motif: 'caravan', span: l('mil. avv. VI — milodiy VIII asr', 'b.e.sh. VI — b.e. VIII ásir') },
-  8: { grade: 8, accent: '#2F4FA8', deep: '#14224F', tint: '#E6EBF8', motif: 'dome', span: l('IX — XVI asrlar', 'IX — XVI ásirler') },
-  9: { grade: 9, accent: '#13809A', deep: '#073A47', tint: '#E1F2F6', motif: 'minaret', span: l('XVI — XIX asrlar', 'XVI — XIX ásirler') },
-  10: { grade: 10, accent: '#9B2C47', deep: '#4A1020', tint: '#F8E4E9', motif: 'quill', span: l('XIX — XX asr boshlari', 'XIX — XX ásir basları') },
-  11: { grade: 11, accent: '#1E7A4E', deep: '#0A3A24', tint: '#E2F3EA', motif: 'star', span: l('XX — XXI asrlar', 'XX — XXI ásirler') },
+  5: { grade: 5, accent: '#B7791F', deep: '#5C3A0A', tint: '#FBF1DC', motif: 'flame', span: l('Ibtidoiy davr — Qadimgi Sharq', 'Dáslepki dáwir — Áyyemgi Shıǵıs', 'Первобытность — Древний Восток') },
+  6: { grade: 6, accent: '#B4532A', deep: '#5A2412', tint: '#FBE9E0', motif: 'column', span: l('Antik dunyo', 'Antik dúnya', 'Античный мир') },
+  7: { grade: 7, accent: '#1F7A6E', deep: '#0B3B35', tint: '#E3F2EF', motif: 'caravan', span: l('mil. avv. VI — milodiy VIII asr', 'b.e.sh. VI — b.e. VIII ásir', 'VI в. до н. э. — VIII в. н. э.') },
+  8: { grade: 8, accent: '#2F4FA8', deep: '#14224F', tint: '#E6EBF8', motif: 'dome', span: l('IX — XVI asrlar', 'IX — XVI ásirler', 'IX — XVI века') },
+  9: { grade: 9, accent: '#13809A', deep: '#073A47', tint: '#E1F2F6', motif: 'minaret', span: l('XVI — XIX asrlar', 'XVI — XIX ásirler', 'XVI — XIX века') },
+  10: { grade: 10, accent: '#9B2C47', deep: '#4A1020', tint: '#F8E4E9', motif: 'quill', span: l('XIX — XX asr boshlari', 'XIX — XX ásir basları', 'XIX — начало XX века') },
+  11: { grade: 11, accent: '#1E7A4E', deep: '#0A3A24', tint: '#E2F3EA', motif: 'star', span: l('XX — XXI asrlar', 'XX — XXI ásirler', 'XX — XXI века') },
 };
 
 /** Small emblem glyphs drawn in a 24×24 box (stroke = currentColor). */

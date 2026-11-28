@@ -7,7 +7,8 @@
   "lang": {
     "uz": "O‘zbekcha",
     "kaa": "Qaraqalpaqsha",
-    "label": "Til"
+    "label": "Til",
+    "ru": "Русский"
   },
   "nav": {
     "home": "Bosh sahifa",
@@ -55,7 +56,7 @@
   "home": {
     "heroKicker": "Raqamli tarix arxivi",
     "heroTitle": "Har bir darsni tarixiy sayohatga aylantiring",
-    "heroText": "5–11-sinflar uchun dars ishlanmalari, taqdimotlar, videolar, testlar va interaktiv o‘yinlar — barchasi bir joyda, o‘zbek va qoraqalpoq tillarida.",
+    "heroText": "5–11-sinflar uchun dars ishlanmalari, taqdimotlar, videolar, testlar va interaktiv o‘yinlar — barchasi bir joyda, qoraqalpoq, o‘zbek va rus tillarida.",
     "chooseGrade": "Sinfni tanlang",
     "chooseGradeText": "Har bir sinf o‘quv dasturiga mos materiallar to‘plami",
     "stats": {
@@ -72,7 +73,7 @@
     "toolUpload": "O‘z materiallaringizni qo‘shing va sinab ko‘ring",
     "value1": "5 bo‘lim: reja, slayd, video, test, o‘yin",
     "value2": "Proyektor uchun sinf rejimi va o‘yinlar",
-    "value3": "O‘zbek va qoraqalpoq tillarida",
+    "value3": "Qoraqalpoq, o‘zbek va rus tillarida",
     "spotlight": "Kun mavzusi",
     "openLesson": "Dars rejasini ochish",
     "startQuiz": "Testni boshlash",
@@ -127,7 +128,7 @@
     "updated": "Yangilangan",
     "author": "Muallif",
     "noItems": "Bu bo‘limda hozircha material yo‘q",
-    "noItemsHint": "«Material qo‘shish» tugmasi orqali o‘z materialingizni qo‘shishingiz mumkin.",
+    "noItemsHint": "Administrator «Material qo‘shish» tugmasi orqali material qo‘shishi mumkin.",
     "reviewNote": "Eslatma",
     "edit": "Tahrirlash",
     "delete": "O‘chirish",
@@ -209,7 +210,9 @@
       "dropHere": "Voqeani shu yerga tashlang",
       "tapHint": "Voqeani bosing, so‘ng vaqt chizig‘idagi joyni tanlang",
       "allCorrect": "Barcha voqealar to‘g‘ri joylashtirildi!",
-      "someWrong": "{n} ta voqea noto‘g‘ri joyda — qizil kartochkalarni qayta ko‘rib chiqing"
+      "someWrong": "{n} ta voqea noto‘g‘ri joyda — qizil kartochkalarni qayta ko‘rib chiqing",
+      "older": "Qadimiyroq",
+      "newer": "Yangiroq"
     },
     "matching": {
       "title": "Shaxs va atama juftliklari",
@@ -341,7 +344,7 @@
   "editor": {
     "titleNew": "Material qo‘shish",
     "titleEdit": "Materialni tahrirlash",
-    "subtitle": "Ikki tilda to‘ldiring. Qoraqalpoqcha maydon bo‘sh qolsa, o‘zbekcha matn ishlatiladi.",
+    "subtitle": "Uch tilda to‘ldiring. Qoraqalpoqcha yoki ruscha maydon bo‘sh qolsa, o‘zbekcha matn ishlatiladi.",
     "general": "Umumiy ma’lumotlar",
     "content": "Bo‘lim mazmuni",
     "titleField": "Sarlavha",
@@ -542,7 +545,17 @@
     "copied": "Natijalar nusxalandi",
     "copyFailed": "Nusxalab bo‘lmadi",
     "newRound": "Yangi davra",
-    "addWinners": "Ballarga qo‘shish"
+    "addWinners": "Ballarga qo‘shish",
+    "drag": "Sudrab joyini o‘zgartirish (yoki ← ↑ → ↓)",
+    "dock": "Burchakka qaytarish",
+    "tab": {
+      "scores": "Ballar",
+      "classes": "Sinflar va o‘quvchilar"
+    },
+    "fromClass": "Sinf ro‘yxatidan",
+    "custom": "Ixtiyoriy ball",
+    "apply": "Qo‘sh",
+    "allGrades": "Barcha sinflar"
   },
   "print": {
     "printSheet": "Dars varaqasini chop etish",
@@ -552,5 +565,157 @@
     "class": "Sinf",
     "date": "Sana",
     "score": "Natija"
+  },
+  "auth": {
+    "kicker": "Muzey-arxiv · To‘rt qit’a merosi",
+    "lead": "Tarix o‘qituvchilari uchun yopiq raqamli arxiv. Kirish uchun hisobingiz administrator tomonidan tasdiqlanishi kerak.",
+    "setupTitle": "Administratorni yaratish",
+    "setupText": "Bu brauzerda hali hisob yo‘q. Birinchi bo‘lib administrator hisobini yarating — u foydalanuvchilarni tasdiqlaydi va materiallarni boshqaradi.",
+    "loginTitle": "Kirish",
+    "loginText": "Login va parolingizni kiriting.",
+    "registerTitle": "Ro‘yxatdan o‘tish",
+    "registerText": "Ariza yuboring — administrator tasdiqlagach, platformaga kira olasiz.",
+    "login": "Kirish",
+    "register": "Ro‘yxatdan o‘tish",
+    "name": "Ism-familiya",
+    "role": "Foydalanuvchi turi",
+    "roles": {
+      "teacher": "O‘qituvchi",
+      "user": "Oddiy foydalanuvchi",
+      "admin": "Administrator"
+    },
+    "loginField": "Login yoki e-mail",
+    "password": "Parol",
+    "password2": "Parolni takrorlang",
+    "passwordHint": "Kamida 8 ta belgi.",
+    "show": "Parolni ko‘rsatish",
+    "hide": "Parolni yashirish",
+    "createAdmin": "Administratorni yaratish",
+    "registerBtn": "Ariza yuborish",
+    "loginBtn": "Kirish",
+    "approvalNote": "Yangi hisoblar administrator tasdiqlaguncha «Tasdiqlash kutilmoqda» holatida bo‘ladi.",
+    "localNote": "Demo rejim: hisoblar shu brauzerda saqlanadi. Bir nechta qurilma uchun Supabase ulang (README).",
+    "pendingTitle": "Tasdiqlash kutilmoqda",
+    "pendingText": "Arizangiz qabul qilindi. Administrator hisobingizni tasdiqlagach, shu login va parol bilan kirishingiz mumkin.",
+    "backToLogin": "Kirish sahifasiga qaytish",
+    "errRequired": "Barcha maydonlarni to‘ldiring.",
+    "errWeak": "Parol kamida 8 ta belgidan iborat bo‘lsin.",
+    "errMismatch": "Parollar mos kelmadi.",
+    "errUnknown": "Xatolik yuz berdi. Qaytadan urinib ko‘ring.",
+    "err_invalid": "Login yoki parol noto‘g‘ri.",
+    "err_pending": "Hisobingiz hali tasdiqlanmagan. Administrator tasdiqlashini kuting.",
+    "err_rejected": "Arizangiz rad etilgan. Administrator bilan bog‘laning.",
+    "err_blocked": "Hisobingiz bloklangan. Administrator bilan bog‘laning.",
+    "err_exists": "Bu login band. Boshqasini tanlang.",
+    "err_weak": "Parol kamida 8 ta belgidan iborat bo‘lsin.",
+    "err_notfound": "Foydalanuvchi topilmadi.",
+    "err_lastAdmin": "Oxirgi administratorni o‘chirib yoki bloklab bo‘lmaydi.",
+    "account": "Hisob",
+    "logout": "Chiqish"
+  },
+  "heritage": {
+    "asia": "Osiyo",
+    "europe": "Yevropa",
+    "africa": "Afrika",
+    "americas": "Amerika",
+    "kicker": "Ekspozitsiya zali",
+    "title": "To‘rt qit’a merosi",
+    "text": "Samarqand gumbazlaridan Rim amfiteatrlarigacha, Nil piramidalaridan mayya ibodatxonalarigacha — insoniyat sivilizatsiyasi bir zalda.",
+    "asiaRegion": "Buyuk Ipak yo‘li",
+    "europeRegion": "Antik dunyo",
+    "africaRegion": "Nil vodiysi",
+    "americasRegion": "Mezoamerika va And",
+    "asiaText": "Samarqand va Xorazm gumbazlari, karvon yo‘llari va qo‘lyozmalar merosi.",
+    "europeText": "Rim va Yunoniston ustunlari, Kolizey va imperiya gerblari.",
+    "africaText": "Misr piramidalari, Sfinks va Nil bo‘yidagi ilm-fan merosi.",
+    "americasText": "Mayya, inka va atsteklarning pog‘onali piramidalari va quyosh taqvimi.",
+    "explore": "Materiallarni ko‘rish"
+  },
+  "admin": {
+    "kicker": "Boshqaruv",
+    "title": "Admin panel",
+    "intro": "Foydalanuvchilarni tasdiqlash, rollar, tariflar va pullik rejimni boshqarish.",
+    "statUsers": "Foydalanuvchilar",
+    "statPending": "Tasdiqlash kutmoqda",
+    "statPro": "PRO foydalanuvchilar",
+    "statProMaterials": "PRO materiallar",
+    "tiersTitle": "Tariflar: Bepul / Pullik PRO",
+    "paidMode": "Pullik rejimni yoqish",
+    "paidOn": "Yoqilgan: «PRO» deb belgilangan materiallar faqat PRO foydalanuvchilarga ochiq.",
+    "paidOff": "O‘chirilgan: barcha materiallar hamma uchun bepul (hozirgi holat).",
+    "tiersHint": "Materialni PRO qilish uchun uni tahrirlang va «Tarif» maydonida PRO ni tanlang. Foydalanuvchi tarifini quyidagi jadvalda o‘zgartiring.",
+    "users": "Foydalanuvchilar",
+    "filter": {
+      "pending": "Kutilmoqda",
+      "approved": "Tasdiqlangan",
+      "blocked": "Bloklangan / rad etilgan",
+      "all": "Barchasi"
+    },
+    "none": "Bu bo‘limda foydalanuvchi yo‘q.",
+    "status": "Holat",
+    "registered": "Ro‘yxatdan o‘tgan",
+    "actions": "Amallar",
+    "you": "siz",
+    "statuses": {
+      "pending": "Tasdiqlash kutilmoqda",
+      "approved": "Tasdiqlangan",
+      "rejected": "Rad etilgan",
+      "blocked": "Bloklangan"
+    },
+    "approve": "Tasdiqlash",
+    "approved": "Foydalanuvchi tasdiqlandi",
+    "reject": "Rad etish",
+    "rejected": "Ariza rad etildi",
+    "block": "Bloklash",
+    "blocked": "Foydalanuvchi bloklandi",
+    "resetPw": "Parolni tiklash",
+    "resetPwText": "«{name}» uchun yangi vaqtinchalik parol yaratilsinmi?",
+    "resetPwDone": "Yangi parol: {pw} (nusxalandi)",
+    "deleteUser": "Foydalanuvchini o‘chirish",
+    "deleteUserText": "«{name}» hisobi butunlay o‘chirilsinmi?",
+    "deleted": "Foydalanuvchi o‘chirildi",
+    "localNote": "Demo rejim: hisoblar shu brauzerda saqlanadi. Bir nechta qurilmada umumiy hisoblar uchun Supabase ulanadi (README)."
+  },
+  "tier": {
+    "label": "Tarif",
+    "free": "Bepul",
+    "pro": "Pullik PRO",
+    "paidModeOn": "Pullik rejim yoqilgan",
+    "allFree": "Hammasi bepul",
+    "lockedTitle": "Bu material PRO tarifida",
+    "lockedText": "Ushbu material faqat PRO foydalanuvchilar uchun ochiq. Tarifni o‘zgartirish uchun administratorga murojaat qiling.",
+    "editorHint": "PRO faqat pullik rejim yoqilganda cheklanadi."
+  },
+  "protect": {
+    "printBlocked": "Materiallarni chop etish va saqlash cheklangan — TarixNoma"
+  },
+  "roster": {
+    "clearAll": "Hammasini tozalash",
+    "clearTitle": "Ro‘yxatni tozalash",
+    "clearText": "«{name}» guruhidagi {n} ta o‘quvchi o‘chirilsinmi?",
+    "clearHint": "O‘chirishdan oldin ro‘yxat avtomatik ravishda «Arxiv»ga saqlanadi — keyin tiklash mumkin.",
+    "cleared": "Ro‘yxat tozalandi va arxivga saqlandi",
+    "saveSnapshot": "Ro‘yxatni arxivga saqlash",
+    "snapName": "Arxiv nomi",
+    "snapSaved": "Arxivga saqlandi: {n} ta o‘quvchi",
+    "snapEmpty": "Ro‘yxat bo‘sh — saqlanadigan narsa yo‘q",
+    "archive": "Saqlangan ro‘yxatlar (Arxiv)",
+    "showAll": "Barcha sinflar",
+    "archiveEmpty": "Arxiv bo‘sh. Ro‘yxat tozalanganda yoki almashtirilganda nusxa shu yerga avtomatik saqlanadi.",
+    "merge": "Birlashtirish",
+    "mergeHint": "Arxivdagi ismlarni joriy ro‘yxatga qo‘shish (takrorlarsiz)",
+    "replace": "Almashtirish",
+    "replaceTitle": "Ro‘yxatni almashtirish",
+    "replaceText": "«{name}» ro‘yxati «{label}» bilan almashtirilsinmi?",
+    "replaceHint": "Joriy ro‘yxat avval arxivga saqlanadi.",
+    "restoredReplace": "Ro‘yxat tiklandi: {n} ta o‘quvchi",
+    "restoredMerge": "Qo‘shildi: {n} ta yangi o‘quvchi",
+    "deleteSnap": "Arxiv nusxasini o‘chirish",
+    "deleteSnapText": "«{label}» arxivdan o‘chirilsinmi?",
+    "reason": {
+      "manual": "Qo‘lda saqlangan",
+      "beforeClear": "Tozalashdan oldin",
+      "beforeReplace": "Almashtirishdan oldin"
+    }
   }
 }

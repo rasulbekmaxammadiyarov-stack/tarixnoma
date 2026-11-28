@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useAuth } from '@/auth/AuthContext';
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { ChevronRight, Dices, Globe2, Landmark, Layers, Plus, Search } from 'lucide-react';
 import { useI18n } from '@/i18n';
@@ -16,6 +17,7 @@ export default function GradePage() {
   const grade = Number(gParam) as Grade;
   const { t, tr } = useI18n();
   const { resources, startNew, openDraw, classes } = useStore();
+  const { canManage } = useAuth();
   const roster = classes.filter((c) => c.grade === grade).reduce((n, c) => n + c.students.length, 0);
   const [params, setParams] = useSearchParams();
   const tab = (RESOURCE_TYPES.includes(params.get('tab') as ResourceType) ? params.get('tab') : 'lesson') as ResourceType;
@@ -102,7 +104,7 @@ export default function GradePage() {
           <option value="">{t('search.allTopics')}</option>
           {topics.map((x) => <option key={x.id} value={x.id}>{tr(x.title)}</option>)}
         </select>
-        <button className="btn-outline shrink-0" onClick={() => startNew({ grade, type: tab, ...(track !== 'all' ? { track } : {}) })}><Plus size={16} />{t('nav.addMaterial')}</button>
+        {canManage && <button className="btn-outline shrink-0" onClick={() => startNew({ grade, type: tab, ...(track !== 'all' ? { track } : {}) })}><Plus size={16} />{t('nav.addMaterial')}</button>}
       </div>
 
       <div className="mt-5">

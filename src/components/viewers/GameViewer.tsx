@@ -1,4 +1,5 @@
 import { Pencil } from 'lucide-react';
+import { useAuth } from '@/auth/AuthContext';
 import type { Resource } from '@/data/types';
 import { useI18n } from '@/i18n';
 import { useStore } from '@/context/store';
@@ -16,6 +17,7 @@ import DrawButton, { ScoreButton } from '../DrawButton';
 export default function GameViewer({ r, onClose }: { r: Resource; onClose: () => void }) {
   const { t, tr } = useI18n();
   const { startEdit } = useStore();
+  const { canManage } = useAuth();
   const events = r.events ?? [];
   const terms = r.terms ?? [];
   const enough =
@@ -35,7 +37,7 @@ export default function GameViewer({ r, onClose }: { r: Resource; onClose: () =>
         {!enough ? (
           <div className="py-10 text-center">
             <p className="mx-auto max-w-md text-navy-500">{t('games.notEnough')}</p>
-            <button className="btn-gold mt-4" onClick={() => startEdit(r)}><Pencil size={16} />{t('common.edit')}</button>
+            {canManage && <button className="btn-gold mt-4" onClick={() => startEdit(r)}><Pencil size={16} />{t('common.edit')}</button>}
           </div>
         ) : (
           <>

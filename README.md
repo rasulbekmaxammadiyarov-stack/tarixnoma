@@ -1,7 +1,7 @@
 # TarixNoma
 
 Educational platform for History teachers in Uzbekistan and Karakalpakstan (grades 5–11).
-Bilingual UI and content: **Uzbek (Latin)** and **Karakalpak (Latin)**.
+Trilingual UI and content: **Qaraqalpaqsha** (default, ✅), **O‘zbekcha** (🇺🇿) and **Русский** (🇷🇺).
 
 ## Run
 
@@ -61,12 +61,57 @@ part of the database export/import.
 - **Dars to‘plamlari** (`/packs`): bundle materials into an ordered lesson pack; "Darsni boshlash"
   opens a floating player that steps through them (works above classroom/full-screen mode).
   Add any material via the folder icon on its card. Deleting a material removes it from packs.
-- **Ball hisoblagichi**: floating points tracker (teams «Turon»/«Sug‘d», drawn students, any name)
+- **Roster archive**: “Hammasini tozalash” clears a class list in one click; a copy is saved to the
+  **Arxiv** first (also before replace/delete). Save named snapshots manually and restore them (merge or replace).
+- **Ball hisoblagichi**: draggable floating points tracker (handle or arrow keys; position remembered),
+  with a Grades → Groups → Students tab to award −1/+1/+5/custom points straight from class rosters; (teams «Turon»/«Sug‘d», drawn students, any name)
   with +1/+5/−1, and an end-of-activity summary (podium, ranking, copy as text).
 - **Dars varaqasi**: lesson plans and quizzes print as clean A4 hand-outs via `@media print`
   (`src/components/PrintSheet.tsx`), with an optional answer-key variant.
 - **Save status**: last saved time + backup reminder when changes are newer than the last export.
-  Export/Import covers materials, bookmarks, class rosters (with draw history) and lesson packs.
+  Export/Import covers materials, bookmarks, class rosters (with draw history), saved rosters archive and lesson packs (never user accounts).
+
+## Languages
+
+`src/i18n/{kaa,uz,ru}.json` hold the interface. Material text is stored as `{ uz, kaa, ru? }`;
+Russian for the built-in content lives in `src/i18n/content.ru.json` (keyed by the Uzbek text) and is
+used whenever a record has no explicit `ru` — so admin edits in Uzbek fall back gracefully. The
+editor shows UZ / QQ / RU fields side by side. Karakalpakstan has no flag emoji, so ✅ marks Qaraqalpaqsha.
+
+## Accounts, roles and content protection
+
+- **Sign-in gate:** only approved accounts reach the platform. On a fresh browser the first screen
+  creates the **administrator** (no default password is shipped). Others register (name, role,
+  login/e-mail, password) and stay **“Tasdiqlash kutilmoqda” (pending)** until the admin approves them
+  in **Admin panel** (`/#/admin`): approve, reject, block, change role/plan, reset password, delete.
+- **Roles:** only admins can add/edit/delete materials, export/import/reset the database or open
+  the admin panel. Teachers and users can study, run classroom tools, packs, rosters and scoreboards.
+- **Plans:** every user and material has a tier (`Bepul` / `Pullik PRO`). Paid mode is **off** by
+  default (everything free); when the admin switches it on, PRO materials lock for free accounts.
+- **Anti-save (non-admins):** download/print/Word buttons are hidden, print output is blanked,
+  `Ctrl/Cmd+P/S/C/X/A/U` are blocked, text selection, copy/cut, right-click and image dragging are
+  disabled, and opened materials carry a watermark with the viewer's name, login and date.
+  These are **deterrents**: nothing in a browser can stop screenshots, phone cameras or devtools.
+
+### Local demo vs. real accounts
+
+The bundled `localAdapter` (`src/auth/localAdapter.ts`) keeps accounts in **this browser's
+localStorage** with salted SHA-256 password hashes. It works immediately for testing, but it is not
+a security boundary and accounts don't sync between devices.
+
+### Real accounts with Supabase
+
+1. Create a Supabase project; in **SQL editor** run [`supabase/schema.sql`](supabase/schema.sql)
+   (profiles with a `pending` default, app settings, materials, Row Level Security policies).
+2. In **Authentication → Providers** keep e-mail/password on (optionally require e-mail confirmation).
+3. Add the client: `npm i @supabase/supabase-js`, create `.env` with
+   `VITE_SUPABASE_URL=…` and `VITE_SUPABASE_ANON_KEY=…` (the anon key is public by design; RLS protects data).
+4. Implement `AuthAdapter` (`src/auth/types.ts`) with `supabase.auth.signUp / signInWithPassword /
+   signOut` and the `profiles` / `app_settings` tables, then swap `adapter` in `src/auth/AuthContext.tsx`.
+   Login results map to the same `pending / rejected / blocked` states.
+5. Sign up once through the app, then promote yourself with the SQL at the end of `schema.sql`.
+6. For GitHub Pages, add the two variables as repository **Actions secrets** and pass them to `npm run build`.
+   To make the curriculum itself server-side, load/save `materials` rows instead of localStorage.
 
 ## Design system
 

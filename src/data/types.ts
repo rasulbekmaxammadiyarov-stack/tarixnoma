@@ -1,6 +1,11 @@
-export type Lang = 'uz' | 'kaa';
-/** Bilingual text: Uzbek (Latin) and Karakalpak (Latin). */
-export type L = Record<Lang, string>;
+export type Lang = 'kaa' | 'uz' | 'ru';
+export const LANGS: Lang[] = ['kaa', 'uz', 'ru'];
+/**
+ * Multilingual text: Uzbek (Latin) and Karakalpak (Latin) are always present;
+ * Russian is optional — when missing it is looked up in the content dictionary
+ * (src/i18n/content.ru.json) and finally falls back to Uzbek.
+ */
+export interface L { uz: string; kaa: string; ru?: string }
 
 export type Grade = 5 | 6 | 7 | 8 | 9 | 10 | 11;
 export const GRADES: Grade[] = [5, 6, 7, 8, 9, 10, 11];
@@ -57,12 +62,28 @@ export interface ClassGroup {
   history?: DrawRecord[];
 }
 
+/** Saved copy of a class list ("Arxiv"), made manually or automatically before clear/replace. */
+export interface RosterSnapshot {
+  id: string;
+  label: string;
+  grade: Grade;
+  groupName: string;
+  students: string[];
+  savedAt: number;
+  reason: 'manual' | 'beforeClear' | 'beforeReplace';
+}
+
 /** "Dars to‘plami": an ordered set of materials launched in sequence during a lesson. */
 export interface LessonPack { id: string; title: string; grade: Grade; note?: string; items: string[]; createdAt: number; updatedAt: number; lastUsed?: number }
 
 /** Points tracker used during quizzes and classroom games. */
-export interface ScoreEntry { id: string; name: string; score: number }
-export interface Scoreboard { open: boolean; collapsed: boolean; title: string; entries: ScoreEntry[] }
+export interface ScoreEntry { id: string; name: string; score: number; /** roster student id */ ref?: string; /** class / group name */ group?: string }
+export interface Scoreboard {
+  open: boolean; collapsed: boolean; title: string; entries: ScoreEntry[];
+  /** dragged position (top-left, px); default is the bottom-right corner */
+  pos?: { x: number; y: number };
+  tab?: 'scores' | 'classes';
+}
 
 /**
  * A material is fully self-contained: everything a viewer or game shows lives on
@@ -80,6 +101,8 @@ export interface Resource {
   tags: L[];
   /** year / period badge shown on the card, e.g. "1370" or "mil. avv. 329" */
   era?: L;
+  /** access tier — PRO materials are locked for free users only when paid mode is on */
+  tier?: 'free' | 'pro';
   /** shipped with the app (restorable via "reset to defaults") */
   builtin?: boolean;
   /** a built-in material that the teacher has modified */
@@ -114,4 +137,4 @@ export interface Resource {
   updatedAt?: number;
 }
 
-export const l = (uz: string, kaa: string): L => ({ uz, kaa });
+export const l = (uz: string, kaa: string, ru?: string): L => (ru ? { uz, kaa, ru } : { uz, kaa });

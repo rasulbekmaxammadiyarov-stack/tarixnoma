@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useAuth } from '@/auth/AuthContext';
 import { ChevronLeft, ChevronRight, ExternalLink, Grid3x3, Maximize2, Minimize2, Play, Printer, X } from 'lucide-react';
 import type { Resource } from '@/data/types';
 import { useI18n } from '@/i18n';
@@ -38,6 +39,7 @@ function SlideFace({ s, i, total, big = false, thumb = false }: { s: Slide; i: n
 export default function SlidesViewer({ r, onClose }: { r: Resource; onClose: () => void }) {
   const { t, tr, lang } = useI18n();
   const slides = r.slides ?? [];
+  const { canSave } = useAuth();
   const [cur, setCur] = useState(0);
   const [presenting, setPresenting] = useState(false);
   const fs = useFullscreen<HTMLDivElement>();
@@ -83,7 +85,7 @@ export default function SlidesViewer({ r, onClose }: { r: Resource; onClose: () 
     <Modal title={tr(r.title)} subtitle={`${t('grade.label', { n: r.grade })} · ${t('common.slidesCount', { n: slides.length })}`} onClose={onClose} size="xl" actions={<ResourceActions r={r} />}>
       <div className="sticky top-0 z-10 flex flex-wrap gap-2 border-b border-parchment-300 bg-parchment-100/95 px-4 py-2.5 backdrop-blur sm:px-6">
         {slides.length > 0 && <button className="btn-gold" onClick={startPresenting}><Play size={16} />{t('slides.present')}</button>}
-        {slides.length > 0 && <button className="btn-outline" onClick={() => openPrint(slidesHtml(r, tr, lang))}><Printer size={16} />{t('slides.printDeck')}</button>}
+        {canSave && slides.length > 0 && <button className="btn-outline" onClick={() => openPrint(slidesHtml(r, tr, lang))}><Printer size={16} />{t('slides.printDeck')}</button>}
         {r.url && <a className="btn-outline" href={r.url} target="_blank" rel="noopener noreferrer"><ExternalLink size={16} />{t('common.open')}</a>}
       </div>
       {slides.length === 0 ? (

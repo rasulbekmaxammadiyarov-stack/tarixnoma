@@ -114,7 +114,7 @@ export default function TimelineBuilder({ events }: { events: HistEvent[] }) {
             </div>
           ))}
         </div>
-        <div className="mt-2 hidden justify-between font-crest text-xs text-navy-500 md:flex"><span>← {lang === 'uz' ? 'Qadimiyroq' : 'Áyyemgirek'}</span><span>{lang === 'uz' ? 'Yangiroq' : 'Jańaraq'} →</span></div>
+        <div className="mt-2 hidden justify-between font-crest text-xs text-navy-500 md:flex"><span>← {t('games.timeline.older')}</span><span>{t('games.timeline.newer')} →</span></div>
       </div>
 
       {/* Pool */}

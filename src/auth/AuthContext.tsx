@@ -1,0 +1,89 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { localAdapter } from './localAdapter';
+import type { AuthSettings, Role, User } from './types';
+
+/** Swap this for a Supabase implementation of `AuthAdapter` to get real multi-device accounts. */
+const adapter = localAdapter;
+
+interface AuthValue {
+  ready: boolean;
+  user: User | null;
+  needsSetup: boolean;
+  settings: AuthSettings;
+  isAdmin: boolean;
+  /** create/edit/delete materials, export/import/reset, user management */
+  canManage: boolean;
+  /** print, download, copy materials to the device */
+  canSave: boolean;
+  /** access to a material of the given tier */
+  canAccess: (tier?: 'free' | 'pro') => boolean;
+  createAdmin: typeof adapter.createAdmin;
+  register: typeof adapter.register;
+  login: typeof adapter.login;
+  logout: () => Promise<void>;
+  users: User[];
+  refreshUsers: () => Promise<void>;
+  updateUser: (id: string, patch: Partial<Pick<User, 'name' | 'role' | 'status' | 'tier'>>) => Promise<void>;
+  deleteUser: (id: string) => Promise<void>;
+  resetPassword: (id: string, password: string) => Promise<void>;
+  saveSettings: (s: AuthSettings) => Promise<void>;
+}
+
+const AuthContext = createContext<AuthValue | null>(null);
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [ready, setReady] = useState(false);
+  const [user, setUser] = useState<User | null>(null);
+  const [needsSetup, setNeedsSetup] = useState(false);
+  const [settings, setSettings] = useState<AuthSettings>({ paidMode: false });
+  const [users, setUsers] = useState<User[]>([]);
+
+  const refreshUsers = useCallback(async () => { setUsers(await adapter.listUsers()); }, []);
+
+  useEffect(() => {
+    (async () => {
+      const [setup, cur, st] = await Promise.all([adapter.needsSetup(), adapter.current(), adapter.getSettings()]);
+      setNeedsSetup(setup); setUser(cur); setSettings(st); setReady(true);
+    })();
+  }, []);
+  useEffect(() => { if (user?.role === 'admin') void refreshUsers(); }, [user, refreshUsers]);
+  // react to changes made in another tab (e.g. admin approves / blocks a user)
+  useEffect(() => {
+    const h = async (e: StorageEvent) => {
+      if (!e.key?.startsWith('tarixnoma.users') && e.key !== 'tarixnoma.session' && e.key !== 'tarixnoma.authSettings') return;
+      setUser(await adapter.current()); setSettings(await adapter.getSettings()); setNeedsSetup(await adapter.needsSetup());
+    };
+    window.addEventListener('storage', h);
+    return () => window.removeEventListener('storage', h);
+  }, []);
+
+  const isAdmin = user?.role === 'admin';
+  const value = useMemo<AuthValue>(() => ({
+    ready, user, needsSetup, settings, isAdmin,
+    canManage: isAdmin,
+    canSave: isAdmin,
+    canAccess: (tier) => isAdmin || !settings.paidMode || tier !== 'pro' || user?.tier === 'pro',
+    createAdmin: async (input) => { const u = await adapter.createAdmin(input); setUser(u); setNeedsSetup(false); return u; },
+    register: (input) => adapter.register(input),
+    login: async (login, password) => { const r = await adapter.login(login, password); if (r.ok) setUser(r.user); return r; },
+    logout: async () => { await adapter.logout(); setUser(null); },
+    users, refreshUsers,
+    updateUser: async (id, patch) => {
+      const u = await adapter.updateUser(id, patch);
+      if (u.id === user?.id) setUser(u.status === 'approved' ? u : null);
+      await refreshUsers();
+    },
+    deleteUser: async (id) => { await adapter.deleteUser(id); await refreshUsers(); },
+    resetPassword: (id, password) => adapter.resetPassword(id, password),
+    saveSettings: async (s) => { await adapter.saveSettings(s); setSettings(s); },
+  }), [ready, user, needsSetup, settings, isAdmin, users, refreshUsers]);
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export function useAuth() {
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error('useAuth must be used inside AuthProvider');
+  return ctx;
+}
+export type { Role };

@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { useAuth } from '@/auth/AuthContext';
 import {
   ArrowRight, BookOpenText, Bookmark, Dices, Download, FolderKanban, Languages, Layers3, ListChecks, MonitorPlay, Play, RotateCcw, Search, Trophy, Upload,
 } from 'lucide-react';
@@ -12,6 +13,8 @@ import Crest from '@/components/Crest';
 import ResourceCard from '@/components/ResourceCard';
 import TypeIcon from '@/components/TypeIcon';
 import SaveStatus from '@/components/SaveStatus';
+import ContinentHall from '@/components/heritage/ContinentHall';
+import { MapTexture, Skyline, SunStone } from '@/components/heritage/Monuments';
 import { useDataActions } from '@/components/DataMenu';
 
 const FEATURED = ['lesson-g8-timurids', 'game-whoami-8-uzbekistan', 'quiz-g11-karakalpakstan', 'slides-g7-kushan-silk'];
@@ -27,6 +30,7 @@ export default function HomePage() {
   const { t, tr, lang } = useI18n();
   const { resources, startNew, open, openDraw, openScore, packs, startPack } = useStore();
   const data = useDataActions();
+  const { canManage } = useAuth();
   const countFor = (g: number) => resources.filter((r) => r.grade === g).length;
   const featured = FEATURED.map((id) => resources.find((r) => r.id === id)).filter(Boolean) as typeof resources;
   const topic = spotlightTopic();
@@ -39,20 +43,19 @@ export default function HomePage() {
   return (
     <div className="space-y-14">
       {/* ── Hero: editorial folio + spotlight ── */}
-      <section className="relative overflow-hidden rounded-[1.4rem] bg-navy text-parchment shadow-lift">
-        <div className="pointer-events-none absolute inset-0 opacity-[.07]" style={{ backgroundImage: 'radial-gradient(circle at 20% 20%, #F59E0B 0, transparent 40%), radial-gradient(circle at 90% 80%, #F59E0B 0, transparent 35%)' }} />
-        <svg className="pointer-events-none absolute -left-24 -top-24 h-[460px] w-[460px] opacity-[0.07]" viewBox="0 0 200 200" aria-hidden="true">
-          <g fill="none" stroke="#D97706" strokeWidth="1">
-            <circle cx="100" cy="100" r="95" /><circle cx="100" cy="100" r="80" /><circle cx="100" cy="100" r="50" />
-            {Array.from({ length: 36 }, (_, i) => { const a = (i * Math.PI) / 18; return <line key={i} x1={100 + 80 * Math.cos(a)} y1={100 + 80 * Math.sin(a)} x2={100 + 95 * Math.cos(a)} y2={100 + 95 * Math.sin(a)} />; })}
-            <ellipse cx="100" cy="100" rx="80" ry="34" /><ellipse cx="100" cy="100" rx="34" ry="80" />
-          </g>
-        </svg>
+      <section className="relative overflow-hidden rounded-[1.4rem] bg-[#0B0907] text-parchment shadow-[0_30px_70px_-25px_rgba(0,0,0,.75)]">
+        {/* cinematic sky: obsidian night fading into a warm sunset over the monuments */}
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_75%_100%,rgba(234,88,12,.55),transparent_55%),radial-gradient(ellipse_at_10%_0%,rgba(30,41,59,.95),transparent_60%),linear-gradient(180deg,#0B0907_0%,#17110B_55%,#3A1A08_100%)]" />
+        <MapTexture className="pointer-events-none absolute inset-0 h-full w-full" />
+        <svg className="pointer-events-none absolute right-[34%] top-6 hidden h-28 w-28 opacity-50 lg:block" viewBox="0 0 120 120" aria-hidden="true"><SunStone cx={60} cy={60} r={56} /></svg>
+        <Skyline className="pointer-events-none absolute inset-x-0 bottom-0 h-40 w-full opacity-90 sm:h-48" />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/60 to-transparent" />
         <div className="meander-light absolute inset-x-0 top-3 opacity-50" />
-        <div className="relative grid grid-cols-[minmax(0,1fr)] gap-8 px-5 pb-8 pt-12 sm:px-10 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-10 lg:pb-12 lg:pt-14">
+        <div className="relative grid grid-cols-[minmax(0,1fr)] gap-8 px-5 pb-44 pt-12 sm:px-10 sm:pb-52 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-10 lg:pt-14">
           <div className="flex min-w-0 flex-col">
             <p className="kicker !text-bronze-light">{t('home.heroKicker')}</p>
-            <h1 className="mt-4 text-balance break-words text-[2.1rem] font-semibold leading-[1.06] sm:text-6xl">{t('home.heroTitle')}</h1>
+            <p aria-hidden="true" className="mt-3 bg-gradient-to-b from-[#F7F3EC] via-[#D8D0C2] to-[#B8873F] bg-clip-text font-display text-[3.2rem] font-semibold uppercase leading-[0.95] tracking-[0.03em] text-transparent drop-shadow-[0_2px_18px_rgba(0,0,0,.55)] sm:text-[5.2rem]">TarixNoma</p>
+            <h1 className="mt-4 text-balance break-words font-display text-[1.6rem] font-medium italic leading-snug text-parchment/90 sm:text-[2.1rem]">{t('home.heroTitle')}</h1>
             <p className="mt-5 max-w-xl text-[1.05rem] leading-relaxed text-parchment/75">{t('home.heroText')}</p>
             <ul className="mt-6 grid max-w-xl gap-2.5 sm:grid-cols-3">
               {[{ i: Layers3, k: 'home.value1' }, { i: MonitorPlay, k: 'home.value2' }, { i: Languages, k: 'home.value3' }].map(({ i: I, k }) => (
@@ -62,14 +65,14 @@ export default function HomePage() {
             <div className="mt-8 flex flex-wrap gap-2.5">
               <a href="#grades" className="btn-gold !px-5 !py-2.5">{t('home.chooseGrade')}<ArrowRight size={16} /></a>
               <Link to="/packs" className="btn border border-white/25 !px-5 !py-2.5 text-parchment hover:bg-white/10"><FolderKanban size={16} />{t('packs.title')}</Link>
-              <button className="btn !px-3 text-parchment/80 hover:bg-white/10 hover:text-parchment" onClick={() => startNew()}><Upload size={16} />{t('nav.addMaterial')}</button>
+              {canManage && <button className="btn !px-3 text-parchment/80 hover:bg-white/10 hover:text-parchment" onClick={() => startNew()}><Upload size={16} />{t('nav.addMaterial')}</button>}
             </div>
-            <dl className="mt-8 grid grid-cols-2 gap-px sm:grid-cols-4 lg:mt-auto overflow-hidden rounded-xl border border-white/10 bg-white/10 pt-0">
+            <dl className="mt-8 grid grid-cols-2 gap-px backdrop-blur-sm sm:grid-cols-4 overflow-hidden rounded-xl border border-white/10 bg-white/10 pt-0">
               {[
                 { k: 'materials', v: resources.length }, { k: 'grades', v: GRADES.length },
-                { k: 'games', v: resources.filter((r) => r.type === 'game').length }, { k: 'langs', v: 2 },
+                { k: 'games', v: resources.filter((r) => r.type === 'game').length }, { k: 'langs', v: 3 },
               ].map((s) => (
-                <div key={s.k} className="bg-navy px-3 py-3 sm:px-4">
+                <div key={s.k} className="bg-black/45 px-3 py-3 sm:px-4">
                   <dt className="text-[10px] uppercase tracking-[0.14em] text-parchment/55 sm:text-[11px]">{t(`home.stats.${s.k}`)}</dt>
                   <dd className="tnum font-crest text-xl font-bold text-bronze-light sm:text-2xl">{s.v}</dd>
                 </div>
@@ -160,6 +163,9 @@ export default function HomePage() {
         </div>
       </section>
 
+      {/* ── Four-continent heritage hall ── */}
+      <ContinentHall />
+
       {/* ── Resource types ── */}
       <section className="card grid divide-y divide-parchment-300 !rounded-2xl sm:grid-cols-5 sm:divide-x sm:divide-y-0">
         {RESOURCE_TYPES.map((type) => (
@@ -194,7 +200,7 @@ export default function HomePage() {
             </Link>
           ))}
         </div>
-        <div className="mt-6 grid gap-4 rounded-xl border border-parchment-300 bg-parchment-100/60 p-4 sm:p-5 lg:grid-cols-[1fr_auto] lg:items-center">
+        {canManage && <div className="mt-6 grid gap-4 rounded-xl border border-parchment-300 bg-parchment-100/60 p-4 sm:p-5 lg:grid-cols-[1fr_auto] lg:items-center">
           {data.fileInput}
           <div>
             <p className="kicker">{t('data.menu')}</p>
@@ -206,7 +212,7 @@ export default function HomePage() {
             </div>
           </div>
           <div className="lg:w-72"><SaveStatus /></div>
-        </div>
+        </div>}
       </section>
     </div>
   );
