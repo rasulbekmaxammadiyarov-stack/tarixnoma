@@ -1,7 +1,8 @@
 import { TOPICS } from './topics';
 import { ERAS, MAP_QUESTIONS } from './games';
+import { personSets, quoteSets, type SetKey } from './classroomGames';
 import {
-  GRADES, hasTracks, l, type Grade, type HistEvent, type L, type LessonStage, type MCQ, type Resource, type Topic, type Track,
+  GRADES, hasTracks, l, type Grade, type HistEvent, type L, type LessonStage, type MCQ, type Resource, type Statement, type Topic, type Track, type WordItem,
 } from './types';
 
 const tagFor: Record<Track, L> = {
@@ -155,12 +156,87 @@ function finalQuizzes(grade: Grade): Resource[] {
   });
 }
 
+
+/* ── Projector games: "Kim menman?", duel, chest, source ── */
+const SHIFTS = [27, -45, 112, -64, 38, -19];
+/** True/false statements from real events; every other one gets a shifted (wrong) year. */
+export function statementsFrom(events: HistEvent[]): Statement[] {
+  return events.slice(0, 8).map((e, i) => {
+    const isTrue = i % 3 !== 1 && i % 5 !== 3;
+    let fake = e.year + SHIFTS[i % SHIFTS.length] * (Math.abs(e.year) < 300 ? 2 : 1);
+    if (fake === 0 || Math.sign(fake) !== Math.sign(e.year) && e.year > 0) fake = e.year + 50;
+    const y = isTrue ? e.year : fake;
+    return {
+      text: l(`${yearLabel(y, 'uz')} — ${e.text.uz}`, `${yearLabel(y, 'kaa')} — ${e.text.kaa}`),
+      isTrue,
+      explain: isTrue
+        ? l(`To‘g‘ri: bu voqea ${yearLabel(e.year, 'uz')}-yilda sodir bo‘lgan.`, `Durıs: bul waqıya ${yearLabel(e.year, 'kaa')}-jılı júz bergen.`)
+        : l(`Afsona: aslida bu voqea ${yearLabel(e.year, 'uz')}-yilda sodir bo‘lgan.`, `Ápsana: shın mánisinde bul waqıya ${yearLabel(e.year, 'kaa')}-jılı júz bergen.`),
+    };
+  });
+}
+/** Chest words: glossary terms (short enough to guess letter by letter). */
+const wordsFrom = (topics: Topic[]): WordItem[] =>
+  topics.flatMap((t) => t.terms).filter((x) => x.term.uz.replace(/[^\p{L}]/gu, '').length <= 16).slice(0, 8).map((x) => ({ answer: x.term, clue: x.def }));
+
+const setLabel = (set: SetKey): L =>
+  set === 'a' ? l(' — 1-to‘plam', ' — 1-toplam') : set === 'b' ? l(' — 2-to‘plam', ' — 2-toplam') : l(` — ${tagFor[set].uz}`, ` — ${tagFor[set].kaa}`);
+const setTrack = (set: SetKey): Track => (set === 'a' || set === 'b' ? 'general' : set);
+/** Topics behind a set: tracks map to their topics; 5–6 grades split topics in halves. */
+function setTopics(grade: Grade, set: SetKey) {
+  const ts = TOPICS.filter((t) => t.grade === grade);
+  if (set === 'a') return ts.slice(0, Math.ceil(ts.length / 2));
+  if (set === 'b') return ts.slice(Math.ceil(ts.length / 2));
+  return ts.filter((t) => t.track === set);
+}
+
+function classroomGames(grade: Grade): Resource[] {
+  const sets: SetKey[] = hasTracks(grade) ? ['uzbekistan', 'world'] : ['a', 'b'];
+  const persons = personSets(grade), quotes = quoteSets(grade);
+  return sets.flatMap((set) => {
+    const sfx = setLabel(set);
+    const common = { grade, track: setTrack(set), builtin: true, type: 'game' as const };
+    const topics = setTopics(grade, set);
+    const out: Resource[] = [
+      {
+        ...common, id: `game-whoami-${grade}-${set}`, game: 'whoami', persons: persons.find((p) => p.set === set)?.items ?? [],
+        title: l(`«Kim menman?» — tarixiy shaxs detektivi${sfx.uz}`, `«Men kim?» — tariyxıy tulǵa detektivi${sfx.kaa}`),
+        description: l('Faktlar birin-ketin ochiladi: qanchalik tez topsangiz, shunchalik ko‘p ball (100 → 25).', 'Faktler birim-birim ashıladı: qanshelli tez tapsańız, sonshelli kóp ball (100 → 25).'),
+        tags: [tagFor[common.track], l('Detektiv', 'Detektiv')],
+      },
+      {
+        ...common, id: `game-truefalse-${grade}-${set}`, game: 'truefalse', statements: statementsFrom(topics.flatMap((t) => t.events)),
+        title: l(`«Haqiqatmi yoki Afsona?» — tezkor duel${sfx.uz}`, `«Haqıyqatpa yamasa Ápsana?» — tez duel${sfx.kaa}`),
+        description: l('Ikki jamoa 15 soniyada «Haqiqat» yoki «Afsona»ni tanlaydi; har savoldan so‘ng izoh.', 'Eki topar 15 sekundta «Haqıyqat» yamasa «Ápsana»nı tańlaydı; hár sorawdan keyin túsinik.'),
+        tags: [tagFor[common.track], l('Duel', 'Duel')],
+      },
+      {
+        ...common, id: `game-chest-${grade}-${set}`, game: 'chest', words: wordsFrom(topics),
+        title: l(`«Tarixiy Sandiq» — atamani top${sfx.uz}`, `«Tariyxıy Sandıq» — termindi tap${sfx.kaa}`),
+        description: l('Ta’rifga qarab atamani harfma-harf toping va sandiq qulfini oching. 6 ta urinish.', 'Anıqlamaǵa qarap termindi hárip-hárip tabıń hám sandıq qulpın ashıń. 6 urınıs.'),
+        tags: [tagFor[common.track], l('So‘z o‘yini', 'Sóz oyını')],
+      },
+      {
+        ...common, id: `game-source-${grade}-${set}`, game: 'source', quotes: quotes.find((q) => q.set === set)?.items ?? [],
+        title: l(`«Manba egasini top!»${sfx.uz}`, `«Derektiń iyesin tap!»${sfx.kaa}`),
+        description: l('Iqtibos, farmon yoki asardan parcha: muallifi yoki davrini toping.', 'Citata, pármen yamasa shıǵarmadan úzindi: avtorın yamasa dáwirin tabıń.'),
+        tags: [tagFor[common.track], l('Manbashunoslik', 'Derektanıw')],
+      },
+    ];
+    return out;
+  });
+}
+
+/** Ids of the projector games added in database version 3 (used to migrate older saved databases). */
+export const isV3Game = (id: string) => /^game-(whoami|truefalse|chest|source)-/.test(id);
+
 /** Fresh copy of the shipped template materials (deep-cloned so edits never touch the originals). */
 export function builtinResources(): Resource[] {
   const list: Resource[] = [
     ...TOPICS.flatMap(buildTopicResources),
     ...GRADES.flatMap(finalQuizzes),
     ...GRADES.flatMap(gameResources),
+    ...GRADES.flatMap(classroomGames),
   ];
   return JSON.parse(JSON.stringify(list));
 }
@@ -186,5 +262,9 @@ export function haystack(r: Resource) {
   r.slides?.forEach((s) => { add(s.title); s.bullets.forEach(add); });
   r.quiz?.mcq.forEach((q) => add(q.q));
   r.eras?.forEach((e) => add(e.name));
+  r.persons?.forEach((p) => { add(p.answer); p.facts.forEach(add); });
+  r.statements?.forEach((x) => add(x.text));
+  r.words?.forEach((x) => { add(x.answer); add(x.clue); });
+  r.quotes?.forEach((x) => { add(x.text); add(x.answer); });
   return normalize(parts.join(' '));
 }

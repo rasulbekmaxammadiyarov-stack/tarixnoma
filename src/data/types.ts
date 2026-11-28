@@ -29,13 +29,26 @@ export interface Topic {
   videoMin: number;
 }
 
-export type GameKind = 'timeline' | 'matching' | 'era';
+export type GameKind = 'timeline' | 'matching' | 'era' | 'whoami' | 'truefalse' | 'chest' | 'source';
+export const GAME_KINDS: GameKind[] = ['timeline', 'matching', 'era', 'whoami', 'truefalse', 'chest', 'source'];
 
 export interface QuizData { mcq: MCQ[]; chrono?: HistEvent[] }
 export interface Slide { title: L; bullets: L[] }
 export interface LessonStage { title: L; min: number; text: L }
 export interface EraItem { id: string; name: L; period: string; clues: L[] }
 export interface MapQuestion { city: string; prompt: L }
+/** "Kim menman?" — facts are revealed one by one (most vague first). */
+export interface PersonItem { answer: L; facts: L[]; distractors: L[] }
+/** "Haqiqatmi yoki Afsona?" duel statement. */
+export interface Statement { text: L; isTrue: boolean; explain: L }
+/** "Tarixiy Sandiq" — guess the word letter by letter. */
+export interface WordItem { answer: L; clue: L }
+/** "Manba egasini top!" — quote/excerpt and its author or period. */
+export interface QuoteItem { text: L; answer: L; distractors: L[]; note: L }
+
+/** A class or group (e.g. "7-A") with its students, for the random draw. */
+export interface Student { id: string; name: string }
+export interface ClassGroup { id: string; name: string; grade: Grade; students: Student[]; /** ids already called in the current round */ called: string[] }
 
 /**
  * A material is fully self-contained: everything a viewer or game shows lives on
@@ -79,6 +92,10 @@ export interface Resource {
   game?: GameKind;
   eras?: EraItem[];
   mapQuestions?: MapQuestion[];
+  persons?: PersonItem[];
+  statements?: Statement[];
+  words?: WordItem[];
+  quotes?: QuoteItem[];
   createdAt?: number;
   updatedAt?: number;
 }

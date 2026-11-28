@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
-import { ChevronRight, Globe2, Landmark, Layers, Plus, Search } from 'lucide-react';
+import { ChevronRight, Dices, Globe2, Landmark, Layers, Plus, Search } from 'lucide-react';
 import { useI18n } from '@/i18n';
 import { useStore } from '@/context/store';
 import { GRADES, RESOURCE_TYPES, hasTracks, type Grade, type ResourceType, type Track } from '@/data/types';
@@ -14,7 +14,8 @@ export default function GradePage() {
   const { grade: gParam } = useParams();
   const grade = Number(gParam) as Grade;
   const { t, tr } = useI18n();
-  const { resources, startNew } = useStore();
+  const { resources, startNew, openDraw, classes } = useStore();
+  const roster = classes.filter((c) => c.grade === grade).reduce((n, c) => n + c.students.length, 0);
   const [params, setParams] = useSearchParams();
   const tab = (RESOURCE_TYPES.includes(params.get('tab') as ResourceType) ? params.get('tab') : 'lesson') as ResourceType;
   const trackParam = params.get('track');
@@ -55,6 +56,9 @@ export default function GradePage() {
           <p className="kicker">{t(`gradeEra.${grade}`)}</p>
           <h1 className="text-3xl font-semibold text-navy sm:text-4xl">{t('grade.label', { n: grade })}</h1>
           <p className="mt-1 text-sm text-navy-500">{t('grade.materials', { n: gradeResources.length })} · {topics.length} {t('search.topic').toLowerCase()}</p>
+          <button className="mt-3 inline-flex items-center gap-2 rounded-lg border border-bronze/40 bg-bronze-pale px-3 py-1.5 text-sm font-semibold text-bronze-dark hover:border-bronze" onClick={() => openDraw(grade)}>
+            <Dices size={16} />{t('draw.title')}<span className="rounded-full bg-white/70 px-1.5 text-xs">{t('draw.studentsCount', { n: roster })}</span>
+          </button>
         </div>
         {hasTracks(grade) && (
           <div className="flex flex-wrap rounded-xl border border-parchment-300 bg-parchment-100 p-1" role="radiogroup" aria-label={t('upload.track')}>

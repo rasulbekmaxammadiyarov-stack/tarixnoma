@@ -42,6 +42,20 @@ The database menu (🛢 in the header, and on the home page) offers:
 - **Bazani yuklash (Import)** — loads such a file in another browser/computer (replaces the current base);
 - **Standart holatga qaytarish** — restores deleted/edited built-in materials (teacher-created ones are kept).
 
+## Projector games and the class draw
+
+Seven game types: timeline, matching, map/era quiz, **«Kim menman?»** (facts worth 100→25),
+**«Haqiqatmi yoki Afsona?»** (two-team duel, 15 s timer, keys Q/W and O/P),
+**«Tarixiy Sandiq»** (guess the term letter by letter, 6 tries) and **«Manba egasini top!»**
+(quotes/excerpts → author or period). Every grade ships with two sample sets of each new game
+(`src/data/classroomGames.ts`; duel and chest content is generated from the topics).
+
+**O‘quvchilar va Qur’a** (header, grade page, and the 🎲 button inside every test/game):
+class rosters per grade/group (bulk paste, edit, delete, sample list), a spinning wheel with
+optional sound (Web Audio) and confetti, 1 or 2 students (duel), three purposes
+(board / test / game) and a no-repeat queue. Rosters are stored in `tarixnoma.classes` and are
+part of the database export/import.
+
 ## Adding built-in content
 
 Add a `topic(...)` entry in `src/data/topics.ts` — the lesson plan, slide deck, video card,

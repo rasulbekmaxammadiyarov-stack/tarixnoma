@@ -218,7 +218,53 @@
       "findCity": "Kartada tabıń:",
       "finished": "Viktorina juwmaqlandı"
     },
-    "notEnough": "Bul oyındı baslaw ushın maǵlıwmat jetkiliksiz. «Tahrirlaw» arqalı elementler qosıń."
+    "notEnough": "Bul oyındı baslaw ushın maǵlıwmat jetkiliksiz. «Tahrirlaw» arqalı elementler qosıń.",
+    "whoami": {
+      "title": "«Men kim?»",
+      "desc": "Faktler birim-birim ashıladı: 1-faktta tapsańız 100, 4-faktta 25 ball.",
+      "prompt": "Men kim? Faktler boyınsha tabıń!",
+      "fact": "Fakt",
+      "openNext": "Keyingi faktti ashıw",
+      "locked": "Jabıq",
+      "now": "Házirgi ball",
+      "options": "Variantlar",
+      "text": "Jazba juwap",
+      "typeHere": "Tulǵanıń atın jazıń…",
+      "itWas": "Bul",
+      "finished": "Detektiv oyını juwmaqlandı"
+    },
+    "truefalse": {
+      "title": "«Haqıyqatpa yamasa Ápsana?»",
+      "desc": "Eki topar 15 sekundta «Haqıyqat» yamasa «Ápsana»nı tańlaydı.",
+      "setup": "Toparlardı tayarlań",
+      "rules": "Hár bir pikir ushın {n} sekund. Durıs juwap — 100 ball. Hár sorawdan keyin túsinik shıǵadı.",
+      "team": "Topar",
+      "teamA": "Turan",
+      "teamB": "Soǵd",
+      "true": "Haqıyqat",
+      "false": "Ápsana",
+      "keys": "Klaviatura: 1-topar — Q (Haqıyqat) / W (Ápsana); 2-topar — O / P; Enter — keyingi soraw.",
+      "thinking": "Oylanbaqta…",
+      "answered": "Juwap berildi",
+      "noAnswer": "Juwap joq",
+      "winner": "Jeńimpaz — «{team}» toparı!",
+      "draw": "Teń!"
+    },
+    "chest": {
+      "title": "«Tariyxıy Sandıq»",
+      "desc": "Anıqlamaǵa qarap termindi hárip-hárip tabıń hám sandıqtı ashıń.",
+      "clue": "Anıqlama",
+      "attempts": "Qalǵan urınıslar: {n}",
+      "opened": "Ashılǵan sandıqlar",
+      "won": "Sandıq ashıldı! Ǵáziyne sizdiki!",
+      "lost": "Qum saatı tamamlandı. Durıs juwap",
+      "finished": "Barlıq sandıqlar kórip shıǵıldı"
+    },
+    "source": {
+      "title": "«Derektiń iyesin tap!»",
+      "desc": "Citata, pármen yamasa shıǵarmadan úzindi: avtorın yamasa dáwirin tabıń.",
+      "which": "Bul derek kimge yamasa qaysı dáwirge tiyisli?"
+    }
   },
   "bookmarks": {
     "title": "Saqlanǵanlar",
@@ -334,12 +380,82 @@
     "save": "Saqlaw",
     "create": "Qosıw",
     "item": "Element",
-    "minItems": "Oyın ushın keminde {n} element kerek"
+    "minItems": "Oyın ushın keminde {n} element kerek",
+    "persons": "Tariyxıy tulǵalar",
+    "personName": "Tulǵa atı (durıs juwap)",
+    "facts": "Faktler (4, hár qatarda birewden — aldın eń qıyını)",
+    "distractors": "Qáte variantlar (hár qatarda birewden)",
+    "statements": "Pikirler",
+    "statement": "Tariyxıy pikir",
+    "explain": "Qısqa tariyxıy túsinik",
+    "words": "Sandıq sózleri",
+    "word": "Termin / dinastiya / estelik (juwap)",
+    "clue": "Anıqlama yamasa soraw",
+    "quotes": "Citatalar hám úzindiler",
+    "quote": "Citata, pármen yamasa shıǵarmadan úzindi",
+    "quoteAnswer": "Avtor yamasa dáwir (durıs juwap)",
+    "note": "Túsinik (juwaptan keyin kórinedi)"
   },
   "tabsGame": {
     "timeline": "Waqıt sızıǵı",
     "matching": "Juplar",
     "era": "Karta hám dáwir",
-    "link": "Sırtqı silteme"
+    "link": "Sırtqı silteme",
+    "whoami": "Men kim?",
+    "truefalse": "Haqıyqat yamasa Ápsana",
+    "chest": "Tariyxıy Sandıq",
+    "source": "Derek iyesi"
+  },
+  "draw": {
+    "title": "Oqıwshılar hám Qura",
+    "subtitle": "Klass dizimi hám taxtaǵa shıǵatuǵın oqıwshını tosınnan tańlaw",
+    "pickStudent": "Oqıwshı tańlaw",
+    "tab": {
+      "draw": "Qura",
+      "roster": "Oqıwshılar dizimi"
+    },
+    "group": "Topar",
+    "groupName": "Klass / topar atı",
+    "newGroup": "Jańa topar",
+    "deleteGroup": "Topardı óshiriw",
+    "deleteGroupText": "«{name}» toparı hám ondaǵı barlıq oqıwshılar óshirilsin be?",
+    "noClass": "{n}-klass ushın ele dizim joq",
+    "noClassHint": "Oqıwshılar atın kirgiziń yamasa sınap kóriw ushın úlgi dizimnen paydalanıń.",
+    "createClass": "Dizim dúziw",
+    "fillSample": "Úlgi dizimdi toltırıw",
+    "emptyClass": "«{name}» toparında ele oqıwshı joq",
+    "addStudents": "Oqıwshılardı qosıw",
+    "added": "{n} oqıwshı qosıldı",
+    "bulk": "Atlardı kirgiziń (hár qatarda birewden — dizimdi kóshirip qoyıw múmkin)",
+    "storedHint": "Dizimler usı brauzerde saqlanadı hám «Bazanı júklep alıw» faylına da kiredi.",
+    "students": "Oqıwshılar",
+    "studentsCount": "{n} oqıwshı",
+    "purpose": "Maqset",
+    "purposes": {
+      "board": "Temaǵa shıǵıw (taxtaǵa)",
+      "test": "Test sheshiw",
+      "game": "Oyınǵa shıǵıw"
+    },
+    "result": {
+      "board": "Taxtaǵa shıǵadı",
+      "test": "Testti sheshedi",
+      "game": "Oyınǵa shıǵadı"
+    },
+    "howMany": "Neshe oqıwshı",
+    "one": "1 oqıwshı",
+    "two": "2 oqıwshı (duel)",
+    "noRepeat": "Qaytalanbasın (gezek rejimi)",
+    "noRepeatHint": "Tańlanǵan oqıwshı «Shıqtı» dep belgilenedi hám hámme shıqpaǵansha qayta túspeydi.",
+    "spin": "Qura taslaw",
+    "spinning": "Dóńgelek aylanbaqta…",
+    "again": "Jáne taslaw",
+    "called": "Shıqtı",
+    "calledOne": "Shıqtı",
+    "resetRound": "Dizimdi jańalaw",
+    "allCalled": "Barlıq oqıwshılar shıǵıp boldı. Jańa aylanıs ushın «Dizimdi jańalaw»dı basıń.",
+    "unmark": "Belgini alıp taslaw",
+    "editRoster": "Dizimdi tahrirlaw",
+    "soundOn": "Dawıstı qosıw",
+    "soundOff": "Dawıstı óshiriw"
   }
 }

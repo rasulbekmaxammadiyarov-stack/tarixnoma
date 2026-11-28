@@ -6,6 +6,7 @@ import { openPrint, quizHtml, shuffle, shuffleStable } from '@/lib/export';
 import Modal, { useFullscreen } from '../Modal';
 import ResourceActions from '../ResourceActions';
 import OrderList from '@/games/OrderList';
+import DrawButton from '../DrawButton';
 
 type Mode = 'menu' | 'self' | 'classroom';
 type Step = { kind: 'mcq'; q: MCQ } | { kind: 'chrono'; events: HistEvent[] };
@@ -28,7 +29,7 @@ export default function QuizViewer({ r, onClose }: { r: Resource; onClose: () =>
   if (mode === 'classroom') return <Classroom key={runKey} r={r} steps={steps} onExit={() => setMode('menu')} />;
 
   return (
-    <Modal title={tr(r.title)} subtitle={`${t('grade.label', { n: r.grade })} · ${t('common.questionsCount', { n: steps.length })}`} onClose={onClose} actions={<ResourceActions r={r} />}>
+    <Modal title={tr(r.title)} subtitle={`${t('grade.label', { n: r.grade })} · ${t('common.questionsCount', { n: steps.length })}`} onClose={onClose} actions={<><DrawButton grade={r.grade} /><ResourceActions r={r} /></>}>
       <div className="sticky top-0 z-10 flex flex-wrap gap-2 border-b border-parchment-300 bg-parchment-100/95 px-4 py-2.5 backdrop-blur sm:px-6">
         <button className={mode === 'self' ? 'btn-primary' : 'btn-outline'} onClick={() => { setRunKey((k) => k + 1); setMode('self'); }}><UserCheck size={16} />{t('quiz.selfCheck')}</button>
         <button className="btn-gold" onClick={() => { setRunKey((k) => k + 1); setMode('classroom'); }}><MonitorPlay size={16} />{t('quiz.classroom')}</button>
@@ -190,6 +191,7 @@ function Classroom({ r, steps, onExit }: { r: Resource; steps: Step[]; onExit: (
           <p className="truncate font-display text-lg">{tr(r.title)}</p>
         </div>
         <span className="hidden font-crest text-lg text-bronze-light sm:inline">{t('common.score')}: {p.score} / {steps.length}</span>
+        <DrawButton grade={r.grade} dark />
         <button className="rounded-lg p-2 hover:bg-white/10" onClick={fs.toggle} title={t('common.fullscreen')}>{fs.isFs ? '⤡' : '⤢'}</button>
         <button className="rounded-lg p-2 hover:bg-white/10" onClick={async () => { if (document.fullscreenElement) await document.exitFullscreen(); onExit(); }} aria-label={t('common.close')}><X /></button>
       </div>

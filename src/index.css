@@ -58,6 +58,17 @@
   .kicker { @apply font-crest text-xs font-bold uppercase tracking-[0.25em] text-bronze; }
 }
 
+@keyframes confetti-fall {
+  0% { transform: translate3d(0, -12vh, 0) rotate(0deg); opacity: 1; }
+  100% { transform: translate3d(var(--dx), 105vh, 0) rotate(var(--rot)); opacity: .9; }
+}
+@keyframes name-reveal {
+  0% { transform: scale(.4) rotate(-6deg); opacity: 0; letter-spacing: .4em; }
+  60% { transform: scale(1.08) rotate(1deg); opacity: 1; }
+  100% { transform: scale(1); letter-spacing: .02em; }
+}
+.animate-name { animation: name-reveal .7s cubic-bezier(.2, .8, .2, 1.1) both; }
+
 @layer utilities {
   .scrollbar-thin { scrollbar-width: thin; scrollbar-color: #D6C3A1 transparent; }
   .no-scrollbar { scrollbar-width: none; }

@@ -5,7 +5,7 @@ import { useStore } from '@/context/store';
 import { useDialog } from '@/context/dialog';
 import { CITIES } from '@/data/games';
 import { DEFAULT_EQUIPMENT, DEFAULT_HOMEWORK, DEFAULT_NOTES, defaultStages } from '@/data/resources';
-import { GRADES, RESOURCE_TYPES, hasTracks, l, type GameKind, type Grade, type L, type MCQ, type Resource, type ResourceType, type Track } from '@/data/types';
+import { GAME_KINDS, GRADES, RESOURCE_TYPES, hasTracks, l, type GameKind, type Grade, type L, type MCQ, type Resource, type ResourceType, type Track } from '@/data/types';
 import Modal from '../Modal';
 import TypeIcon from '../TypeIcon';
 import { BiInput, BiLines, EventsEditor, ListEditor, Section, TermsEditor } from './fields';
@@ -30,6 +30,10 @@ function withTypeDefaults(d: Resource): Resource {
     if (r.game === 'timeline') r.events ??= [];
     if (r.game === 'matching') r.terms ??= [];
     if (r.game === 'era') { r.eras ??= []; r.mapQuestions ??= []; }
+    if (r.game === 'whoami') r.persons ??= [{ answer: blank(), facts: [], distractors: [] }];
+    if (r.game === 'truefalse') r.statements ??= [{ text: blank(), isTrue: true, explain: blank() }];
+    if (r.game === 'chest') r.words ??= [{ answer: blank(), clue: blank() }];
+    if (r.game === 'source') r.quotes ??= [{ text: blank(), answer: blank(), distractors: [], note: blank() }];
   }
   return r;
 }
@@ -70,6 +74,10 @@ function clean(r: Resource): Resource {
   }
   if (out.eras) out.eras = out.eras.filter((e) => hasText(e.name)).map((e) => ({ ...e, clues: e.clues.filter(hasText) }));
   if (out.mapQuestions) out.mapQuestions = out.mapQuestions.filter((q) => hasText(q.prompt));
+  if (out.persons) out.persons = out.persons.filter((p) => hasText(p.answer)).map((p) => ({ ...p, facts: p.facts.filter(hasText).slice(0, 4), distractors: p.distractors.filter(hasText) }));
+  if (out.statements) out.statements = out.statements.filter((x) => hasText(x.text));
+  if (out.words) out.words = out.words.filter((x) => hasText(x.answer));
+  if (out.quotes) out.quotes = out.quotes.filter((x) => hasText(x.text) && hasText(x.answer)).map((x) => ({ ...x, distractors: x.distractors.filter(hasText) }));
   if (!hasText(out.era)) delete out.era;
   return out;
 }
@@ -133,7 +141,7 @@ export default function MaterialEditor() {
   };
 
   const trackOptions: Track[] = hasTracks(draft.grade) ? (draft.type === 'game' ? ['uzbekistan', 'world', 'general'] : ['uzbekistan', 'world']) : ['general'];
-  const gameKinds: (GameKind | 'link')[] = ['timeline', 'matching', 'era', 'link'];
+  const gameKinds: (GameKind | 'link')[] = [...GAME_KINDS, 'link'];
   const stagesTotal = (draft.stages ?? []).reduce((a, s) => a + (Number(s.min) || 0), 0);
 
   return (
@@ -320,6 +328,57 @@ export default function MaterialEditor() {
                       </div>
                     )} />
                 </>
+              )}
+              {draft.game === 'whoami' && (
+                <ListEditor label={t('editor.persons')} items={draft.persons ?? []} onChange={(persons) => set({ persons })}
+                  make={() => ({ answer: blank(), facts: [], distractors: [] })}
+                  render={(p, setP) => (
+                    <div className="space-y-2">
+                      <BiInput value={p.answer} onChange={(answer) => setP({ ...p, answer })} placeholder={t('editor.personName')} />
+                      <BiLines label={t('editor.facts')} value={p.facts} onChange={(facts) => setP({ ...p, facts })} rows={4} />
+                      <BiLines label={t('editor.distractors')} value={p.distractors} onChange={(distractors) => setP({ ...p, distractors })} rows={3} />
+                    </div>
+                  )} />
+              )}
+              {draft.game === 'truefalse' && (
+                <ListEditor label={t('editor.statements')} items={draft.statements ?? []} onChange={(statements) => set({ statements })}
+                  make={() => ({ text: blank(), isTrue: true, explain: blank() })}
+                  render={(x, setX) => (
+                    <div className="space-y-2">
+                      <BiInput value={x.text} onChange={(text) => setX({ ...x, text })} placeholder={t('editor.statement')} multiline rows={2} />
+                      <div className="inline-flex rounded-lg border border-parchment-300 bg-parchment-100 p-0.5" role="radiogroup" aria-label={t('editor.statement')}>
+                        {[true, false].map((v) => (
+                          <button type="button" key={String(v)} role="radio" aria-checked={x.isTrue === v} onClick={() => setX({ ...x, isTrue: v })}
+                            className={`rounded-md px-3 py-1 text-xs font-bold ${x.isTrue === v ? (v ? 'bg-emerald-600 text-white' : 'bg-[#7C2D12] text-white') : 'text-navy-500'}`}>
+                            {v ? t('games.truefalse.true') : t('games.truefalse.false')}
+                          </button>
+                        ))}
+                      </div>
+                      <BiInput value={x.explain} onChange={(explain) => setX({ ...x, explain })} placeholder={t('editor.explain')} multiline rows={2} />
+                    </div>
+                  )} />
+              )}
+              {draft.game === 'chest' && (
+                <ListEditor label={t('editor.words')} items={draft.words ?? []} onChange={(words) => set({ words })}
+                  make={() => ({ answer: blank(), clue: blank() })}
+                  render={(x, setX) => (
+                    <div className="space-y-2">
+                      <BiInput value={x.answer} onChange={(answer) => setX({ ...x, answer })} placeholder={t('editor.word')} />
+                      <BiInput value={x.clue} onChange={(clue) => setX({ ...x, clue })} placeholder={t('editor.clue')} multiline rows={2} />
+                    </div>
+                  )} />
+              )}
+              {draft.game === 'source' && (
+                <ListEditor label={t('editor.quotes')} items={draft.quotes ?? []} onChange={(quotes) => set({ quotes })}
+                  make={() => ({ text: blank(), answer: blank(), distractors: [], note: blank() })}
+                  render={(x, setX) => (
+                    <div className="space-y-2">
+                      <BiInput value={x.text} onChange={(text) => setX({ ...x, text })} placeholder={t('editor.quote')} multiline rows={2} />
+                      <BiInput value={x.answer} onChange={(answer) => setX({ ...x, answer })} placeholder={t('editor.quoteAnswer')} />
+                      <BiLines label={t('editor.distractors')} value={x.distractors} onChange={(distractors) => setX({ ...x, distractors })} rows={3} />
+                      <BiInput value={x.note} onChange={(note) => setX({ ...x, note })} placeholder={t('editor.note')} multiline rows={2} />
+                    </div>
+                  )} />
               )}
               {!draft.game && <p className="rounded-lg bg-bronze-pale px-3 py-2 text-sm text-bronze-dark">{t('upload.gameNote')}</p>}
             </>

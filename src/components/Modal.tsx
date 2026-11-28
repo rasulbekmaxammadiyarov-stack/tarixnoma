@@ -12,7 +12,13 @@ interface Props {
   /** show a fullscreen toggle (presentation / classroom) */
   allowFullscreen?: boolean;
   dark?: boolean;
+  /** stacking class, e.g. 'z-[70]' for a window opened above another full-screen view */
+  z?: string;
 }
+
+/** Only the top-most open modal reacts to Escape. */
+const stack: number[] = [];
+let nextId = 1;
 
 export function useFullscreen<T extends HTMLElement>() {
   const ref = useRef<T>(null);
@@ -31,21 +37,29 @@ export function useFullscreen<T extends HTMLElement>() {
   return { ref, isFs, toggle };
 }
 
-export default function Modal({ title, subtitle, onClose, children, actions, size = 'lg', allowFullscreen, dark }: Props) {
+export default function Modal({ title, subtitle, onClose, children, actions, size = 'lg', allowFullscreen, dark, z = 'z-50' }: Props) {
   const { t } = useI18n();
   const { ref, isFs, toggle } = useFullscreen<HTMLDivElement>();
 
+  const idRef = useRef(0);
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.fullscreenElement) onClose(); };
-    window.addEventListener('keydown', onKey);
+    const id = (idRef.current = nextId++);
+    stack.push(id);
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    return () => { window.removeEventListener('keydown', onKey); document.body.style.overflow = prev; };
+    return () => { stack.splice(stack.indexOf(id), 1); document.body.style.overflow = prev; };
+  }, []);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !document.fullscreenElement && stack[stack.length - 1] === idRef.current) onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
   const width = { md: 'max-w-xl', lg: 'max-w-4xl', xl: 'max-w-6xl' }[size];
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-navy-900/60 backdrop-blur-sm sm:items-center sm:p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()} role="dialog" aria-modal="true">
+    <div className={`fixed inset-0 ${z} flex items-end justify-center bg-navy-900/60 backdrop-blur-sm sm:items-center sm:p-4`} onMouseDown={(e) => e.target === e.currentTarget && onClose()} role="dialog" aria-modal="true">
       <div ref={ref} className={`flex max-h-[96vh] w-full ${width} animate-fade-in flex-col overflow-hidden rounded-t-2xl shadow-lift sm:rounded-2xl ${dark || isFs ? 'bg-navy-900 text-parchment' : 'bg-parchment-50 text-ink'} ${isFs ? '!max-h-none !max-w-none rounded-none' : ''}`}>
         <div className={`flex items-start gap-3 border-b px-4 py-3 sm:px-6 ${dark || isFs ? 'border-white/10' : 'border-parchment-300'}`}>
           <div className="min-w-0 flex-1">

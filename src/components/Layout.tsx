@@ -1,12 +1,13 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { Bookmark, Home, Landmark, Menu, Plus, Search, X } from 'lucide-react';
+import { Bookmark, Dices, Home, Landmark, Menu, Plus, Search, X } from 'lucide-react';
 import { useI18n } from '@/i18n';
 import { useStore } from '@/context/store';
 import { GRADES, type Grade, type Lang } from '@/data/types';
 import Crest from './Crest';
 import MaterialEditor from './editor/MaterialEditor';
 import DataMenu from './DataMenu';
+import DrawModal from './students/DrawModal';
 import ResourceViewer from './viewers/ResourceViewer';
 
 function Logo() {
@@ -54,7 +55,7 @@ function GlobalSearch({ onDone }: { onDone?: () => void }) {
 
 function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
   const { t } = useI18n();
-  const { bookmarks } = useStore();
+  const { bookmarks, openDraw } = useStore();
   const item = ({ isActive }: { isActive: boolean }) =>
     `flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition ${isActive ? 'bg-navy text-parchment shadow' : 'text-navy-700 hover:bg-parchment-200'}`;
   return (
@@ -64,6 +65,7 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
         <Bookmark size={18} />{t('nav.bookmarks')}
         {bookmarks.length > 0 && <span className="ml-auto rounded-full bg-bronze px-2 text-xs font-bold text-white">{bookmarks.length}</span>}
       </NavLink>
+      <button className={item({ isActive: false }) + ' w-full'} onClick={() => { onNavigate?.(); openDraw(); }}><Dices size={18} className="text-bronze" />{t('draw.title')}</button>
       <p className="kicker px-3 pb-1 pt-5">{t('nav.grades')}</p>
       {GRADES.map((g) => (
         <NavLink key={g} to={`/grade/${g}`} className={item} onClick={onNavigate}>
@@ -84,13 +86,14 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
 
 export default function Layout({ children }: { children: ReactNode }) {
   const { t } = useI18n();
-  const { bookmarks, editing, startNew } = useStore();
+  const { bookmarks, editing, startNew, draw, openDraw, open } = useStore();
   const [drawer, setDrawer] = useState(false);
   const [mobileSearch, setMobileSearch] = useState(false);
   const loc = useLocation();
   const gradeMatch = loc.pathname.match(/^\/grade\/(\d+)/);
 
-  useEffect(() => { setDrawer(false); window.scrollTo({ top: 0 }); }, [loc.pathname]);
+  // navigating (e.g. browser Back) closes any open viewer so it never covers the new page
+  useEffect(() => { setDrawer(false); open(null); window.scrollTo({ top: 0 }); }, [loc.pathname]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -106,6 +109,10 @@ export default function Layout({ children }: { children: ReactNode }) {
               <Bookmark size={20} />
               {bookmarks.length > 0 && <span className="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-bronze px-1 text-[10px] font-bold text-white">{bookmarks.length}</span>}
             </Link>
+            <button className="hidden items-center gap-1.5 rounded-lg border border-bronze/40 bg-bronze-pale px-2.5 py-2 text-sm font-semibold text-bronze-dark transition hover:border-bronze sm:inline-flex"
+              onClick={() => openDraw(gradeMatch ? (Number(gradeMatch[1]) as Grade) : undefined)} title={t('draw.title')}>
+              <Dices size={18} /><span className="hidden 2xl:inline">{t('draw.title')}</span>
+            </button>
             <DataMenu />
             <button className="btn-gold !px-3" onClick={() => startNew(gradeMatch ? { grade: Number(gradeMatch[1]) as Grade } : undefined)} title={t('nav.addMaterial')}>
               <Plus size={18} /><span className="hidden xl:inline">{t('nav.addMaterial')}</span>
@@ -143,6 +150,7 @@ export default function Layout({ children }: { children: ReactNode }) {
       )}
 
       <ResourceViewer />
+      {draw && <DrawModal key={draw.grade ?? 'all'} />}
       {editing && <MaterialEditor key={editing.mode === 'edit' ? editing.resource.id : 'new'} />}
     </div>
   );

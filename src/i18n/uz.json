@@ -218,7 +218,53 @@
       "findCity": "Xaritada toping:",
       "finished": "Viktorina yakunlandi"
     },
-    "notEnough": "Bu o‘yinni boshlash uchun ma’lumot yetarli emas. «Tahrirlash» orqali elementlar qo‘shing."
+    "notEnough": "Bu o‘yinni boshlash uchun ma’lumot yetarli emas. «Tahrirlash» orqali elementlar qo‘shing.",
+    "whoami": {
+      "title": "«Kim menman?»",
+      "desc": "Faktlar birin-ketin ochiladi: 1-faktda topsangiz 100, 4-faktda 25 ball.",
+      "prompt": "Men kimman? Faktlar bo‘yicha toping!",
+      "fact": "Fakt",
+      "openNext": "Keyingi faktni ochish",
+      "locked": "Yopiq",
+      "now": "Hozirgi ball",
+      "options": "Variantlar",
+      "text": "Yozma javob",
+      "typeHere": "Shaxs ismini yozing…",
+      "itWas": "Bu",
+      "finished": "Detektiv o‘yini yakunlandi"
+    },
+    "truefalse": {
+      "title": "«Haqiqatmi yoki Afsona?»",
+      "desc": "Ikki jamoa 15 soniyada «Haqiqat» yoki «Afsona»ni tanlaydi.",
+      "setup": "Jamoalarni tayyorlang",
+      "rules": "Har bir hukm uchun {n} soniya. To‘g‘ri javob — 100 ball. Har savoldan so‘ng izoh chiqadi.",
+      "team": "Jamoa",
+      "teamA": "Turon",
+      "teamB": "Sug‘d",
+      "true": "Haqiqat",
+      "false": "Afsona",
+      "keys": "Klaviatura: 1-jamoa — Q (Haqiqat) / W (Afsona); 2-jamoa — O / P; Enter — keyingi savol.",
+      "thinking": "O‘ylanmoqda…",
+      "answered": "Javob berildi",
+      "noAnswer": "Javob yo‘q",
+      "winner": "G‘olib — «{team}» jamoasi!",
+      "draw": "Durang!"
+    },
+    "chest": {
+      "title": "«Tarixiy Sandiq»",
+      "desc": "Ta’rifga qarab atamani harfma-harf toping va sandiqni oching.",
+      "clue": "Ta’rif",
+      "attempts": "Qolgan urinishlar: {n}",
+      "opened": "Ochilgan sandiqlar",
+      "won": "Sandiq ochildi! Xazina sizniki!",
+      "lost": "Qum soati tugadi. To‘g‘ri javob",
+      "finished": "Barcha sandiqlar ko‘rib chiqildi"
+    },
+    "source": {
+      "title": "«Manba egasini top!»",
+      "desc": "Iqtibos, farmon yoki asardan parcha: muallifi yoki davrini toping.",
+      "which": "Bu manba kimga yoki qaysi davrga tegishli?"
+    }
   },
   "bookmarks": {
     "title": "Saqlanganlar",
@@ -334,12 +380,82 @@
     "save": "Saqlash",
     "create": "Qo‘shish",
     "item": "Element",
-    "minItems": "O‘yin uchun kamida {n} ta element kerak"
+    "minItems": "O‘yin uchun kamida {n} ta element kerak",
+    "persons": "Tarixiy shaxslar",
+    "personName": "Shaxs ismi (to‘g‘ri javob)",
+    "facts": "Faktlar (4 ta, har qatorda bittadan — avval eng qiyini)",
+    "distractors": "Noto‘g‘ri variantlar (har qatorda bittadan)",
+    "statements": "Hukmlar",
+    "statement": "Tarixiy hukm",
+    "explain": "Qisqa tarixiy izoh",
+    "words": "Sandiq so‘zlari",
+    "word": "Atama / sulola / obida (javob)",
+    "clue": "Ta’rif yoki savol",
+    "quotes": "Iqtiboslar va parchalar",
+    "quote": "Iqtibos, farmon yoki asardan parcha",
+    "quoteAnswer": "Muallif yoki davr (to‘g‘ri javob)",
+    "note": "Izoh (javobdan keyin ko‘rinadi)"
   },
   "tabsGame": {
     "timeline": "Vaqt chizig‘i",
     "matching": "Juftliklar",
     "era": "Xarita va davr",
-    "link": "Tashqi havola"
+    "link": "Tashqi havola",
+    "whoami": "Kim menman?",
+    "truefalse": "Haqiqat yoki Afsona",
+    "chest": "Tarixiy Sandiq",
+    "source": "Manba egasi"
+  },
+  "draw": {
+    "title": "O‘quvchilar va Qur’a",
+    "subtitle": "Sinf ro‘yxati va doskaga chiqadigan o‘quvchini tasodifiy tanlash",
+    "pickStudent": "O‘quvchi tanlash",
+    "tab": {
+      "draw": "Qur’a",
+      "roster": "O‘quvchilar ro‘yxati"
+    },
+    "group": "Guruh",
+    "groupName": "Sinf / guruh nomi",
+    "newGroup": "Yangi guruh",
+    "deleteGroup": "Guruhni o‘chirish",
+    "deleteGroupText": "«{name}» guruhi va undagi barcha o‘quvchilar o‘chirilsinmi?",
+    "noClass": "{n}-sinf uchun hali ro‘yxat yo‘q",
+    "noClassHint": "O‘quvchilar ismini kiriting yoki sinab ko‘rish uchun namuna ro‘yxatdan foydalaning.",
+    "createClass": "Ro‘yxat yaratish",
+    "fillSample": "Namuna ro‘yxatni to‘ldirish",
+    "emptyClass": "«{name}» guruhida hali o‘quvchi yo‘q",
+    "addStudents": "O‘quvchilarni qo‘shish",
+    "added": "{n} ta o‘quvchi qo‘shildi",
+    "bulk": "Ismlarni kiriting (har qatorda bitta — ro‘yxatni nusxalab qo‘yish mumkin)",
+    "storedHint": "Ro‘yxatlar shu brauzerda saqlanadi va «Bazani yuklab olish» fayliga ham kiradi.",
+    "students": "O‘quvchilar",
+    "studentsCount": "{n} o‘quvchi",
+    "purpose": "Maqsad",
+    "purposes": {
+      "board": "Mavzuga chiqish (doskaga)",
+      "test": "Test yechish",
+      "game": "O‘yinga chiqish"
+    },
+    "result": {
+      "board": "Doskaga chiqadi",
+      "test": "Testni yechadi",
+      "game": "O‘yinga chiqadi"
+    },
+    "howMany": "Nechta o‘quvchi",
+    "one": "1 o‘quvchi",
+    "two": "2 o‘quvchi (duel)",
+    "noRepeat": "Takrorlanmasin (navbat rejimi)",
+    "noRepeatHint": "Tanlangan o‘quvchi «Chiqdi» deb belgilanadi va hamma chiqmaguncha qayta tushmaydi.",
+    "spin": "Qur’a tashlash",
+    "spinning": "G‘ildirak aylanmoqda…",
+    "again": "Yana tashlash",
+    "called": "Chiqdi",
+    "calledOne": "Chiqdi",
+    "resetRound": "Ro‘yxatni yangilash",
+    "allCalled": "Barcha o‘quvchilar chiqib bo‘ldi. Yangi davra uchun «Ro‘yxatni yangilash»ni bosing.",
+    "unmark": "Belgini olib tashlash",
+    "editRoster": "Ro‘yxatni tahrirlash",
+    "soundOn": "Ovozni yoqish",
+    "soundOff": "Ovozni o‘chirish"
   }
 }
