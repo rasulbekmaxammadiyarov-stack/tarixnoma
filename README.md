@@ -1,7 +1,7 @@
 # TarixNoma
 
 Educational platform for History teachers in Uzbekistan and Karakalpakstan (grades 5–11).
-Trilingual UI and content: **Qaraqalpaqsha** (default, ✅), **O‘zbekcha** (🇺🇿) and **Русский** (🇷🇺).
+Trilingual UI and content: **Qaraqalpaqsha** (default), **O‘zbekcha** and **Русский**, each marked with an inline SVG flag (`src/components/Flag.tsx`).
 
 ## Run
 
@@ -78,7 +78,7 @@ part of the database export/import.
 `src/i18n/{kaa,uz,ru}.json` hold the interface. Material text is stored as `{ uz, kaa, ru? }`;
 Russian for the built-in content lives in `src/i18n/content.ru.json` (keyed by the Uzbek text) and is
 used whenever a record has no explicit `ru` — so admin edits in Uzbek fall back gracefully. The
-editor shows UZ / QQ / RU fields side by side. Karakalpakstan has no flag emoji, so ✅ marks Qaraqalpaqsha.
+editor shows UZ / QQ / RU fields side by side.
 
 ## Accounts, roles and content protection
 
