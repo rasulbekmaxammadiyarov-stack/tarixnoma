@@ -12,7 +12,7 @@ function Sheet({ r, kind, children }: { r: Resource; kind: string; children: Rea
   return createPortal(
     <div className="print-portal" aria-hidden="true">
       <header className="mb-5 flex items-center gap-3 border-b-2 border-double border-[#B45309] pb-3">
-        <BrandMark size={44} simple />
+        <BrandMark size={44} />
         <div className="flex-1">
           <p className="font-crest text-[10px] font-bold uppercase tracking-[0.25em] text-[#B45309]">TarixNoma · {kind}</p>
           <h1 className="text-[22pt] font-semibold leading-tight text-[#1E293B]">{tr(r.title)}</h1>

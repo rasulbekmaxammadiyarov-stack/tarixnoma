@@ -57,7 +57,7 @@ export default function AuthScreen() {
 
       <div className="relative z-10 mx-auto flex min-h-screen max-w-6xl flex-col px-5 py-6 sm:px-8">
         <header className="flex items-center justify-between">
-          <div className="flex items-center gap-3"><BrandMark size={44} /><span className="font-crest text-lg font-bold tracking-[0.2em] text-bronze-light">TARIXNOMA</span></div>
+          <div className="flex items-center gap-3"><BrandMark size={44} dark /><span className="font-crest text-lg font-bold tracking-[0.2em] text-bronze-light">TARIXNOMA</span></div>
           <LangMenu dark />
         </header>
 

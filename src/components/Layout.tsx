@@ -24,7 +24,7 @@ function Logo() {
   const { t } = useI18n();
   return (
     <Link to="/" className="group flex shrink-0 items-center gap-2.5" aria-label={t('app.name')}>
-      <BrandMark size={44} className="shrink-0 drop-shadow-md transition-transform duration-300 group-hover:rotate-[-4deg] group-hover:scale-105" />
+      <BrandMark size={44} className="transition-transform duration-300 group-hover:scale-105" />
       <span className="hidden leading-tight sm:block">
         <span className="block font-crest text-lg font-bold tracking-wider text-navy">{t('app.name')}</span>
         <span className="block text-[11px] text-navy-500">{t('app.tagline')}</span>
@@ -144,7 +144,7 @@ export default function Layout({ children }: { children: ReactNode }) {
         <Skyline className="pointer-events-none absolute inset-x-0 bottom-full h-20 w-full opacity-[.18]" fill="#1E293B" light="rgba(30,41,59,.25)" rim="rgba(180,83,9,.6)" />
         <div className="meander-light opacity-60" />
         <div className="mx-auto flex max-w-[1440px] flex-col gap-2 px-4 py-6 text-sm sm:flex-row sm:items-center sm:justify-between lg:px-6">
-          <p className="flex items-center gap-2.5"><BrandMark size={28} simple className="shrink-0" /><span><span className="font-crest font-bold text-bronze-light">{t('app.name')}</span> — {t('app.footer')}</span></p>
+          <p className="flex items-center gap-2.5"><BrandMark size={32} dark /><span><span className="font-crest font-bold text-bronze-light">{t('app.name')}</span> — {t('app.footer')}</span></p>
           <LangMenu up dark />
         </div>
       </footer>
