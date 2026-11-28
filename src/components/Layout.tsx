@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { Bookmark, Dices, Home, Landmark, Menu, Plus, Search, X } from 'lucide-react';
+import { Bookmark, Dices, Home, Menu, Plus, Search, X } from 'lucide-react';
+import BrandMark from './BrandMark';
 import { useI18n } from '@/i18n';
 import { useStore } from '@/context/store';
 import { GRADES, type Grade, type Lang } from '@/data/types';
@@ -13,8 +14,8 @@ import ResourceViewer from './viewers/ResourceViewer';
 function Logo() {
   const { t } = useI18n();
   return (
-    <Link to="/" className="flex shrink-0 items-center gap-2.5">
-      <span className="grid h-10 w-10 place-items-center rounded-xl bg-navy text-bronze-light shadow-inner ring-1 ring-bronze/40"><Landmark size={22} /></span>
+    <Link to="/" className="group flex shrink-0 items-center gap-2.5" aria-label={t('app.name')}>
+      <BrandMark size={44} className="shrink-0 drop-shadow-md transition-transform duration-300 group-hover:rotate-[-4deg] group-hover:scale-105" />
       <span className="hidden leading-tight sm:block">
         <span className="block font-crest text-lg font-bold tracking-wider text-navy">{t('app.name')}</span>
         <span className="block text-[11px] text-navy-500">{t('app.tagline')}</span>
@@ -133,7 +134,7 @@ export default function Layout({ children }: { children: ReactNode }) {
       <footer className="mt-8 bg-navy text-parchment/70">
         <div className="meander-light opacity-60" />
         <div className="mx-auto flex max-w-[1440px] flex-col gap-2 px-4 py-6 text-sm sm:flex-row sm:items-center sm:justify-between lg:px-6">
-          <p><span className="font-crest font-bold text-bronze-light">{t('app.name')}</span> — {t('app.footer')}</p>
+          <p className="flex items-center gap-2.5"><BrandMark size={28} simple className="shrink-0" /><span><span className="font-crest font-bold text-bronze-light">{t('app.name')}</span> — {t('app.footer')}</span></p>
           <LangSwitch compact />
         </div>
       </footer>
