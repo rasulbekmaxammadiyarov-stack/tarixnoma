@@ -1,13 +1,11 @@
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/auth/AuthContext';
 import {
-  ArrowRight, BookOpenText, Bookmark, Download, FolderKanban, Languages, Layers3, ListChecks, MonitorPlay, RotateCcw, Search, Upload,
+  ArrowRight, Bookmark, Download, FolderKanban, Languages, Layers3, MonitorPlay, RotateCcw, Search, Upload,
 } from 'lucide-react';
 import { useI18n } from '@/i18n';
 import { useStore } from '@/context/store';
 import { GRADES, RESOURCE_TYPES, type Grade } from '@/data/types';
-import { TOPICS } from '@/data/topics';
-import { yearLabel } from '@/data/resources';
 import { GRADE_THEMES, MOTIF_PATHS } from '@/data/gradeThemes';
 import Crest from '@/components/Crest';
 import ResourceCard from '@/components/ResourceCard';
@@ -18,29 +16,17 @@ import { useDataActions } from '@/components/DataMenu';
 
 const FEATURED = ['lesson-g8-timurids', 'game-whoami-8-uzbekistan', 'quiz-g11-karakalpakstan', 'slides-g7-kushan-silk'];
 
-/** Topic of the day (stable for a calendar day). */
-function spotlightTopic() {
-  const d = new Date();
-  const day = Math.floor((d.getTime() - new Date(d.getFullYear(), 0, 0).getTime()) / 86_400_000);
-  return TOPICS[day % TOPICS.length];
-}
-
 export default function HomePage() {
-  const { t, tr, lang } = useI18n();
-  const { resources, startNew, open } = useStore();
+  const { t, tr } = useI18n();
+  const { resources, startNew } = useStore();
   const data = useDataActions();
   const { canManage } = useAuth();
   const countFor = (g: number) => resources.filter((r) => r.grade === g).length;
   const featured = FEATURED.map((id) => resources.find((r) => r.id === id)).filter(Boolean) as typeof resources;
-  const topic = spotlightTopic();
-  const ev = topic.events[0];
-  const spotLesson = resources.find((r) => r.id === `lesson-${topic.id}`);
-  const spotQuiz = resources.find((r) => r.id === `quiz-${topic.id}`);
-  const th = GRADE_THEMES[topic.grade];
 
   return (
     <div className="space-y-14">
-      {/* ── Hero: editorial folio + spotlight ── */}
+      {/* ── Hero: editorial folio ── */}
       <section className="relative overflow-hidden rounded-[1.4rem] bg-[#0B0907] text-parchment shadow-[0_30px_70px_-25px_rgba(0,0,0,.75)]">
         {/* cinematic sky: obsidian night fading into a warm sunset over the monuments */}
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_75%_100%,rgba(234,88,12,.55),transparent_55%),radial-gradient(ellipse_at_10%_0%,rgba(30,41,59,.95),transparent_60%),linear-gradient(180deg,#0B0907_0%,#17110B_55%,#3A1A08_100%)]" />
@@ -49,7 +35,7 @@ export default function HomePage() {
         <Skyline className="pointer-events-none absolute inset-x-0 bottom-0 h-40 w-full opacity-90 sm:h-48" />
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/60 to-transparent" />
         <div className="meander-light absolute inset-x-0 top-3 opacity-50" />
-        <div className="relative grid grid-cols-[minmax(0,1fr)] gap-8 px-5 pb-44 pt-12 sm:px-10 sm:pb-52 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-10 lg:pt-14">
+        <div className="relative grid grid-cols-[minmax(0,1fr)] gap-8 px-5 pb-44 pt-12 sm:px-10 sm:pb-52 lg:pt-14">
           <div className="flex min-w-0 flex-col">
             <p className="kicker !text-bronze-light">{t('home.heroKicker')}</p>
             <p aria-hidden="true" className="mt-3 bg-gradient-to-b from-[#F7F3EC] via-[#D8D0C2] to-[#B8873F] bg-clip-text font-display text-[3.2rem] font-semibold uppercase leading-[0.95] tracking-[0.03em] text-transparent drop-shadow-[0_2px_18px_rgba(0,0,0,.55)] sm:text-[5.2rem]">TarixNoma</p>
@@ -78,28 +64,6 @@ export default function HomePage() {
             </dl>
           </div>
 
-          {/* Spotlight / Quick start card */}
-          <aside className="frame self-start p-5 text-ink sm:p-6" aria-label={t('home.spotlight')}>
-            <div className="flex items-center justify-between">
-              <p className="kicker">{t('home.spotlight')}</p>
-              <span className="rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: th.tint, color: th.deep }}>{t('grade.label', { n: topic.grade })}</span>
-            </div>
-            <div className="mt-4 flex items-start gap-4">
-              <div className="grid h-[4.5rem] w-[4.5rem] shrink-0 place-items-center rounded-2xl text-white shadow-card" style={{ background: `linear-gradient(160deg, ${th.accent}, ${th.deep})` }}>
-                <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#FDE68A" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={MOTIF_PATHS[th.motif]} /></svg>
-              </div>
-              <div className="min-w-0">
-                {ev && <p className="tnum font-crest text-3xl font-bold leading-none text-bronze-dark">{yearLabel(ev.year, lang)}</p>}
-                {ev && <p className="mt-1.5 text-[15px] font-medium leading-snug text-navy">{tr(ev.text)}</p>}
-              </div>
-            </div>
-            <h2 className="mt-4 font-display text-xl font-semibold leading-snug text-navy">{tr(topic.title)}</h2>
-            <p className="mt-1 line-clamp-2 text-sm text-navy-500">{tr(topic.summary)}</p>
-            <div className="mt-4 flex flex-wrap gap-2">
-              {spotLesson && <button className="btn-primary !py-1.5" onClick={() => open(spotLesson)}><BookOpenText size={15} />{t('home.openLesson')}</button>}
-              {spotQuiz && <button className="btn-outline !py-1.5" onClick={() => open(spotQuiz)}><ListChecks size={15} />{t('home.startQuiz')}</button>}
-            </div>
-          </aside>
         </div>
       </section>
 

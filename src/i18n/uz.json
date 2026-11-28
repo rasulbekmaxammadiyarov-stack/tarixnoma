@@ -73,10 +73,7 @@
     "toolUpload": "O‘z materiallaringizni qo‘shing va sinab ko‘ring",
     "value1": "5 bo‘lim: reja, slayd, video, test, o‘yin",
     "value2": "Proyektor uchun sinf rejimi va o‘yinlar",
-    "value3": "Qoraqalpoq, o‘zbek va rus tillarida",
-    "spotlight": "Kun mavzusi",
-    "openLesson": "Dars rejasini ochish",
-    "startQuiz": "Testni boshlash"
+    "value3": "Qoraqalpoq, o‘zbek va rus tillarida"
   },
   "search": {
     "placeholder": "Mavzu, shaxs yoki sana bo‘yicha qidirish…",
