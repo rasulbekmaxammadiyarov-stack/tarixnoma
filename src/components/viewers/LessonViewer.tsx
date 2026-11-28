@@ -2,7 +2,8 @@ import { CalendarDays, ClipboardList, FileDown, Lightbulb, Printer, Target, Wren
 import type { Resource } from '@/data/types';
 import { useI18n } from '@/i18n';
 import { yearLabel } from '@/data/resources';
-import { downloadDoc, lessonPlanHtml, openPrint } from '@/lib/export';
+import { downloadDoc, lessonPlanHtml } from '@/lib/export';
+import { LessonSheet, printNow } from '../PrintSheet';
 import Modal from '../Modal';
 import ResourceActions from '../ResourceActions';
 
@@ -22,11 +23,12 @@ export default function LessonViewer({ r, onClose }: { r: Resource; onClose: () 
       actions={<ResourceActions r={r} />}
     >
       <div className="sticky top-0 z-10 flex flex-wrap gap-2 border-b border-parchment-300 bg-parchment-100/95 px-4 py-2.5 backdrop-blur sm:px-6">
-        <button className="btn-primary" onClick={() => openPrint(html())}><Printer size={16} />{t('lesson.printPdf')}</button>
+        <button className="btn-primary" onClick={printNow}><Printer size={16} />{t('print.printSheet')}</button>
         <button className="btn-outline" onClick={() => downloadDoc(html(), tr(r.title))}><FileDown size={16} />{t('lesson.downloadDoc')}</button>
         {r.url && <a className="btn-outline" href={r.url} target="_blank" rel="noopener noreferrer"><ExternalLink size={16} />{t('common.open')}</a>}
       </div>
 
+      <LessonSheet r={r} />
       {/* Document preview styled like an archival sheet */}
       <div className="bg-parchment-200/60 p-3 sm:p-6">
         <div className="frame mx-auto max-w-3xl p-5 sm:p-8">

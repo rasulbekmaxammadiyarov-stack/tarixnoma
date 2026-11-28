@@ -56,6 +56,24 @@ optional sound (Web Audio) and confetti, 1 or 2 students (duel), three purposes
 (board / test / game) and a no-repeat queue. Rosters are stored in `tarixnoma.classes` and are
 part of the database export/import.
 
+## Teacher workflow
+
+- **Dars to‘plamlari** (`/packs`): bundle materials into an ordered lesson pack; "Darsni boshlash"
+  opens a floating player that steps through them (works above classroom/full-screen mode).
+  Add any material via the folder icon on its card. Deleting a material removes it from packs.
+- **Ball hisoblagichi**: floating points tracker (teams «Turon»/«Sug‘d», drawn students, any name)
+  with +1/+5/−1, and an end-of-activity summary (podium, ranking, copy as text).
+- **Dars varaqasi**: lesson plans and quizzes print as clean A4 hand-outs via `@media print`
+  (`src/components/PrintSheet.tsx`), with an optional answer-key variant.
+- **Save status**: last saved time + backup reminder when changes are newer than the last export.
+  Export/Import covers materials, bookmarks, class rosters (with draw history) and lesson packs.
+
+## Design system
+
+`src/index.css` defines the archival surfaces (`.card`, `.frame` with manuscript corner ornaments,
+paper grain), `.rule-title`, `.eyebrow` and `.tnum` (tabular numerals). Each grade has an era
+identity (accent colour, emblem, date span) in `src/data/gradeThemes.ts`, used by `Crest`.
+
 ## Adding built-in content
 
 Add a `topic(...)` entry in `src/data/topics.ts` — the lesson plan, slide deck, video card,

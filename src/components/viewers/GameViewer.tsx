@@ -11,7 +11,7 @@ import WhoAmI from '@/games/WhoAmI';
 import TrueFalseDuel from '@/games/TrueFalseDuel';
 import HistoryChest from '@/games/HistoryChest';
 import SourceQuiz from '@/games/SourceQuiz';
-import DrawButton from '../DrawButton';
+import DrawButton, { ScoreButton } from '../DrawButton';
 
 export default function GameViewer({ r, onClose }: { r: Resource; onClose: () => void }) {
   const { t, tr } = useI18n();
@@ -30,7 +30,7 @@ export default function GameViewer({ r, onClose }: { r: Resource; onClose: () =>
 
   const desc = r.game ? t(`games.${r.game}.desc`) : tr(r.description);
   return (
-    <Modal title={tr(r.title)} subtitle={`${t('grade.label', { n: r.grade })} · ${desc}`} onClose={onClose} size="xl" allowFullscreen actions={<><DrawButton grade={r.grade} /><ResourceActions r={r} /></>}>
+    <Modal title={tr(r.title)} subtitle={`${t('grade.label', { n: r.grade })} · ${desc}`} onClose={onClose} size="xl" allowFullscreen actions={<><ScoreButton /><DrawButton grade={r.grade} /><ResourceActions r={r} /></>}>
       <div className="p-4 sm:p-6">
         {!enough ? (
           <div className="py-10 text-center">

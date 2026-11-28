@@ -1,127 +1,211 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, Bookmark, Download, Languages, MonitorPlay, RotateCcw, Search, Upload } from 'lucide-react';
-import { useDataActions } from '@/components/DataMenu';
+import {
+  ArrowRight, BookOpenText, Bookmark, Dices, Download, FolderKanban, Languages, Layers3, ListChecks, MonitorPlay, Play, RotateCcw, Search, Trophy, Upload,
+} from 'lucide-react';
 import { useI18n } from '@/i18n';
 import { useStore } from '@/context/store';
-import { GRADES, RESOURCE_TYPES } from '@/data/types';
+import { GRADES, RESOURCE_TYPES, type Grade } from '@/data/types';
+import { TOPICS } from '@/data/topics';
+import { yearLabel } from '@/data/resources';
+import { GRADE_THEMES, MOTIF_PATHS } from '@/data/gradeThemes';
 import Crest from '@/components/Crest';
 import ResourceCard from '@/components/ResourceCard';
 import TypeIcon from '@/components/TypeIcon';
+import SaveStatus from '@/components/SaveStatus';
+import { useDataActions } from '@/components/DataMenu';
 
-const FEATURED = ['lesson-g8-timurids', 'slides-g7-kushan-silk', 'quiz-g11-karakalpakstan', 'game-timeline-8-uzbekistan'];
+const FEATURED = ['lesson-g8-timurids', 'game-whoami-8-uzbekistan', 'quiz-g11-karakalpakstan', 'slides-g7-kushan-silk'];
+
+/** Topic of the day (stable for a calendar day). */
+function spotlightTopic() {
+  const d = new Date();
+  const day = Math.floor((d.getTime() - new Date(d.getFullYear(), 0, 0).getTime()) / 86_400_000);
+  return TOPICS[day % TOPICS.length];
+}
 
 export default function HomePage() {
-  const { t } = useI18n();
-  const { resources, startNew } = useStore();
+  const { t, tr, lang } = useI18n();
+  const { resources, startNew, open, openDraw, openScore, packs, startPack } = useStore();
   const data = useDataActions();
   const countFor = (g: number) => resources.filter((r) => r.grade === g).length;
   const featured = FEATURED.map((id) => resources.find((r) => r.id === id)).filter(Boolean) as typeof resources;
+  const topic = spotlightTopic();
+  const ev = topic.events[0];
+  const spotLesson = resources.find((r) => r.id === `lesson-${topic.id}`);
+  const spotQuiz = resources.find((r) => r.id === `quiz-${topic.id}`);
+  const recentPack = [...packs].sort((a, b) => (b.lastUsed ?? b.updatedAt) - (a.lastUsed ?? a.updatedAt))[0];
+  const th = GRADE_THEMES[topic.grade];
 
   return (
-    <div className="space-y-12">
-      {/* Hero */}
-      <section className="relative overflow-hidden rounded-2xl bg-navy px-6 py-10 text-parchment shadow-lift sm:px-10 sm:py-14">
-        <div className="meander-light absolute inset-x-0 top-3 opacity-60" />
-        <div className="meander-light absolute inset-x-0 bottom-3 rotate-180 opacity-60" />
-        {/* stylised astrolabe */}
-        <svg className="pointer-events-none absolute -right-16 -top-10 h-[420px] w-[420px] opacity-[0.13]" viewBox="0 0 200 200" aria-hidden="true">
+    <div className="space-y-14">
+      {/* ── Hero: editorial folio + spotlight ── */}
+      <section className="relative overflow-hidden rounded-[1.4rem] bg-navy text-parchment shadow-lift">
+        <div className="pointer-events-none absolute inset-0 opacity-[.07]" style={{ backgroundImage: 'radial-gradient(circle at 20% 20%, #F59E0B 0, transparent 40%), radial-gradient(circle at 90% 80%, #F59E0B 0, transparent 35%)' }} />
+        <svg className="pointer-events-none absolute -left-24 -top-24 h-[460px] w-[460px] opacity-[0.07]" viewBox="0 0 200 200" aria-hidden="true">
           <g fill="none" stroke="#D97706" strokeWidth="1">
-            <circle cx="100" cy="100" r="95" /><circle cx="100" cy="100" r="80" /><circle cx="100" cy="100" r="50" /><circle cx="100" cy="100" r="20" />
-            {Array.from({ length: 24 }, (_, i) => { const a = (i * Math.PI) / 12; return <line key={i} x1={100 + 80 * Math.cos(a)} y1={100 + 80 * Math.sin(a)} x2={100 + 95 * Math.cos(a)} y2={100 + 95 * Math.sin(a)} />; })}
-            <path d="M100 5v190M5 100h190M33 33l134 134M167 33 33 167" />
+            <circle cx="100" cy="100" r="95" /><circle cx="100" cy="100" r="80" /><circle cx="100" cy="100" r="50" />
+            {Array.from({ length: 36 }, (_, i) => { const a = (i * Math.PI) / 18; return <line key={i} x1={100 + 80 * Math.cos(a)} y1={100 + 80 * Math.sin(a)} x2={100 + 95 * Math.cos(a)} y2={100 + 95 * Math.sin(a)} />; })}
             <ellipse cx="100" cy="100" rx="80" ry="34" /><ellipse cx="100" cy="100" rx="34" ry="80" />
           </g>
         </svg>
-        <div className="relative max-w-2xl">
-          <p className="kicker !text-bronze-light">{t('home.heroKicker')}</p>
-          <h1 className="mt-3 text-balance text-3xl font-semibold leading-tight sm:text-5xl">{t('home.heroTitle')}</h1>
-          <p className="mt-4 text-base text-parchment/75 sm:text-lg">{t('home.heroText')}</p>
-          <div className="mt-6 flex flex-wrap gap-2">
-            <a href="#grades" className="btn-gold">{t('home.chooseGrade')}<ArrowRight size={16} /></a>
-            <button className="btn border border-white/25 text-parchment hover:bg-white/10" onClick={() => startNew()}><Upload size={16} />{t('nav.addMaterial')}</button>
-          </div>
-        </div>
-        <dl className="relative mt-10 grid max-w-2xl grid-cols-2 gap-3 sm:grid-cols-4">
-          {[
-            { k: 'materials', v: resources.length }, { k: 'grades', v: GRADES.length },
-            { k: 'games', v: resources.filter((r) => r.type === 'game').length }, { k: 'langs', v: 2 },
-          ].map((s) => (
-            <div key={s.k} className="rounded-xl border border-white/10 bg-white/5 px-4 py-3">
-              <dt className="text-xs uppercase tracking-wider text-parchment/60">{t(`home.stats.${s.k}`)}</dt>
-              <dd className="font-crest text-2xl font-bold text-bronze-light">{s.v}</dd>
+        <div className="meander-light absolute inset-x-0 top-3 opacity-50" />
+        <div className="relative grid grid-cols-[minmax(0,1fr)] gap-8 px-5 pb-8 pt-12 sm:px-10 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-10 lg:pb-12 lg:pt-14">
+          <div className="flex min-w-0 flex-col">
+            <p className="kicker !text-bronze-light">{t('home.heroKicker')}</p>
+            <h1 className="mt-4 text-balance break-words text-[2.1rem] font-semibold leading-[1.06] sm:text-6xl">{t('home.heroTitle')}</h1>
+            <p className="mt-5 max-w-xl text-[1.05rem] leading-relaxed text-parchment/75">{t('home.heroText')}</p>
+            <ul className="mt-6 grid max-w-xl gap-2.5 sm:grid-cols-3">
+              {[{ i: Layers3, k: 'home.value1' }, { i: MonitorPlay, k: 'home.value2' }, { i: Languages, k: 'home.value3' }].map(({ i: I, k }) => (
+                <li key={k} className="flex items-start gap-2 text-sm text-parchment/85"><I size={18} className="mt-0.5 shrink-0 text-bronze-light" />{t(k)}</li>
+              ))}
+            </ul>
+            <div className="mt-8 flex flex-wrap gap-2.5">
+              <a href="#grades" className="btn-gold !px-5 !py-2.5">{t('home.chooseGrade')}<ArrowRight size={16} /></a>
+              <Link to="/packs" className="btn border border-white/25 !px-5 !py-2.5 text-parchment hover:bg-white/10"><FolderKanban size={16} />{t('packs.title')}</Link>
+              <button className="btn !px-3 text-parchment/80 hover:bg-white/10 hover:text-parchment" onClick={() => startNew()}><Upload size={16} />{t('nav.addMaterial')}</button>
             </div>
-          ))}
-        </dl>
+            <dl className="mt-8 grid grid-cols-2 gap-px sm:grid-cols-4 lg:mt-auto overflow-hidden rounded-xl border border-white/10 bg-white/10 pt-0">
+              {[
+                { k: 'materials', v: resources.length }, { k: 'grades', v: GRADES.length },
+                { k: 'games', v: resources.filter((r) => r.type === 'game').length }, { k: 'langs', v: 2 },
+              ].map((s) => (
+                <div key={s.k} className="bg-navy px-3 py-3 sm:px-4">
+                  <dt className="text-[10px] uppercase tracking-[0.14em] text-parchment/55 sm:text-[11px]">{t(`home.stats.${s.k}`)}</dt>
+                  <dd className="tnum font-crest text-xl font-bold text-bronze-light sm:text-2xl">{s.v}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+
+          {/* Spotlight / Quick start card */}
+          <aside className="frame self-start p-5 text-ink sm:p-6" aria-label={t('home.spotlight')}>
+            <div className="flex items-center justify-between">
+              <p className="kicker">{t('home.spotlight')}</p>
+              <span className="rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: th.tint, color: th.deep }}>{t('grade.label', { n: topic.grade })}</span>
+            </div>
+            <div className="mt-4 flex items-start gap-4">
+              <div className="grid h-[4.5rem] w-[4.5rem] shrink-0 place-items-center rounded-2xl text-white shadow-card" style={{ background: `linear-gradient(160deg, ${th.accent}, ${th.deep})` }}>
+                <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#FDE68A" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={MOTIF_PATHS[th.motif]} /></svg>
+              </div>
+              <div className="min-w-0">
+                {ev && <p className="tnum font-crest text-3xl font-bold leading-none text-bronze-dark">{yearLabel(ev.year, lang)}</p>}
+                {ev && <p className="mt-1.5 text-[15px] font-medium leading-snug text-navy">{tr(ev.text)}</p>}
+              </div>
+            </div>
+            <h2 className="mt-4 font-display text-xl font-semibold leading-snug text-navy">{tr(topic.title)}</h2>
+            <p className="mt-1 line-clamp-2 text-sm text-navy-500">{tr(topic.summary)}</p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              {spotLesson && <button className="btn-primary !py-1.5" onClick={() => open(spotLesson)}><BookOpenText size={15} />{t('home.openLesson')}</button>}
+              {spotQuiz && <button className="btn-outline !py-1.5" onClick={() => open(spotQuiz)}><ListChecks size={15} />{t('home.startQuiz')}</button>}
+            </div>
+            <div className="my-5 h-px bg-gradient-to-r from-bronze/40 via-bronze/15 to-transparent" />
+            <p className="eyebrow mb-2">{t('home.quickStart')}</p>
+            <ul className="space-y-1.5">
+              <li>
+                {recentPack ? (
+                  <button className="group flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-parchment-200" onClick={() => startPack(recentPack.id)}>
+                    <span className="grid h-9 w-9 place-items-center rounded-lg bg-navy text-bronze-light"><Play size={16} /></span>
+                    <span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-navy">{t('home.resumePack')}</span><span className="block truncate text-xs text-navy-500">{recentPack.title}</span></span>
+                    <ArrowRight size={15} className="text-navy-300 transition group-hover:translate-x-0.5 group-hover:text-bronze" />
+                  </button>
+                ) : (
+                  <Link to="/packs" className="group flex w-full items-center gap-3 rounded-lg px-2 py-2 hover:bg-parchment-200">
+                    <span className="grid h-9 w-9 place-items-center rounded-lg bg-navy text-bronze-light"><FolderKanban size={16} /></span>
+                    <span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-navy">{t('home.buildPack')}</span><span className="block text-xs text-navy-500">{t('tools.packsDesc')}</span></span>
+                    <ArrowRight size={15} className="text-navy-300 transition group-hover:translate-x-0.5 group-hover:text-bronze" />
+                  </Link>
+                )}
+              </li>
+              {[{ icon: Dices, k: 'draw.title', d: 'tools.drawDesc', fn: () => openDraw() }, { icon: Trophy, k: 'score.title', d: 'tools.scoreDesc', fn: () => openScore() }].map(({ icon: I, k, d, fn }) => (
+                <li key={k}>
+                  <button className="group flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-parchment-200" onClick={fn}>
+                    <span className="grid h-9 w-9 place-items-center rounded-lg bg-bronze-pale text-bronze-dark"><I size={16} /></span>
+                    <span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-navy">{t(k)}</span><span className="block truncate text-xs text-navy-500">{t(d)}</span></span>
+                    <ArrowRight size={15} className="text-navy-300 transition group-hover:translate-x-0.5 group-hover:text-bronze" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </aside>
+        </div>
       </section>
 
-      {/* Grades */}
+      {/* ── Grade showcase ── */}
       <section id="grades" className="scroll-mt-24">
-        <div className="mb-6 text-center">
+        <div className="mb-8 flex flex-col items-center text-center">
           <p className="kicker">{t('nav.grades')}</p>
-          <h2 className="mt-1 text-2xl font-semibold text-navy sm:text-3xl">{t('home.chooseGrade')}</h2>
-          <p className="mt-1 text-navy-500">{t('home.chooseGradeText')}</p>
-          <div className="meander mx-auto mt-4 w-48" />
+          <h2 className="mt-2 text-3xl font-semibold text-navy sm:text-4xl">{t('home.chooseGrade')}</h2>
+          <p className="mt-2 max-w-xl text-navy-500">{t('home.chooseGradeText')}</p>
+          <div className="meander mt-5 w-48 opacity-70" />
         </div>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-4 2xl:grid-cols-7">
-          {GRADES.map((g) => (
-            <Link key={g} to={`/grade/${g}`} className="group frame flex flex-col items-center px-3 pb-5 pt-6 text-center transition hover:-translate-y-1 hover:shadow-lift">
-              <div className="transition group-hover:scale-105"><Crest grade={g} size={70} /></div>
-              <h3 className="mt-3 text-lg font-semibold text-navy">{t('grade.label', { n: g })}</h3>
-              <p className="mt-0.5 min-h-[2.5em] text-xs leading-snug text-navy-500">{t(`gradeEra.${g}`)}</p>
-              <span className="mt-2 chip">{t('grade.materials', { n: countFor(g) })}</span>
-              {g >= 7 && <span className="mt-2 text-[10px] font-semibold uppercase tracking-wider text-bronze">{t('track.uzbekistan')} · {t('track.world')}</span>}
-            </Link>
-          ))}
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-7">
+          {GRADES.map((g) => {
+            const gt = GRADE_THEMES[g as Grade];
+            return (
+              <Link key={g} to={`/grade/${g}`} className="card group flex flex-col overflow-hidden !rounded-2xl transition duration-300 hover:-translate-y-1 hover:shadow-lift">
+                <div className="relative flex h-28 items-end justify-center overflow-hidden" style={{ background: `linear-gradient(180deg, ${gt.tint}, rgba(255,255,255,0))` }}>
+                  <div className="absolute inset-x-0 top-0 h-[3px]" style={{ background: gt.accent }} />
+                  <svg className="absolute -right-3 -top-3 h-24 w-24 opacity-[.13] transition duration-500 group-hover:rotate-6 group-hover:opacity-20" viewBox="0 0 24 24" fill="none" stroke={gt.deep} strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={MOTIF_PATHS[gt.motif]} /></svg>
+                  <div className="relative translate-y-5 transition duration-300 group-hover:translate-y-3"><Crest grade={g} size={64} /></div>
+                </div>
+                <div className="flex flex-1 flex-col items-center px-3 pb-5 pt-7 text-center">
+                  <h3 className="text-xl font-semibold text-navy">{t('grade.label', { n: g })}</h3>
+                  <p className="mt-1 min-h-[2.6em] font-display text-[13px] italic leading-snug text-navy-700">{t(`gradeEra.${g}`)}</p>
+                  <p className="tnum mt-1 text-[11px] font-medium uppercase tracking-wider" style={{ color: gt.accent }}>{tr(gt.span)}</p>
+                  <span className="tnum mt-3 rounded-full border border-parchment-300 bg-parchment-100 px-2.5 py-0.5 text-xs font-medium text-navy-700">{t('grade.materials', { n: countFor(g) })}</span>
+                </div>
+              </Link>
+            );
+          })}
         </div>
       </section>
 
-      {/* Resource types */}
-      <section className="grid gap-3 sm:grid-cols-5">
+      {/* ── Resource types ── */}
+      <section className="card grid divide-y divide-parchment-300 !rounded-2xl sm:grid-cols-5 sm:divide-x sm:divide-y-0">
         {RESOURCE_TYPES.map((type) => (
-          <div key={type} className="card flex items-center gap-3 p-4 sm:flex-col sm:text-center">
-            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-parchment-200 text-bronze"><TypeIcon type={type} size={22} /></span>
+          <div key={type} className="flex items-center gap-3 px-5 py-4 sm:flex-col sm:py-6 sm:text-center">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-navy text-bronze-light shadow-card"><TypeIcon type={type} size={20} /></span>
             <div>
               <p className="font-semibold text-navy">{t(`tabs.${type}`)}</p>
-              <p className="text-xs text-navy-500">{resources.filter((r) => r.type === type).length}</p>
+              <p className="tnum text-xs text-navy-500">{resources.filter((r) => r.type === type).length}</p>
             </div>
           </div>
         ))}
       </section>
 
-      {/* Featured */}
+      {/* ── Featured ── */}
       <section>
-        <div className="mb-4 flex items-end justify-between">
-          <h2 className="text-2xl font-semibold text-navy">{t('home.featured')}</h2>
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{featured.map((r) => <ResourceCard key={r.id} r={r} showGrade />)}</div>
+        <h2 className="rule-title mb-5 text-2xl font-semibold text-navy">{t('home.featured')}</h2>
+        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">{featured.map((r) => <ResourceCard key={r.id} r={r} showGrade />)}</div>
       </section>
 
-      {/* Tools */}
+      {/* ── Teacher tools & data ── */}
       <section className="frame p-6 sm:p-8">
-        <h2 className="text-2xl font-semibold text-navy">{t('home.quickTools')}</h2>
-        <div className="meander my-4 w-40" />
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <h2 className="rule-title text-2xl font-semibold text-navy">{t('home.quickTools')}</h2>
+        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {[
             { icon: Search, text: t('home.toolSearch'), to: '/search' },
+            { icon: FolderKanban, text: t('tools.packsDesc'), to: '/packs' },
             { icon: Bookmark, text: t('home.toolBookmarks'), to: '/bookmarks' },
             { icon: MonitorPlay, text: t('home.toolClassroom'), to: '/grade/9?tab=quiz' },
-            { icon: Languages, text: t('home.toolUpload'), onClick: () => startNew() },
-          ].map(({ icon: I, text, to, onClick }, i) => {
-            const inner = <><I className="mb-2 text-bronze" /><p className="text-sm font-medium text-navy">{text}</p></>;
-            return to
-              ? <Link key={i} to={to} className="rounded-xl border border-parchment-300 bg-parchment-100 p-4 transition hover:border-bronze">{inner}</Link>
-              : <button key={i} onClick={onClick} className="rounded-xl border border-parchment-300 bg-parchment-100 p-4 text-left transition hover:border-bronze">{inner}</button>;
-          })}
+          ].map(({ icon: I, text, to }, i) => (
+            <Link key={i} to={to} className="group rounded-xl border border-parchment-300 bg-parchment-100/70 p-4 transition hover:-translate-y-0.5 hover:border-bronze/60 hover:shadow-card">
+              <I className="mb-2 text-bronze transition group-hover:scale-110" /><p className="text-sm font-medium text-navy">{text}</p>
+            </Link>
+          ))}
         </div>
-        <div className="mt-6 rounded-xl border border-parchment-300 bg-parchment-100 p-4 sm:p-5">
+        <div className="mt-6 grid gap-4 rounded-xl border border-parchment-300 bg-parchment-100/60 p-4 sm:p-5 lg:grid-cols-[1fr_auto] lg:items-center">
           {data.fileInput}
-          <p className="kicker">{t('data.menu')}</p>
-          <p className="mt-1 text-sm text-navy-500">{t('data.hint')} · {t('data.count', { n: resources.length })}</p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <button className="btn-primary" onClick={data.exportDb}><Download size={16} />{t('data.export')}</button>
-            <button className="btn-outline" onClick={data.pickImport}><Upload size={16} />{t('data.import')}</button>
-            <button className="btn-ghost text-red-800 hover:!bg-red-50" onClick={data.requestReset}><RotateCcw size={16} />{t('data.reset')}</button>
+          <div>
+            <p className="kicker">{t('data.menu')}</p>
+            <p className="mt-1 text-sm text-navy-500">{t('data.hint')}</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button className="btn-primary" onClick={data.exportDb}><Download size={16} />{t('data.export')}</button>
+              <button className="btn-outline" onClick={data.pickImport}><Upload size={16} />{t('data.import')}</button>
+              <button className="btn-ghost text-red-800 hover:!bg-red-50" onClick={data.requestReset}><RotateCcw size={16} />{t('data.reset')}</button>
+            </div>
           </div>
+          <div className="lg:w-72"><SaveStatus /></div>
         </div>
       </section>
     </div>

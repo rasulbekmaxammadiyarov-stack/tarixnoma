@@ -6,14 +6,17 @@
   html { -webkit-text-size-adjust: 100%; }
   body {
     @apply bg-parchment text-ink font-sans antialiased;
+    line-height: 1.55;
     /* faint cartographic grid + contour texture */
     background-image:
       radial-gradient(ellipse at 15% -10%, rgba(217, 119, 6, 0.08), transparent 55%),
       radial-gradient(ellipse at 110% 30%, rgba(30, 41, 59, 0.06), transparent 50%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .24 0 0 0 0 .1 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.22'/%3E%3C/svg%3E"),
       url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' viewBox='0 0 240 240'%3E%3Cg fill='none' stroke='%23B45309' stroke-opacity='0.06'%3E%3Cpath d='M0 60h240M0 120h240M0 180h240M60 0v240M120 0v240M180 0v240'/%3E%3Cpath d='M20 200c30-40 70-10 100-50s60-30 100-60' stroke-opacity='0.08'/%3E%3Cpath d='M-10 150c40-30 60 10 100-20s70-60 160-30' stroke-opacity='0.05'/%3E%3C/g%3E%3C/svg%3E");
     background-attachment: fixed;
   }
-  h1, h2, h3 { font-family: 'Playfair Display', Georgia, serif; letter-spacing: -0.01em; }
+  h1, h2, h3 { font-family: 'Playfair Display', Georgia, serif; letter-spacing: -0.012em; font-variant-numeric: lining-nums; line-height: 1.15; }
+  ::selection { background: rgba(217, 119, 6, .22); }
   :focus-visible { outline: 2px solid #D97706; outline-offset: 2px; border-radius: 6px; }
 }
 
@@ -31,14 +34,30 @@
     background-size: 24px 12px;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='12' viewBox='0 0 24 12'%3E%3Cpath d='M0 11h4V3h12v6h-6V6h3' fill='none' stroke='%23D97706' stroke-width='1.4' stroke-opacity='.7'/%3E%3Cpath d='M16 11h8' stroke='%23D97706' stroke-width='1.4' stroke-opacity='.7'/%3E%3C/svg%3E");
   }
+  /* Archival surfaces: ivory paper with grain, gold hairline and layered elevation */
   .card {
-    @apply bg-parchment-50 border border-parchment-300 rounded-xl shadow-card;
+    @apply relative rounded-xl border bg-parchment-50;
+    border-color: rgba(180, 83, 9, 0.2);
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, .55), rgba(255, 255, 255, 0) 40%), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .24 0 0 0 0 .1 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.22'/%3E%3C/svg%3E");
+    box-shadow: 0 1px 0 rgba(255, 255, 255, .8) inset, 0 1px 2px rgba(43, 33, 24, .05), 0 6px 18px -6px rgba(43, 33, 24, .12);
   }
-  /* double "archival" frame */
+  /* double "archival" frame with manuscript corner ornaments */
   .frame {
-    @apply relative bg-parchment-50 border border-parchment-300 rounded-xl;
-    box-shadow: inset 0 0 0 4px #FDFBF7, inset 0 0 0 5px rgba(180, 83, 9, 0.25), 0 4px 14px rgba(43, 33, 24, 0.07);
+    @apply relative rounded-xl border bg-parchment-50;
+    border-color: rgba(180, 83, 9, 0.24);
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, .6), rgba(255, 255, 255, 0) 45%), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .24 0 0 0 0 .1 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.22'/%3E%3C/svg%3E");
+    box-shadow: inset 0 0 0 4px rgba(253, 251, 247, .9), inset 0 0 0 5px rgba(180, 83, 9, 0.2), 0 1px 2px rgba(43, 33, 24, .05), 0 10px 28px -10px rgba(43, 33, 24, .16);
   }
+  .frame::before, .frame::after, .ornate::before, .ornate::after {
+    content: ''; position: absolute; width: 18px; height: 18px; pointer-events: none;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23B45309' stroke-width='1.1' stroke-opacity='.7'%3E%3Cpath d='M1 23V7a6 6 0 0 1 6-6h16'/%3E%3Cpath d='M5 23V9a4 4 0 0 1 4-4h14' stroke-opacity='.4'/%3E%3C/g%3E%3Cpath d='M7 7l2.2-2.2L11.4 7 9.2 9.2z' fill='%23D97706' fill-opacity='.8'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+  .frame::before, .ornate::before { top: 7px; left: 7px; }
+  .frame::after, .ornate::after { bottom: 7px; right: 7px; transform: rotate(180deg); }
+  .frame.plain::before, .frame.plain::after { display: none; }
+  /* engraved section heading: serif title flanked by a hairline */
+  .rule-title { @apply flex items-center gap-3; }
+  .rule-title::after { content: ''; @apply h-px flex-1; background: linear-gradient(90deg, rgba(180, 83, 9, .45), rgba(180, 83, 9, 0)); }
   .btn {
     @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition
       disabled:opacity-50 disabled:cursor-not-allowed;
@@ -56,6 +75,8 @@
   }
   .label { @apply mb-1 block text-xs font-semibold uppercase tracking-wide text-navy-500; }
   .kicker { @apply font-crest text-xs font-bold uppercase tracking-[0.25em] text-bronze; }
+  .tnum { font-variant-numeric: tabular-nums lining-nums; }
+  .eyebrow { @apply text-[11px] font-semibold uppercase tracking-[0.14em] text-navy-500; }
 }
 
 @keyframes confetti-fall {
@@ -68,6 +89,17 @@
   100% { transform: scale(1); letter-spacing: .02em; }
 }
 .animate-name { animation: name-reveal .7s cubic-bezier(.2, .8, .2, 1.1) both; }
+
+/* ── Print: dedicated hand-out sheets (lesson plan / quiz) ── */
+@media screen { .print-portal { display: none; } }
+@media print {
+  @page { margin: 14mm 14mm 16mm; }
+  html, body { background: #fff !important; }
+  body:has(> .print-portal) > *:not(.print-portal) { display: none !important; }
+  .print-portal { display: block !important; color: #1b1510; font-family: Georgia, 'Times New Roman', serif; }
+  .print-hide { display: none !important; }
+  .card, .frame { box-shadow: none !important; background-image: none !important; }
+}
 
 @layer utilities {
   .scrollbar-thin { scrollbar-width: thin; scrollbar-color: #D6C3A1 transparent; }

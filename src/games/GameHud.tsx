@@ -9,7 +9,7 @@ export default function GameHud({ stats, onRestart, children }: { stats: { label
       {stats.map((s) => (
         <div key={s.label} className="rounded-lg border border-parchment-300 bg-parchment-50 px-3 py-1.5 text-center">
           <div className="text-[10px] font-semibold uppercase tracking-wider text-navy-500">{s.label}</div>
-          <div className="font-crest text-lg font-bold leading-tight text-navy">{s.value}</div>
+          <div className="tnum font-crest text-lg font-bold leading-tight text-navy">{s.value}</div>
         </div>
       ))}
       <div className="flex-1" />

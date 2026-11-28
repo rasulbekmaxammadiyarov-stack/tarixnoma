@@ -7,6 +7,7 @@ import { GRADES, RESOURCE_TYPES, hasTracks, type Grade, type ResourceType, type 
 import { TOPICS } from '@/data/topics';
 import { haystack, matchesTrack, normalize } from '@/data/resources';
 import Crest from '@/components/Crest';
+import { GRADE_THEMES, MOTIF_PATHS } from '@/data/gradeThemes';
 import ResourceCard, { EmptyState } from '@/components/ResourceCard';
 import TypeIcon from '@/components/TypeIcon';
 
@@ -50,12 +51,14 @@ export default function GradePage() {
       </nav>
 
       {/* header */}
-      <header className="frame flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:p-6">
-        <Crest grade={grade} size={64} active />
-        <div className="flex-1">
-          <p className="kicker">{t(`gradeEra.${grade}`)}</p>
-          <h1 className="text-3xl font-semibold text-navy sm:text-4xl">{t('grade.label', { n: grade })}</h1>
-          <p className="mt-1 text-sm text-navy-500">{t('grade.materials', { n: gradeResources.length })} · {topics.length} {t('search.topic').toLowerCase()}</p>
+      <header className="frame relative flex flex-col gap-5 overflow-hidden p-5 sm:flex-row sm:items-center sm:p-7">
+        <div className="pointer-events-none absolute inset-y-0 left-0 w-1.5" style={{ background: GRADE_THEMES[grade].accent }} />
+        <svg className="pointer-events-none absolute -right-6 -top-6 h-44 w-44 opacity-[.07]" viewBox="0 0 24 24" fill="none" stroke={GRADE_THEMES[grade].deep} strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={MOTIF_PATHS[GRADE_THEMES[grade].motif]} /></svg>
+        <Crest grade={grade} size={68} active />
+        <div className="relative flex-1">
+          <p className="kicker" style={{ color: GRADE_THEMES[grade].accent }}>{t(`gradeEra.${grade}`)} · <span className="tnum">{tr(GRADE_THEMES[grade].span)}</span></p>
+          <h1 className="mt-1 text-4xl font-semibold text-navy sm:text-5xl">{t('grade.label', { n: grade })}</h1>
+          <p className="tnum mt-1 text-sm text-navy-500">{t('grade.materials', { n: gradeResources.length })} · {topics.length} {t('search.topic').toLowerCase()}</p>
           <button className="mt-3 inline-flex items-center gap-2 rounded-lg border border-bronze/40 bg-bronze-pale px-3 py-1.5 text-sm font-semibold text-bronze-dark hover:border-bronze" onClick={() => openDraw(grade)}>
             <Dices size={16} />{t('draw.title')}<span className="rounded-full bg-white/70 px-1.5 text-xs">{t('draw.studentsCount', { n: roster })}</span>
           </button>

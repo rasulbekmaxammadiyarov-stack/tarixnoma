@@ -105,7 +105,7 @@ export default function TrueFalseDuel({ statements }: { statements: Statement[] 
           <div className="relative grid h-20 w-20 place-items-center">
             <svg viewBox="0 0 36 36" className="absolute inset-0 -rotate-90"><circle cx="18" cy="18" r="16" fill="none" stroke="#E7DAC3" strokeWidth="3" />
               <circle cx="18" cy="18" r="16" fill="none" stroke={left <= 4 ? '#DC2626' : '#D97706'} strokeWidth="3" strokeDasharray={`${pct} 100`} pathLength={100} strokeLinecap="round" className="transition-all duration-1000 ease-linear" /></svg>
-            <span className={`font-crest text-2xl font-bold ${left <= 4 ? 'text-red-600' : 'text-navy'}`}>{revealed ? <Timer size={22} /> : left}</span>
+            <span className={`tnum font-crest text-2xl font-bold ${left <= 4 ? 'text-red-600' : 'text-navy'}`}>{revealed ? <Timer size={22} /> : left}</span>
           </div>
           <p className="mt-4 font-display text-2xl leading-snug text-navy sm:text-3xl">{tr(st.text)}</p>
           {revealed && (

@@ -48,7 +48,21 @@ export interface QuoteItem { text: L; answer: L; distractors: L[]; note: L }
 
 /** A class or group (e.g. "7-A") with its students, for the random draw. */
 export interface Student { id: string; name: string }
-export interface ClassGroup { id: string; name: string; grade: Grade; students: Student[]; /** ids already called in the current round */ called: string[] }
+export interface DrawRecord { at: number; names: string[]; purpose: 'board' | 'test' | 'game' }
+export interface ClassGroup {
+  id: string; name: string; grade: Grade; students: Student[];
+  /** ids already called in the current round */
+  called: string[];
+  /** most recent draws (newest first) */
+  history?: DrawRecord[];
+}
+
+/** "Dars to‘plami": an ordered set of materials launched in sequence during a lesson. */
+export interface LessonPack { id: string; title: string; grade: Grade; note?: string; items: string[]; createdAt: number; updatedAt: number; lastUsed?: number }
+
+/** Points tracker used during quizzes and classroom games. */
+export interface ScoreEntry { id: string; name: string; score: number }
+export interface Scoreboard { open: boolean; collapsed: boolean; title: string; entries: ScoreEntry[] }
 
 /**
  * A material is fully self-contained: everything a viewer or game shows lives on

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { BookOpenCheck, Dices, Gamepad2, ListChecks, Pencil, Plus, RotateCcw, Sparkles, Trash2, UserCheck, UserPlus, Users, UsersRound, X } from 'lucide-react';
+import { BookOpenCheck, Dices, History, Trophy, Gamepad2, ListChecks, Pencil, Plus, RotateCcw, Sparkles, Trash2, UserCheck, UserPlus, Users, UsersRound, X } from 'lucide-react';
 import { useI18n } from '@/i18n';
 import { useStore } from '@/context/store';
 import { useDialog } from '@/context/dialog';
@@ -104,7 +104,7 @@ export default function DrawModal() {
 /* ───────────────────────── draw ───────────────────────── */
 function DrawPanel({ group, onEditRoster, onFillSample }: { group: ClassGroup; onEditRoster: () => void; onFillSample: () => void }) {
   const { t } = useI18n();
-  const { saveClass } = useStore();
+  const { saveClass, openScore } = useStore();
   const [purpose, setPurpose] = useState<Purpose>('board');
   const [count, setCount] = useState<1 | 2>(1);
   const [noRepeat, setNoRepeat] = useState(true);
@@ -139,7 +139,12 @@ function DrawPanel({ group, onEditRoster, onFillSample }: { group: ClassGroup; o
     setWinners(picked);
     setBurst((b) => b + 1);
     sfx.fanfare();
-    if (noRepeat) saveClass({ ...group, called: [...new Set([...group.called, ...picked.map((p) => p.id)])] });
+    const record = { at: Date.now(), names: picked.map((p) => p.name), purpose };
+    saveClass({
+      ...group,
+      called: noRepeat ? [...new Set([...group.called, ...picked.map((p) => p.id)])] : group.called,
+      history: [record, ...(group.history ?? [])].slice(0, 30),
+    });
   };
 
   const resetRound = () => { saveClass({ ...group, called: [] }); setWinners(null); };
@@ -179,7 +184,8 @@ function DrawPanel({ group, onEditRoster, onFillSample }: { group: ClassGroup; o
                 ))}
                 <div className="mt-6 flex flex-wrap justify-center gap-2">
                   <button className="btn-gold" onClick={spin} disabled={eligible.length === 0}><Dices size={16} />{t('draw.again')}</button>
-                  <button className="btn-outline" onClick={() => setWinners(null)}><X size={16} />{t('common.close')}</button>
+                  <button className="btn-outline" onClick={() => { openScore(winners.map((w) => w.name)); setWinners(null); }}><Trophy size={16} />{t('score.addWinners')}</button>
+                  <button className="btn-ghost" onClick={() => setWinners(null)}><X size={16} />{t('common.close')}</button>
                 </div>
               </div>
             </div>
@@ -239,6 +245,20 @@ function DrawPanel({ group, onEditRoster, onFillSample }: { group: ClassGroup; o
             </div>
           )}
         </div>
+        {(group.history?.length ?? 0) > 0 && (
+          <div className="rounded-lg border border-parchment-300 bg-parchment-50 p-3 text-sm">
+            <p className="mb-1.5 flex items-center gap-1.5 font-semibold text-navy"><History size={15} className="text-bronze" />{t('draw.history')}</p>
+            <ul className="space-y-1">
+              {group.history!.slice(0, 5).map((h) => (
+                <li key={h.at} className="flex items-baseline gap-2 text-xs">
+                  <span className="tnum shrink-0 text-navy-500">{new Date(h.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                  <span className="min-w-0 flex-1 truncate font-medium text-navy">{h.names.join(' · ')}</span>
+                  <span className="shrink-0 text-navy-500">{t(`draw.purposes.${h.purpose}`).split(' (')[0]}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         <button className="btn-ghost w-full text-sm" onClick={onEditRoster}><Pencil size={15} />{t('draw.editRoster')}</button>
       </div>
     </div>

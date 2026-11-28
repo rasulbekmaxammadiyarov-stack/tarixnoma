@@ -1,13 +1,17 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { Bookmark, Dices, Home, Menu, Plus, Search, X } from 'lucide-react';
+import { Bookmark, Dices, FolderKanban, Home, Menu, Plus, Search, Trophy, X } from 'lucide-react';
 import BrandMark from './BrandMark';
 import { useI18n } from '@/i18n';
 import { useStore } from '@/context/store';
 import { GRADES, type Grade, type Lang } from '@/data/types';
 import Crest from './Crest';
 import MaterialEditor from './editor/MaterialEditor';
-import DataMenu from './DataMenu';
+import ToolsMenu from './ToolsMenu';
+import SaveStatus from './SaveStatus';
+import PackDialog from './packs/PackDialog';
+import PackRunBar from './packs/PackRunBar';
+import ScoreboardPanel from './score/ScoreboardPanel';
 import DrawModal from './students/DrawModal';
 import ResourceViewer from './viewers/ResourceViewer';
 
@@ -56,7 +60,7 @@ function GlobalSearch({ onDone }: { onDone?: () => void }) {
 
 function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
   const { t } = useI18n();
-  const { bookmarks, openDraw } = useStore();
+  const { bookmarks, openDraw, openScore, packs } = useStore();
   const item = ({ isActive }: { isActive: boolean }) =>
     `flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition ${isActive ? 'bg-navy text-parchment shadow' : 'text-navy-700 hover:bg-parchment-200'}`;
   return (
@@ -66,8 +70,14 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
         <Bookmark size={18} />{t('nav.bookmarks')}
         {bookmarks.length > 0 && <span className="ml-auto rounded-full bg-bronze px-2 text-xs font-bold text-white">{bookmarks.length}</span>}
       </NavLink>
+      <NavLink to="/packs" className={item} onClick={onNavigate}>
+        <FolderKanban size={18} />{t('packs.title')}
+        {packs.length > 0 && <span className="tnum ml-auto rounded-full bg-parchment-300/70 px-2 text-xs font-bold text-navy-700">{packs.length}</span>}
+      </NavLink>
+      <p className="eyebrow px-3 pb-1 pt-5">{t('tools.classroom')}</p>
       <button className={item({ isActive: false }) + ' w-full'} onClick={() => { onNavigate?.(); openDraw(); }}><Dices size={18} className="text-bronze" />{t('draw.title')}</button>
-      <p className="kicker px-3 pb-1 pt-5">{t('nav.grades')}</p>
+      <button className={item({ isActive: false }) + ' w-full'} onClick={() => { onNavigate?.(); openScore(); }}><Trophy size={18} className="text-bronze" />{t('score.title')}</button>
+      <p className="eyebrow px-3 pb-1 pt-5">{t('nav.grades')}</p>
       {GRADES.map((g) => (
         <NavLink key={g} to={`/grade/${g}`} className={item} onClick={onNavigate}>
           {({ isActive }) => (
@@ -81,13 +91,14 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
           )}
         </NavLink>
       ))}
+      <div className="pt-5"><SaveStatus compact /></div>
     </nav>
   );
 }
 
 export default function Layout({ children }: { children: ReactNode }) {
   const { t } = useI18n();
-  const { bookmarks, editing, startNew, draw, openDraw, open } = useStore();
+  const { bookmarks, editing, startNew, draw, open, packDialog, packRun, score } = useStore();
   const [drawer, setDrawer] = useState(false);
   const [mobileSearch, setMobileSearch] = useState(false);
   const loc = useLocation();
@@ -98,7 +109,7 @@ export default function Layout({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-40 border-b border-parchment-300 bg-parchment/90 backdrop-blur">
+      <header className="print-hide sticky top-0 z-40 border-b border-bronze/15 bg-parchment/85 shadow-[0_1px_0_rgba(255,255,255,.7)_inset,0_6px_20px_-12px_rgba(43,33,24,.25)] backdrop-blur-md">
         <div className="mx-auto flex max-w-[1440px] items-center gap-2 px-4 py-2.5 sm:gap-3 lg:px-6">
           <button className="rounded-lg p-2 text-navy hover:bg-parchment-200 lg:hidden" onClick={() => setDrawer(true)} aria-label={t('nav.menu')}><Menu size={22} /></button>
           <Logo />
@@ -110,12 +121,9 @@ export default function Layout({ children }: { children: ReactNode }) {
               <Bookmark size={20} />
               {bookmarks.length > 0 && <span className="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-bronze px-1 text-[10px] font-bold text-white">{bookmarks.length}</span>}
             </Link>
-            <button className="hidden items-center gap-1.5 rounded-lg border border-bronze/40 bg-bronze-pale px-2.5 py-2 text-sm font-semibold text-bronze-dark transition hover:border-bronze sm:inline-flex"
-              onClick={() => openDraw(gradeMatch ? (Number(gradeMatch[1]) as Grade) : undefined)} title={t('draw.title')}>
-              <Dices size={18} /><span className="hidden 2xl:inline">{t('draw.title')}</span>
-            </button>
-            <DataMenu />
-            <button className="btn-gold !px-3" onClick={() => startNew(gradeMatch ? { grade: Number(gradeMatch[1]) as Grade } : undefined)} title={t('nav.addMaterial')}>
+            <span className="mx-0.5 hidden h-6 w-px bg-parchment-400 sm:block" aria-hidden="true" />
+            <ToolsMenu grade={gradeMatch ? (Number(gradeMatch[1]) as Grade) : undefined} />
+            <button className="btn-gold shrink-0 whitespace-nowrap !px-3" onClick={() => startNew(gradeMatch ? { grade: Number(gradeMatch[1]) as Grade } : undefined)} title={t('nav.addMaterial')}>
               <Plus size={18} /><span className="hidden xl:inline">{t('nav.addMaterial')}</span>
             </button>
           </div>
@@ -125,13 +133,13 @@ export default function Layout({ children }: { children: ReactNode }) {
       </header>
 
       <div className="mx-auto flex w-full max-w-[1440px] flex-1">
-        <aside className="sticky top-[76px] hidden h-[calc(100vh-76px)] w-64 shrink-0 overflow-y-auto border-r border-parchment-300 p-4 scrollbar-thin lg:block">
+        <aside className="print-hide sticky top-[76px] hidden h-[calc(100vh-76px)] w-64 shrink-0 overflow-y-auto border-r border-parchment-300 p-4 scrollbar-thin lg:block">
           <SidebarNav />
         </aside>
         <main className="min-w-0 flex-1 px-4 py-6 sm:py-8 lg:px-8">{children}</main>
       </div>
 
-      <footer className="mt-8 bg-navy text-parchment/70">
+      <footer className="print-hide mt-8 bg-navy text-parchment/70">
         <div className="meander-light opacity-60" />
         <div className="mx-auto flex max-w-[1440px] flex-col gap-2 px-4 py-6 text-sm sm:flex-row sm:items-center sm:justify-between lg:px-6">
           <p className="flex items-center gap-2.5"><BrandMark size={28} simple className="shrink-0" /><span><span className="font-crest font-bold text-bronze-light">{t('app.name')}</span> — {t('app.footer')}</span></p>
@@ -152,6 +160,9 @@ export default function Layout({ children }: { children: ReactNode }) {
 
       <ResourceViewer />
       {draw && <DrawModal key={draw.grade ?? 'all'} />}
+      {packDialog && <PackDialog />}
+      {packRun && <PackRunBar />}
+      {score.open && <ScoreboardPanel />}
       {editing && <MaterialEditor key={editing.mode === 'edit' ? editing.resource.id : 'new'} />}
     </div>
   );

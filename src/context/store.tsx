@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { builtinResources, isV3Game } from '@/data/resources';
-import { GRADES, RESOURCE_TYPES, type ClassGroup, type Grade, type Resource } from '@/data/types';
+import { GRADES, RESOURCE_TYPES, type ClassGroup, type Grade, type LessonPack, type Resource, type ScoreEntry, type Scoreboard } from '@/data/types';
 import { useI18n } from '@/i18n';
 import { useDialog } from './dialog';
 
@@ -13,9 +13,13 @@ const DB_KEY = 'tarixnoma.db.v2';
 const BM_KEY = 'tarixnoma.bookmarks';
 const LEGACY_CUSTOM_KEY = 'tarixnoma.custom';
 const CLASSES_KEY = 'tarixnoma.classes';
+const PACKS_KEY = 'tarixnoma.packs';
+const SCORE_KEY = 'tarixnoma.score';
+const EXPORT_KEY = 'tarixnoma.lastExport';
 const DB_VERSION = 3;
+const builtinCount = builtinResources().length;
 
-interface DbFile { app: 'tarixnoma'; version: number; savedAt: number; resources: Resource[]; bookmarks?: string[]; classes?: ClassGroup[] }
+interface DbFile { app: 'tarixnoma'; version: number; savedAt: number; resources: Resource[]; bookmarks?: string[]; classes?: ClassGroup[]; packs?: LessonPack[] }
 
 function readJSON<T>(key: string): T | null {
   try {
@@ -55,8 +59,18 @@ function validClasses(data: unknown): ClassGroup[] | null {
       id: c.id, name: c.name, grade: c.grade,
       students: c.students.filter((x: { id?: unknown; name?: unknown }) => typeof x?.id === 'string' && typeof x?.name === 'string'),
       called: Array.isArray(c.called) ? c.called.filter((x: unknown) => typeof x === 'string') : [],
+      history: Array.isArray(c.history) ? c.history.filter((h: { at?: unknown; names?: unknown }) => typeof h?.at === 'number' && Array.isArray(h?.names)).slice(0, 30) : [],
     }));
 }
+
+function validPacks(data: unknown): LessonPack[] | null {
+  if (!Array.isArray(data)) return null;
+  return data
+    .filter((p) => p && typeof p.id === 'string' && typeof p.title === 'string' && GRADES.includes(p.grade) && Array.isArray(p.items))
+    .map((p) => ({ ...p, items: p.items.filter((x: unknown) => typeof x === 'string'), createdAt: p.createdAt ?? Date.now(), updatedAt: p.updatedAt ?? Date.now() }));
+}
+
+const SCORE_DEFAULT: Scoreboard = { open: false, collapsed: false, title: '', entries: [] };
 
 /** Light validation for imported files: keeps only records that look like materials. */
 export function validResources(data: unknown): Resource[] | null {
@@ -102,6 +116,24 @@ interface StoreValue {
   draw: { grade?: Grade } | null;
   openDraw: (grade?: Grade) => void;
   closeDraw: () => void;
+  /* lesson packs */
+  packs: LessonPack[];
+  savePack: (p: LessonPack) => void;
+  requestDeletePack: (p: LessonPack) => Promise<void>;
+  packRun: { packId: string; index: number } | null;
+  startPack: (packId: string, index?: number) => void;
+  stopPack: () => void;
+  packDialog: { resourceId?: string; packId?: string; mode: 'add' | 'edit' | 'new' } | null;
+  setPackDialog: (v: StoreValue['packDialog']) => void;
+  /* scoreboard */
+  score: Scoreboard;
+  setScore: (fn: (s: Scoreboard) => Scoreboard) => void;
+  openScore: (names?: string[]) => void;
+  /* persistence status */
+  lastSaved: number | null;
+  lastExport: number | null;
+  /** true when there are teacher changes newer than the last export */
+  needsBackup: boolean;
 }
 
 const StoreContext = createContext<StoreValue | null>(null);
@@ -115,15 +147,27 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [editing, setEditing] = useState<EditTarget | null>(null);
   const [classes, setClasses] = useState<ClassGroup[]>(() => validClasses(readJSON(CLASSES_KEY)) ?? []);
   const [draw, setDraw] = useState<{ grade?: Grade } | null>(null);
+  const [packs, setPacks] = useState<LessonPack[]>(() => validPacks(readJSON(PACKS_KEY)) ?? []);
+  const [packRun, setPackRun] = useState<{ packId: string; index: number } | null>(null);
+  const [packDialog, setPackDialog] = useState<StoreValue['packDialog']>(null);
+  const [score, setScoreState] = useState<Scoreboard>(() => ({ ...SCORE_DEFAULT, ...(readJSON<Scoreboard>(SCORE_KEY) ?? {}), open: false }));
+  const [lastSaved, setLastSaved] = useState<number | null>(() => readJSON<DbFile>(DB_KEY)?.savedAt ?? null);
+  const [lastExport, setLastExport] = useState<number | null>(() => readJSON<number>(EXPORT_KEY));
+  const [changedAt, setChangedAt] = useState<number>(() => readJSON<DbFile>(DB_KEY)?.savedAt ?? 0);
   const warned = useRef(false);
-  useEffect(() => { writeJSON(CLASSES_KEY, classes); }, [classes]);
+  const firstRun = useRef(true);
+  const stamp = () => { const now = Date.now(); setLastSaved(now); if (!firstRun.current) setChangedAt(now); };
+  useEffect(() => { if (writeJSON(CLASSES_KEY, classes)) stamp(); }, [classes]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (writeJSON(PACKS_KEY, packs)) stamp(); }, [packs]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { writeJSON(SCORE_KEY, score); }, [score]);
+  useEffect(() => { const id = setTimeout(() => { firstRun.current = false; }, 0); return () => clearTimeout(id); }, []);
 
   useEffect(() => {
     const ok = writeJSON(DB_KEY, { app: 'tarixnoma', version: DB_VERSION, savedAt: Date.now(), resources } satisfies DbFile);
-    if (ok) { try { localStorage.removeItem(LEGACY_CUSTOM_KEY); } catch { /* ignore */ } }
+    if (ok) { stamp(); try { localStorage.removeItem(LEGACY_CUSTOM_KEY); } catch { /* ignore */ } }
     if (!ok && !warned.current) { warned.current = true; toast(t('data.storageFull'), 'error'); }
   }, [resources, toast, t]);
-  useEffect(() => { writeJSON(BM_KEY, bookmarks); }, [bookmarks]);
+  useEffect(() => { if (writeJSON(BM_KEY, bookmarks)) stamp(); }, [bookmarks]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const bmSet = useMemo(() => new Set(bookmarks), [bookmarks]);
   const toggleBookmark = useCallback((id: string) => setBookmarks((b) => (b.includes(id) ? b.filter((x) => x !== id) : [id, ...b])), []);
@@ -148,6 +192,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (!yes) return false;
     setResources((list) => list.filter((x) => x.id !== r.id));
     setBookmarks((b) => b.filter((x) => x !== r.id));
+    // keep lesson packs consistent: drop the deleted material from every pack
+    setPacks((ps) => ps.some((p) => p.items.includes(r.id)) ? ps.map((p) => ({ ...p, items: p.items.filter((x) => x !== r.id) })) : ps);
     setActive((a) => (a?.id === r.id ? null : a));
     toast(t('data.deleted'));
     return true;
@@ -162,15 +208,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [confirm, t, toast]);
 
   const exportDb = useCallback(() => {
-    const data: DbFile = { app: 'tarixnoma', version: DB_VERSION, savedAt: Date.now(), resources, bookmarks, classes };
+    const data: DbFile = { app: 'tarixnoma', version: DB_VERSION, savedAt: Date.now(), resources, bookmarks, classes, packs };
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = `tarixnoma-baza-${new Date().toISOString().slice(0, 10)}.json`;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    const now = Date.now();
+    writeJSON(EXPORT_KEY, now); setLastExport(now);
     toast(t('data.exported'));
-  }, [resources, bookmarks, classes, t, toast]);
+  }, [resources, bookmarks, classes, packs, t, toast]);
 
   const importDb = useCallback(async (file: File) => {
     let parsed: unknown;
@@ -185,6 +233,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setBookmarks(Array.isArray(bm) ? bm.filter((x) => ids.has(x)) : (b) => b.filter((x) => ids.has(x)));
     const cls = validClasses((parsed as DbFile).classes);
     if (cls) setClasses(cls);
+    const pk = validPacks((parsed as DbFile).packs);
+    if (pk) setPacks(pk);
+    setPackRun(null);
     setActive(null);
     toast(t('data.imported', { n: list.length }));
   }, [confirm, t, toast]);
@@ -206,6 +257,30 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     draw,
     openDraw: (grade) => setDraw({ grade }),
     closeDraw: () => setDraw(null),
+    packs,
+    savePack: (p) => setPacks((list) => (list.some((x) => x.id === p.id) ? list.map((x) => (x.id === p.id ? p : x)) : [p, ...list])),
+    requestDeletePack: async (p) => {
+      if (!(await confirm({ title: t('packs.deleteTitle'), message: t('packs.deleteText', { name: p.title }), hint: t('packs.deleteHint'), confirmLabel: t('common.delete'), danger: true }))) return;
+      setPacks((list) => list.filter((x) => x.id !== p.id));
+      setPackRun((r) => (r?.packId === p.id ? null : r));
+      toast(t('packs.deleted'));
+    },
+    packRun,
+    startPack: (packId, index = 0) => {
+      setPacks((list) => list.map((x) => (x.id === packId ? { ...x, lastUsed: Date.now() } : x)));
+      setPackRun({ packId, index });
+    },
+    stopPack: () => { setPackRun(null); setActive(null); },
+    packDialog, setPackDialog,
+    score,
+    setScore: (fn) => setScoreState(fn),
+    openScore: (names) => setScoreState((s) => {
+      const have = new Set(s.entries.map((e) => e.name));
+      const added: ScoreEntry[] = (names ?? []).filter((n) => !have.has(n)).map((n) => ({ id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, name: n, score: 0 }));
+      return { ...s, open: true, collapsed: false, entries: [...s.entries, ...added] };
+    }),
+    lastSaved, lastExport,
+    needsBackup: changedAt > (lastExport ?? 0) && (resources.some((r) => r.custom || r.edited) || packs.length > 0 || classes.length > 0 || resources.length < builtinCount),
   };
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }

@@ -7,6 +7,7 @@ import HomePage from '@/pages/HomePage';
 import GradePage from '@/pages/GradePage';
 import SearchPage from '@/pages/SearchPage';
 import BookmarksPage from '@/pages/BookmarksPage';
+import PacksPage from '@/pages/PacksPage';
 
 export default function App() {
   return (
@@ -20,6 +21,7 @@ export default function App() {
               <Route path="/grade/:grade" element={<GradePage />} />
               <Route path="/search" element={<SearchPage />} />
               <Route path="/bookmarks" element={<BookmarksPage />} />
+              <Route path="/packs" element={<PacksPage />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </Layout>

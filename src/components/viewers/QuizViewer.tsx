@@ -2,11 +2,12 @@ import { useMemo, useState } from 'react';
 import { Check, ChevronLeft, ChevronRight, Eye, KeyRound, MonitorPlay, Printer, RotateCcw, Trophy, UserCheck, X } from 'lucide-react';
 import type { HistEvent, MCQ, Resource } from '@/data/types';
 import { useI18n } from '@/i18n';
-import { openPrint, quizHtml, shuffle, shuffleStable } from '@/lib/export';
+import { shuffle, shuffleStable } from '@/lib/export';
+import { QuizSheet, printNow } from '../PrintSheet';
 import Modal, { useFullscreen } from '../Modal';
 import ResourceActions from '../ResourceActions';
 import OrderList from '@/games/OrderList';
-import DrawButton from '../DrawButton';
+import DrawButton, { ScoreButton } from '../DrawButton';
 
 type Mode = 'menu' | 'self' | 'classroom';
 type Step = { kind: 'mcq'; q: MCQ } | { kind: 'chrono'; events: HistEvent[] };
@@ -21,20 +22,23 @@ function useSteps(r: Resource): Step[] {
 }
 
 export default function QuizViewer({ r, onClose }: { r: Resource; onClose: () => void }) {
-  const { t, tr, lang } = useI18n();
+  const { t, tr } = useI18n();
   const steps = useSteps(r);
   const [mode, setMode] = useState<Mode>('menu');
   const [runKey, setRunKey] = useState(0);
+  const [withKey, setWithKey] = useState(false);
+  const print = (k: boolean) => { setWithKey(k); printNow(); };
 
   if (mode === 'classroom') return <Classroom key={runKey} r={r} steps={steps} onExit={() => setMode('menu')} />;
 
   return (
-    <Modal title={tr(r.title)} subtitle={`${t('grade.label', { n: r.grade })} · ${t('common.questionsCount', { n: steps.length })}`} onClose={onClose} actions={<><DrawButton grade={r.grade} /><ResourceActions r={r} /></>}>
+    <Modal title={tr(r.title)} subtitle={`${t('grade.label', { n: r.grade })} · ${t('common.questionsCount', { n: steps.length })}`} onClose={onClose} actions={<><ScoreButton /><DrawButton grade={r.grade} /><ResourceActions r={r} /></>}>
       <div className="sticky top-0 z-10 flex flex-wrap gap-2 border-b border-parchment-300 bg-parchment-100/95 px-4 py-2.5 backdrop-blur sm:px-6">
         <button className={mode === 'self' ? 'btn-primary' : 'btn-outline'} onClick={() => { setRunKey((k) => k + 1); setMode('self'); }}><UserCheck size={16} />{t('quiz.selfCheck')}</button>
         <button className="btn-gold" onClick={() => { setRunKey((k) => k + 1); setMode('classroom'); }}><MonitorPlay size={16} />{t('quiz.classroom')}</button>
-        <button className="btn-outline" onClick={() => openPrint(quizHtml(r, t, tr, lang, false))}><Printer size={16} />{t('common.print')}</button>
-        <button className="btn-ghost" onClick={() => openPrint(quizHtml(r, t, tr, lang, true))}><KeyRound size={16} />{t('quiz.answerKey')}</button>
+        <button className="btn-outline" onClick={() => print(false)}><Printer size={16} />{t('print.printSheet')}</button>
+        <button className="btn-ghost" onClick={() => print(true)}><KeyRound size={16} />{t('quiz.answerKey')}</button>
+        <QuizSheet r={r} withKey={withKey} />
       </div>
       {mode === 'menu' ? <Preview steps={steps} /> : <SelfCheck key={runKey} steps={steps} onRestart={() => setRunKey((k) => k + 1)} />}
     </Modal>
@@ -191,6 +195,7 @@ function Classroom({ r, steps, onExit }: { r: Resource; steps: Step[]; onExit: (
           <p className="truncate font-display text-lg">{tr(r.title)}</p>
         </div>
         <span className="hidden font-crest text-lg text-bronze-light sm:inline">{t('common.score')}: {p.score} / {steps.length}</span>
+        <ScoreButton dark />
         <DrawButton grade={r.grade} dark />
         <button className="rounded-lg p-2 hover:bg-white/10" onClick={fs.toggle} title={t('common.fullscreen')}>{fs.isFs ? '⤡' : '⤢'}</button>
         <button className="rounded-lg p-2 hover:bg-white/10" onClick={async () => { if (document.fullscreenElement) await document.exitFullscreen(); onExit(); }} aria-label={t('common.close')}><X /></button>
