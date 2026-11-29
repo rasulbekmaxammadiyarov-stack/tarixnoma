@@ -264,6 +264,7 @@ export function haystack(r: Resource) {
   const parts: string[] = [];
   const add = (x?: L) => { if (x) parts.push(x.uz, x.kaa, ruOf(x)); };
   add(r.title); add(r.description); add(r.era); r.tags.forEach(add);
+  if (r.file) parts.push(r.file.name, r.file.ext);
   r.objectives?.forEach(add);
   r.events?.forEach((e) => { parts.push(String(Math.abs(e.year))); add(e.text); });
   r.terms?.forEach((x) => { add(x.term); add(x.def); });

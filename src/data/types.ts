@@ -18,7 +18,7 @@ export const RESOURCE_TYPES: ResourceType[] = ['lesson', 'slides', 'video', 'qui
 
 export interface HistEvent { year: number; /** display label, e.g. "1370" or "mil. avv. 329" */ label?: L; text: L }
 export interface Term { term: L; def: L }
-export interface MCQ { q: L; options: L[]; answer: number }
+export interface MCQ { q: L; options: L[]; answer: number; /** optional explanation shown after answering */ explain?: L }
 
 export interface Topic {
   id: string;
@@ -81,6 +81,25 @@ export interface ChoiceItem {
 /** "Yo‘nalish bo‘ylab sayohat": stops of a historical route in the right order. */
 export interface RouteItem { title: L; stops: L[]; note?: L }
 
+/** Kind of an uploaded material file. */
+export type FileKind = 'video' | 'slides' | 'quiz';
+/**
+ * An uploaded file attached to a material. The bytes live in Supabase Storage (cloud mode, private
+ * bucket "materials", key "<material id>/<file>") or in this browser's IndexedDB (local mode);
+ * the material record only keeps this metadata.
+ */
+export interface FileRef {
+  key: string;
+  name: string;
+  size: number;
+  mime: string;
+  /** lower-case extension without the dot: mp4, webm, mov, pdf, pptx, ppt, json, csv, xlsx */
+  ext: string;
+  kind: FileKind;
+  store: 'cloud' | 'local';
+  uploadedAt: number;
+}
+
 /** A class or group (e.g. "7-A") with its students, for the random draw. */
 export interface Student { id: string; name: string }
 export interface DrawRecord { at: number; names: string[]; purpose: 'board' | 'test' | 'game' }
@@ -140,6 +159,10 @@ export interface Resource {
   /** created by the teacher via the add form */
   custom?: boolean;
   url?: string;
+  /** uploaded file (video / slides / original test file) */
+  file?: FileRef;
+  /** language of the material itself; undefined = all three languages */
+  lang?: Lang;
   durationMin?: number;
   /** key dates (lesson, video) or timeline game events */
   events?: HistEvent[];

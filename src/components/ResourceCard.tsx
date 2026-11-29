@@ -1,4 +1,4 @@
-import { Clock, Crown, Layers, ListChecks, PenLine, Sparkles, UserRound } from 'lucide-react';
+import { Clock, Crown, Languages, Layers, ListChecks, Paperclip, PenLine, Sparkles, UserRound } from 'lucide-react';
 import type { Resource } from '@/data/types';
 import { useI18n } from '@/i18n';
 import { useStore } from '@/context/store';
@@ -33,7 +33,8 @@ function Thumb({ r }: { r: Resource }) {
           ? <span className="tnum font-crest text-[1.6rem] font-bold leading-none drop-shadow">{tr(r.era)}</span>
           : <span className="font-crest text-sm font-bold uppercase tracking-[0.2em] text-parchment/85">{t('grade.label', { n: r.grade })}</span>}
         <span className="flex gap-1">
-          {r.type === 'slides' && r.slides && <span className="chip tnum border-white/20 bg-black/30 text-parchment"><Layers size={12} />{r.slides.length}</span>}
+          {r.file && <span className="chip tnum border-white/20 bg-black/40 text-parchment" data-file-badge><Paperclip size={12} />{r.file.ext.toUpperCase()}</span>}
+          {r.type === 'slides' && r.slides && !r.file && <span className="chip tnum border-white/20 bg-black/30 text-parchment"><Layers size={12} />{r.slides.length}</span>}
           {r.type === 'video' && r.durationMin && <span className="chip tnum border-white/20 bg-black/40 text-parchment"><Clock size={12} />{r.durationMin}:00</span>}
           {r.type === 'quiz' && r.quiz && <span className="chip tnum border-white/20 bg-black/30 text-parchment"><ListChecks size={12} />{r.quiz.mcq.length + (r.quiz.chrono?.length ? 1 : 0)}</span>}
         </span>
@@ -63,6 +64,7 @@ export default function ResourceCard({ r, showGrade = false }: { r: Resource; sh
           {showGrade && <span className="chip">{t('grade.label', { n: r.grade })}</span>}
           {r.custom && <span className="chip border-bronze/30 bg-bronze-pale text-bronze-dark"><UserRound size={11} />{t('common.custom')}</span>}
           {r.edited && <span className="chip border-navy-300 bg-navy-50 text-navy-700"><PenLine size={11} />{t('common.edited')}</span>}
+          {r.lang && <span className="chip"><Languages size={11} />{r.lang === 'kaa' ? 'QQ' : r.lang.toUpperCase()}</span>}
           {r.tier === 'pro' && <span className="chip border-bronze bg-gradient-to-r from-bronze-pale to-amber-100 font-bold text-bronze-dark"><Crown size={11} />PRO</span>}
         </div>
         <h3 className="line-clamp-2 font-display text-[1.05rem] font-semibold leading-snug text-navy transition group-hover:text-bronze-dark">{tr(r.title)}</h3>

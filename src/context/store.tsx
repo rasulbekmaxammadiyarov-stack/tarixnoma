@@ -5,6 +5,7 @@ import { useI18n } from '@/i18n';
 import { useDialog } from './dialog';
 import { useAuth } from '@/auth/AuthContext';
 import { remoteMaterials } from '@/lib/remoteMaterials';
+import { deleteFile } from '@/lib/files';
 
 /*
  * Local database. On first visit every built-in template material is copied into
@@ -259,6 +260,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setPacks((ps) => ps.some((p) => p.items.includes(r.id)) ? ps.map((p) => ({ ...p, items: p.items.filter((x) => x !== r.id) })) : ps);
     setActive((a) => (a?.id === r.id ? null : a));
     pushCloud(() => remoteMaterials!.remove(r.id));
+    // the uploaded file goes with the material
+    if (r.file) void deleteFile(r.file);
     toast(t('data.deleted'));
     return true;
   }, [confirm, t, toast, pushCloud]);

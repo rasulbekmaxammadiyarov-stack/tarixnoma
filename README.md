@@ -86,6 +86,32 @@ optional sound (Web Audio) and confetti, 1 or 2 students (duel), three purposes
 (board / test / game) and a no-repeat queue. Rosters are stored in `tarixnoma.classes` and are
 part of the database export/import.
 
+## Uploading files (video, slides, tests)
+
+«Material qo‘shish» keeps manual entry and links, and adds **file upload** for each type
+(`src/components/editor/FileUpload.tsx`, `src/lib/files.ts`):
+
+| Type | Files | Shown as |
+|---|---|---|
+| Video | .mp4, .webm, .mov — up to 50 MB | the site's own player (any proportion kept, no download button for viewers); length is read automatically |
+| Slides | .pdf, .pptx, .ppt — up to 50 MB | **PDF**: page-by-page deck on canvas (keys ←/→, click edges, full screen for projectors), the original design stays intact. **PPTX**: safe in-browser text view of the slides + optional «Office Online» view (cloud only, sends a 1-hour link to Microsoft). **PPT**: clear advice to save as PDF |
+| Test | .json, .csv, .xlsx — up to 5 MB | parsed into interactive questions with options, right answer and explanation; a preview lists the questions and row-level errors before they are added (templates: CSV / JSON buttons) |
+
+Test file columns (CSV/XLSX, first row = headers, any of the names): `question / savol / soraw / вопрос`
+(or `question_uz`, `question_kaa`, `question_ru`), `A`–`F` (or `option1…6`), `answer / javob / juwap / ответ`
+(A–F, 1–6 or the option text), `explain / izoh / túsinik / пояснение`. JSON: `{ "questions": [{ "question", "options": [], "answer", "explain" }] }`,
+texts may be strings or `{ "uz", "kaa", "ru" }`.
+
+Type and size are checked before upload, a progress bar shows the upload, and replaced, removed or
+abandoned uploads (editor cancelled) are deleted again; deleting a material deletes its file.
+Metadata (file name, size, type, date, grade, topic, material language, PRO/free) lives on the
+material record, so files work with filters, search, bookmarks, lesson packs and the PRO rules.
+
+- **Cloud mode**: private Supabase Storage bucket `materials` (`supabase/schema.sql`, section 7).
+  Only admins write; a file can be read exactly when its material can (free / PRO with paid mode);
+  files open through signed URLs that expire after an hour.
+- **Local mode**: files are kept in this browser's IndexedDB (not included in the JSON export).
+
 ## Teacher workflow
 
 - **Dars to‘plamlari** (`/packs`): bundle materials into an ordered lesson pack; "Darsni boshlash"

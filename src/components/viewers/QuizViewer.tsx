@@ -12,7 +12,7 @@ import DrawButton, { ScoreButton } from '../DrawButton';
 
 type Mode = 'menu' | 'self' | 'classroom';
 type Step = { kind: 'mcq'; q: MCQ } | { kind: 'chrono'; events: HistEvent[] };
-const LETTERS = 'ABCD';
+const LETTERS = 'ABCDEF';
 
 function useSteps(r: Resource): Step[] {
   return useMemo(() => {
@@ -144,7 +144,7 @@ function StepView({ step, i, p, big, revealed }: { step: Step; i: number; p: Ret
 }
 
 function SelfCheck({ steps, onRestart }: { steps: Step[]; onRestart: () => void }) {
-  const { t } = useI18n();
+  const { t, tr } = useI18n();
   const p = usePlayer(steps);
   if (!steps.length) return null;
   if (p.done) return <ResultCard score={p.score} total={steps.length} onRestart={onRestart} />;
@@ -156,6 +156,7 @@ function SelfCheck({ steps, onRestart }: { steps: Step[]; onRestart: () => void 
       <Progress i={p.idx} total={steps.length} />
       <div key={p.idx} className="animate-fade-in"><StepView step={step} i={p.idx} p={p} /></div>
       {answered && <p className={`mt-4 font-semibold ${p.isCorrect(p.idx) ? 'text-emerald-700' : 'text-red-600'}`}>{p.isCorrect(p.idx) ? t('common.correct') : t('common.wrong')}</p>}
+      {answered && step.kind === 'mcq' && step.q.explain && tr(step.q.explain) && <p className="mt-2 rounded-lg border-l-4 border-bronze-light bg-bronze-pale px-3 py-2 text-sm text-ink" data-explain>{tr(step.q.explain)}</p>}
       <div className="mt-5 flex justify-end gap-2">
         {step.kind === 'chrono' && !answered && <button className="btn-primary" onClick={() => p.setCheckedChrono((c) => ({ ...c, [p.idx]: true }))}><Check size={16} />{t('common.check')}</button>}
         {answered && (last

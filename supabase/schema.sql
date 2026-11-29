@@ -181,3 +181,35 @@ revoke execute on function public.claim_admin(text), public.admin_set_password(u
 grant  execute on function public.claim_admin(text), public.admin_set_password(uuid, text),
   public.admin_delete_user(uuid), public.is_admin(), public.is_approved(), public.is_pro() to authenticated;
 grant  execute on function public.admin_exists() to anon, authenticated;
+
+-- 7. Uploaded material files (Storage) ------------------------------------------------------------
+-- Private bucket; files live under "<material id>/<file>". Reading a file is allowed exactly when the
+-- user may read that material row (approval + PRO / paid-mode rules come from the materials RLS);
+-- admins always. Only admins upload, replace or delete. The app uses short-lived signed URLs.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('materials', 'materials', false, 52428800, array[
+  'video/mp4', 'video/webm', 'video/quicktime',
+  'application/pdf',
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  'application/vnd.ms-powerpoint',
+  'application/json', 'text/csv',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+])
+on conflict (id) do update set public = false, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists "materials files read" on storage.objects;
+drop policy if exists "materials files insert" on storage.objects;
+drop policy if exists "materials files update" on storage.objects;
+drop policy if exists "materials files delete" on storage.objects;
+create policy "materials files read" on storage.objects for select to authenticated using (
+  bucket_id = 'materials' and (
+    (select public.is_admin())
+    or exists (select 1 from public.materials m where m.id = (storage.foldername(name))[1])
+  )
+);
+create policy "materials files insert" on storage.objects for insert to authenticated
+  with check (bucket_id = 'materials' and (select public.is_admin()));
+create policy "materials files update" on storage.objects for update to authenticated
+  using (bucket_id = 'materials' and (select public.is_admin())) with check (bucket_id = 'materials' and (select public.is_admin()));
+create policy "materials files delete" on storage.objects for delete to authenticated
+  using (bucket_id = 'materials' and (select public.is_admin()));

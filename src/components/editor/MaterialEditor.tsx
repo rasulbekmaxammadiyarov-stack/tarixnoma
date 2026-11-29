@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useMemo, useRef, useState, type FormEvent } from 'react';
 import { Pencil, Plus, Save } from 'lucide-react';
 import { useI18n } from '@/i18n';
 import { useStore } from '@/context/store';
@@ -6,11 +6,15 @@ import { useDialog } from '@/context/dialog';
 import { CITIES } from '@/data/games';
 import { ruText } from '@/i18n/ruContent';
 import { DEFAULT_EQUIPMENT, DEFAULT_HOMEWORK, DEFAULT_NOTES, defaultStages } from '@/data/resources';
-import { GRADES, RESOURCE_TYPES, hasTracks, l, type ChoiceItem, type GameKind, type Grade, type L, type MCQ, type Resource, type ResourceType, type Track } from '@/data/types';
+import { GRADES, RESOURCE_TYPES, hasTracks, l, type ChoiceItem, type FileRef, type GameKind, type Grade, type L, type MCQ, type Resource, type ResourceType, type Track } from '@/data/types';
 import { CATEGORY_LABEL, GAME_CATEGORIES, GAME_META, META } from '@/data/gameMeta';
 import Modal from '../Modal';
 import TypeIcon from '../TypeIcon';
 import { BiInput, BiLines, EventsEditor, ListEditor, Section, TermsEditor } from './fields';
+import { FileField, QuizImport } from './FileUpload';
+import { deleteFile } from '@/lib/files';
+import { TOPICS } from '@/data/topics';
+import { LANGS } from '@/data/types';
 
 const blank = () => l('', '');
 const emptyQ = (): MCQ => ({ q: blank(), options: [blank(), blank(), blank(), blank()], answer: 0 });
@@ -90,7 +94,7 @@ function clean(r: Resource): Resource {
       mcq: out.quiz.mcq.filter((q) => hasText(q.q) && q.options.filter(hasText).length >= 2).map((q) => {
         const kept = q.options.map((o, i) => ({ o, i })).filter(({ o }) => hasText(o));
         const answer = Math.max(0, kept.findIndex(({ i }) => i === q.answer));
-        return { ...q, options: kept.map(({ o }) => o), answer };
+        return { ...q, options: kept.map(({ o }) => o), answer, explain: hasText(q.explain) ? q.explain : undefined };
       }),
       chrono: (out.quiz.chrono ?? []).filter((e) => hasText(e.text)),
     };
@@ -119,6 +123,18 @@ export default function MaterialEditor() {
     } as Resource);
   }, [editing]);
   const [draft, setDraft] = useState<Resource>(initial);
+  // id used for uploads before a new material is saved
+  const newId = useMemo(() => `custom-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, [editing]);
+  const materialId = isEdit ? draft.id : newId;
+  // files uploaded in this editing session (removed again if not kept)
+  const sessionFiles = useRef<FileRef[]>([]);
+  const setFile = (ref: FileRef | undefined) => { if (ref) sessionFiles.current.push(ref); set({ file: ref }); };
+  /** after saving / cancelling: delete uploads that are not the material's file any more */
+  const cleanupFiles = (kept?: FileRef) => {
+    for (const f of sessionFiles.current) if (f.key !== kept?.key) void deleteFile(f);
+    if (initial.file && initial.file.key !== kept?.key) void deleteFile(initial.file);
+    sessionFiles.current = [];
+  };
   const [error, setError] = useState('');
   const set = (patch: Partial<Resource>) => setDraft((d) => ({ ...d, ...patch }));
   const dirty = JSON.stringify(draft) !== JSON.stringify(initial);
@@ -139,7 +155,11 @@ export default function MaterialEditor() {
   };
 
   const tryClose = async () => {
-    if (!dirty || (await confirm({ title: t('confirm.discardTitle'), message: t('confirm.discard'), confirmLabel: t('common.close'), danger: true }))) closeEditor();
+    if (!dirty || (await confirm({ title: t('confirm.discardTitle'), message: t('confirm.discard'), confirmLabel: t('common.close'), danger: true }))) {
+      for (const f of sessionFiles.current) void deleteFile(f);
+      sessionFiles.current = [];
+      closeEditor();
+    }
   };
 
   const submit = (e: FormEvent) => {
@@ -156,8 +176,13 @@ export default function MaterialEditor() {
     if (isEdit) {
       if (r.builtin) r.edited = true;
     } else {
-      r = { ...r, id: `custom-${now.toString(36)}${Math.random().toString(36).slice(2, 6)}`, custom: true, createdAt: now };
+      r = { ...r, id: newId, custom: true, createdAt: now };
     }
+    // a file only belongs to its own material type (video → video, slides → slides, test file → test)
+    if (r.file && r.file.kind !== r.type) delete r.file;
+    if (!r.lang) delete r.lang;
+    if (!r.topicId) delete r.topicId;
+    cleanupFiles(r.file);
     saveResource(r);
     closeEditor();
     toast(isEdit ? t('data.saved') : t('data.added'));
@@ -239,6 +264,22 @@ export default function MaterialEditor() {
             </div>
             <span className="text-[11px] text-navy-500">{t('tier.editorHint')}</span>
           </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="block">
+              <span className="label">{t('files.topic')}</span>
+              <select className="input" value={draft.topicId ?? ''} onChange={(e) => set({ topicId: e.target.value || undefined })} data-topic-select>
+                <option value="">{t('files.noTopic')}</option>
+                {TOPICS.filter((x) => x.grade === draft.grade).map((x) => <option key={x.id} value={x.id}>{tr(x.title)}</option>)}
+              </select>
+            </label>
+            <label className="block">
+              <span className="label">{t('files.materialLang')}</span>
+              <select className="input" value={draft.lang ?? ''} onChange={(e) => set({ lang: (e.target.value || undefined) as Resource['lang'] })} data-lang-select>
+                <option value="">{t('files.allLangs')}</option>
+                {LANGS.map((x) => <option key={x} value={x}>{t(`files.lang_${x}`)}</option>)}
+              </select>
+            </label>
+          </div>
           <div id="editor-title">
             <BiInput label={t('editor.titleField')} required value={draft.title} onChange={(title) => { set({ title }); setError(''); }} placeholder="Amir Temur davlatining boshqaruv tizimi" />
             {error && <span className="mt-1 block text-xs font-medium text-red-600">{error}</span>}
@@ -291,6 +332,11 @@ export default function MaterialEditor() {
           )}
 
           {draft.type === 'slides' && (
+            <FileField kind="slides" value={draft.file?.kind === 'slides' ? draft.file : undefined} materialId={materialId}
+              onUploaded={(ref) => setFile(ref)} onRemove={() => set({ file: undefined })} />
+          )}
+          {draft.type === 'slides' && <p className="text-xs text-navy-500">{t('files.orManualSlides')}</p>}
+          {draft.type === 'slides' && (
             <ListEditor label={t('editor.slides')} addLabel={`${t('common.add')}: ${t('editor.slide')}`} items={draft.slides ?? []} onChange={(slides) => set({ slides })}
               make={() => ({ title: blank(), bullets: [] })}
               render={(s, setS, i) => (
@@ -302,11 +348,21 @@ export default function MaterialEditor() {
           )}
 
           {draft.type === 'video' && (
-            <EventsEditor label={t('editor.events')} items={draft.events ?? []} onChange={(events) => set({ events })} />
+            <>
+              <FileField kind="video" value={draft.file?.kind === 'video' ? draft.file : undefined} materialId={materialId}
+                onUploaded={(ref, { minutes }) => { setFile(ref); if (minutes && !draft.durationMin) set({ durationMin: minutes }); }} onRemove={() => set({ file: undefined })} />
+              <p className="text-xs text-navy-500">{t('files.orLink')}</p>
+              <EventsEditor label={t('editor.events')} items={draft.events ?? []} onChange={(events) => set({ events })} />
+            </>
           )}
 
           {draft.type === 'quiz' && draft.quiz && (
             <>
+              <QuizImport materialId={materialId} file={draft.file?.kind === 'quiz' ? draft.file : undefined} onFile={(ref) => (ref ? setFile(ref) : set({ file: undefined }))}
+                onApply={(qs, mode) => setDraft((d) => {
+                  const keep = mode === 'append' ? (d.quiz?.mcq ?? []).filter((q) => q.q.uz.trim() || q.q.kaa.trim()) : [];
+                  return { ...d, quiz: { mcq: [...keep, ...qs], chrono: d.quiz?.chrono ?? [] } };
+                })} />
               <ListEditor label={t('editor.questions')} addLabel={`${t('common.add')}: ${t('editor.question')}`} items={draft.quiz.mcq}
                 onChange={(mcq) => set({ quiz: { ...draft.quiz!, mcq } })} make={emptyQ}
                 render={(q, setQ, qi) => (
@@ -318,12 +374,13 @@ export default function MaterialEditor() {
                         <div key={oi} className="flex items-start gap-2">
                           <label className={`mt-1.5 flex shrink-0 cursor-pointer items-center gap-1 rounded-md px-1.5 py-1 text-xs font-bold ${q.answer === oi ? 'bg-emerald-600 text-white' : 'bg-parchment-200 text-navy-500'}`} title={t('editor.correct')}>
                             <input type="radio" className="accent-emerald-600" name={`ans-${qi}`} checked={q.answer === oi} onChange={() => setQ({ ...q, answer: oi })} />
-                            {'ABCD'[oi]}
+                            {'ABCDEF'[oi]}
                           </label>
                           <div className="flex-1"><BiInput value={o} onChange={(v) => setQ({ ...q, options: q.options.map((y, j) => (j === oi ? v : y)) })} placeholder={t('editor.option', { n: oi + 1 })} /></div>
                         </div>
                       ))}
                     </div>
+                    <BiInput value={q.explain} onChange={(v) => setQ({ ...q, explain: v })} placeholder={t('files.explainField')} multiline rows={1} />
                   </div>
                 )} />
               <EventsEditor label={t('editor.chrono')} items={draft.quiz.chrono ?? []} onChange={(chrono) => set({ quiz: { ...draft.quiz!, chrono } })} />
