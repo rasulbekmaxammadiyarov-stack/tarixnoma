@@ -6,7 +6,8 @@ import { useDialog } from '@/context/dialog';
 import { CITIES } from '@/data/games';
 import { ruText } from '@/i18n/ruContent';
 import { DEFAULT_EQUIPMENT, DEFAULT_HOMEWORK, DEFAULT_NOTES, defaultStages } from '@/data/resources';
-import { GAME_KINDS, GRADES, RESOURCE_TYPES, hasTracks, l, type GameKind, type Grade, type L, type MCQ, type Resource, type ResourceType, type Track } from '@/data/types';
+import { GRADES, RESOURCE_TYPES, hasTracks, l, type ChoiceItem, type GameKind, type Grade, type L, type MCQ, type Resource, type ResourceType, type Track } from '@/data/types';
+import { CATEGORY_LABEL, GAME_CATEGORIES, GAME_META, META } from '@/data/gameMeta';
 import Modal from '../Modal';
 import TypeIcon from '../TypeIcon';
 import { BiInput, BiLines, EventsEditor, ListEditor, Section, TermsEditor } from './fields';
@@ -16,6 +17,8 @@ const emptyQ = (): MCQ => ({ q: blank(), options: [blank(), blank(), blank(), bl
 const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x));
 
 /** Make sure the structures a type needs exist (used for new materials and type switches). */
+const emptyChoice = (): ChoiceItem => ({ q: blank(), options: [blank(), blank()], answer: 0, explain: blank() });
+
 function withTypeDefaults(d: Resource): Resource {
   const r = { ...d };
   if (r.type === 'lesson') {
@@ -28,13 +31,17 @@ function withTypeDefaults(d: Resource): Resource {
   if (r.type === 'video') { r.events ??= []; r.durationMin ??= 10; }
   if (r.type === 'quiz') r.quiz ??= { mcq: [emptyQ()], chrono: [] };
   if (r.type === 'game') {
-    if (r.game === 'timeline') r.events ??= [];
-    if (r.game === 'matching') r.terms ??= [];
-    if (r.game === 'era') { r.eras ??= []; r.mapQuestions ??= []; }
-    if (r.game === 'whoami') r.persons ??= [{ answer: blank(), facts: [], distractors: [] }];
-    if (r.game === 'truefalse') r.statements ??= [{ text: blank(), isTrue: true, explain: blank() }];
-    if (r.game === 'chest') r.words ??= [{ answer: blank(), clue: blank() }];
-    if (r.game === 'source') r.quotes ??= [{ text: blank(), answer: blank(), distractors: [], note: blank() }];
+    const engine = r.game ? META[r.game]?.engine : undefined;
+    if (engine === 'timeline') r.events ??= [];
+    if (engine === 'matching') r.terms ??= [];
+    if (engine === 'era') { r.eras ??= []; r.mapQuestions ??= []; }
+    if (engine === 'map') r.mapQuestions ??= [];
+    if (engine === 'whoami') r.persons ??= [{ answer: blank(), facts: [], distractors: [] }];
+    if (engine === 'truefalse') r.statements ??= [{ text: blank(), isTrue: true, explain: blank() }];
+    if (engine === 'chest') r.words ??= [{ answer: blank(), clue: blank() }];
+    if (engine === 'source') r.quotes ??= [{ text: blank(), answer: blank(), distractors: [], note: blank() }];
+    if (engine === 'choice') r.rounds ??= [emptyChoice()];
+    if (engine === 'route') r.routes ??= [{ title: blank(), stops: [] }];
   }
   return r;
 }
@@ -99,7 +106,7 @@ function clean(r: Resource): Resource {
 }
 
 export default function MaterialEditor() {
-  const { t } = useI18n();
+  const { t, tr } = useI18n();
   const { editing, closeEditor, saveResource, open } = useStore();
   const { confirm, toast } = useDialog();
   const isEdit = editing?.mode === 'edit';
@@ -158,7 +165,16 @@ export default function MaterialEditor() {
   };
 
   const trackOptions: Track[] = hasTracks(draft.grade) ? (draft.type === 'game' ? ['uzbekistan', 'world', 'general'] : ['uzbekistan', 'world']) : ['general'];
-  const gameKinds: (GameKind | 'link')[] = [...GAME_KINDS, 'link'];
+  const engine = draft.game ? META[draft.game]?.engine : undefined;
+  const KindButton = ({ k, label }: { k: GameKind | 'link'; label: string }) => {
+    const on = (draft.game ?? 'link') === k;
+    return (
+      <button type="button" aria-pressed={on} onClick={() => setDraft((d) => withTypeDefaults({ ...d, game: k === 'link' ? undefined : k }))}
+        className={`rounded-lg border-2 px-2.5 py-1 text-[13px] font-semibold ${on ? 'border-bronze bg-bronze-pale text-bronze-dark' : 'border-parchment-300 text-navy-500 hover:border-bronze/50'}`}>
+        {label}
+      </button>
+    );
+  };
   const stagesTotal = (draft.stages ?? []).reduce((a, s) => a + (Number(s.min) || 0), 0);
 
   return (
@@ -318,23 +334,24 @@ export default function MaterialEditor() {
             <>
               <div>
                 <span className="label">{t('editor.gameKind')}</span>
-                <div className="flex flex-wrap gap-2">
-                  {gameKinds.map((k) => {
-                    const on = (draft.game ?? 'link') === k;
-                    return (
-                      <button type="button" key={k} aria-pressed={on} onClick={() => setDraft((d) => withTypeDefaults({ ...d, game: k === 'link' ? undefined : k }))}
-                        className={`rounded-lg border-2 px-3 py-1.5 text-sm font-semibold ${on ? 'border-bronze bg-bronze-pale text-bronze-dark' : 'border-parchment-300 text-navy-500 hover:border-bronze/50'}`}>
-                        {t(`tabsGame.${k}`)}
-                      </button>
-                    );
-                  })}
+                <div className="space-y-2">
+                  {GAME_CATEGORIES.map((c) => (
+                    <div key={c}>
+                      <p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-navy-500">{tr(CATEGORY_LABEL[c])}</p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {GAME_META.filter((g) => g.cat === c).map((g) => <KindButton key={g.kind} k={g.kind} label={tr(g.title)} />)}
+                      </div>
+                    </div>
+                  ))}
+                  <KindButton k="link" label={t('tabsGame.link')} />
                 </div>
               </div>
-              {draft.game === 'timeline' && <EventsEditor label={t('editor.timelineEvents')} items={draft.events ?? []} onChange={(events) => set({ events })} />}
-              {draft.game === 'matching' && <TermsEditor label={t('editor.pairs')} items={draft.terms ?? []} onChange={(terms) => set({ terms })} />}
-              {draft.game === 'era' && (
+              {draft.game && META[draft.game] && <p className="rounded-lg bg-parchment-100 px-3 py-2 text-sm text-ink">{tr(META[draft.game].rules)}</p>}
+              {engine === 'timeline' && <EventsEditor label={t('editor.timelineEvents')} items={draft.events ?? []} onChange={(events) => set({ events })} />}
+              {engine === 'matching' && <TermsEditor label={t('editor.pairs')} items={draft.terms ?? []} onChange={(terms) => set({ terms })} />}
+              {(engine === 'era' || engine === 'map') && (
                 <>
-                  <ListEditor label={t('editor.eras')} items={draft.eras ?? []} onChange={(eras) => set({ eras })}
+                  {engine === 'era' && <ListEditor label={t('editor.eras')} items={draft.eras ?? []} onChange={(eras) => set({ eras })}
                     make={() => ({ id: `era-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, name: blank(), period: '', clues: [] })}
                     render={(e, setE) => (
                       <div className="space-y-2">
@@ -344,7 +361,7 @@ export default function MaterialEditor() {
                         </div>
                         <BiLines label={t('editor.clues')} value={e.clues} onChange={(clues) => setE({ ...e, clues })} rows={3} />
                       </div>
-                    )} />
+                    )} />}
                   <ListEditor label={t('editor.mapQuestions')} items={draft.mapQuestions ?? []} onChange={(mapQuestions) => set({ mapQuestions })}
                     make={() => ({ city: CITIES[0].id, prompt: blank() })}
                     render={(q, setQ) => (
@@ -357,7 +374,7 @@ export default function MaterialEditor() {
                     )} />
                 </>
               )}
-              {draft.game === 'whoami' && (
+              {engine === 'whoami' && (
                 <ListEditor label={t('editor.persons')} items={draft.persons ?? []} onChange={(persons) => set({ persons })}
                   make={() => ({ answer: blank(), facts: [], distractors: [] })}
                   render={(p, setP) => (
@@ -368,7 +385,7 @@ export default function MaterialEditor() {
                     </div>
                   )} />
               )}
-              {draft.game === 'truefalse' && (
+              {engine === 'truefalse' && (
                 <ListEditor label={t('editor.statements')} items={draft.statements ?? []} onChange={(statements) => set({ statements })}
                   make={() => ({ text: blank(), isTrue: true, explain: blank() })}
                   render={(x, setX) => (
@@ -386,7 +403,7 @@ export default function MaterialEditor() {
                     </div>
                   )} />
               )}
-              {draft.game === 'chest' && (
+              {engine === 'chest' && (
                 <ListEditor label={t('editor.words')} items={draft.words ?? []} onChange={(words) => set({ words })}
                   make={() => ({ answer: blank(), clue: blank() })}
                   render={(x, setX) => (
@@ -396,7 +413,7 @@ export default function MaterialEditor() {
                     </div>
                   )} />
               )}
-              {draft.game === 'source' && (
+              {engine === 'source' && (
                 <ListEditor label={t('editor.quotes')} items={draft.quotes ?? []} onChange={(quotes) => set({ quotes })}
                   make={() => ({ text: blank(), answer: blank(), distractors: [], note: blank() })}
                   render={(x, setX) => (
@@ -405,6 +422,33 @@ export default function MaterialEditor() {
                       <BiInput value={x.answer} onChange={(answer) => setX({ ...x, answer })} placeholder={t('editor.quoteAnswer')} />
                       <BiLines label={t('editor.distractors')} value={x.distractors} onChange={(distractors) => setX({ ...x, distractors })} rows={3} />
                       <BiInput value={x.note} onChange={(note) => setX({ ...x, note })} placeholder={t('editor.note')} multiline rows={2} />
+                    </div>
+                  )} />
+              )}
+              {engine === 'choice' && (
+                <ListEditor label={t('editor.rounds')} items={draft.rounds ?? []} onChange={(rounds) => set({ rounds })} make={emptyChoice}
+                  render={(x, setX) => (
+                    <div className="space-y-2">
+                      <BiInput value={x.q} onChange={(q) => setX({ ...x, q })} placeholder={t('editor.question')} multiline rows={2} />
+                      <BiLines label={t('editor.optionsLines')} value={x.options} onChange={(options) => setX({ ...x, options, answer: Math.min(x.answer, Math.max(0, options.length - 1)) })} rows={4} />
+                      <div className="flex flex-wrap items-center gap-3">
+                        <label className="flex items-center gap-2 text-sm text-navy">{t('editor.correctOption')}
+                          <select className="input !w-auto !py-1" value={x.answer} onChange={(e) => setX({ ...x, answer: Number(e.target.value) })}>
+                            {x.options.map((o, k) => <option key={k} value={k}>{k + 1}. {(o.uz || o.kaa || '').slice(0, 40)}</option>)}
+                          </select>
+                        </label>
+                        <label className="flex items-center gap-1.5 text-sm text-navy-500"><input type="checkbox" className="accent-bronze" checked={!!x.ordered} onChange={(e) => setX({ ...x, ordered: e.target.checked || undefined })} />{t('editor.keepOrder')}</label>
+                      </div>
+                      <BiInput value={x.explain} onChange={(explain) => setX({ ...x, explain })} placeholder={t('editor.explain')} multiline rows={2} />
+                    </div>
+                  )} />
+              )}
+              {engine === 'route' && (
+                <ListEditor label={t('editor.routes')} items={draft.routes ?? []} onChange={(routes) => set({ routes })} make={() => ({ title: blank(), stops: [] })}
+                  render={(x, setX) => (
+                    <div className="space-y-2">
+                      <BiInput value={x.title} onChange={(title) => setX({ ...x, title })} placeholder={t('editor.routeTitle')} />
+                      <BiLines label={t('editor.stops')} value={x.stops} onChange={(stops) => setX({ ...x, stops })} rows={5} />
                     </div>
                   )} />
               )}

@@ -1,3 +1,4 @@
+import { v4Games } from './gameContent';
 import { TOPICS } from './topics';
 import { ERAS, MAP_QUESTIONS } from './games';
 import { personSets, quoteSets, type SetKey } from './classroomGames';
@@ -232,6 +233,7 @@ function classroomGames(grade: Grade): Resource[] {
   });
 }
 
+export { isV4Game } from './gameContent';
 /** Ids of the projector games added in database version 3 (used to migrate older saved databases). */
 export const isV3Game = (id: string) => /^game-(whoami|truefalse|chest|source)-/.test(id);
 
@@ -242,6 +244,7 @@ export function builtinResources(): Resource[] {
     ...GRADES.flatMap(finalQuizzes),
     ...GRADES.flatMap(gameResources),
     ...GRADES.flatMap(classroomGames),
+    ...v4Games(),
   ];
   return JSON.parse(JSON.stringify(list));
 }

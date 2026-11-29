@@ -39,6 +39,8 @@ export const sfx = {
   wrong: () => { tone(220, 0, 0.22, 'triangle', 0.07); tone(165, 0.12, 0.28, 'triangle', 0.06); },
   /** gentle "golden" fanfare for the draw result */
   fanfare: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.11, 0.45, 'triangle', 0.07)),
+  /** timer ran out — three falling square tones */
+  timeUp: () => { tone(988, 0, 0.16, 'square', 0.045); tone(784, 0.18, 0.16, 'square', 0.045); tone(523, 0.36, 0.55, 'square', 0.055); },
   unlock: () => { tone(392, 0, 0.12, 'square', 0.03); tone(784, 0.12, 0.3, 'triangle', 0.07); tone(1175, 0.26, 0.4, 'sine', 0.06); },
 };
 

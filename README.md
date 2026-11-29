@@ -46,11 +46,39 @@ The database menu (🛢 in the header, and on the home page) offers:
 
 ## Projector games and the class draw
 
-Seven game types: timeline, matching, map/era quiz, **«Kim menman?»** (facts worth 100→25),
-**«Haqiqatmi yoki Afsona?»** (two-team duel, 15 s timer, keys Q/W and O/P),
-**«Tarixiy Sandiq»** (guess the term letter by letter, 6 tries) and **«Manba egasini top!»**
-(quotes/excerpts → author or period). Every grade ships with two sample sets of each new game
-(`src/data/classroomGames.ts`; duel and chest content is generated from the topics).
+**30 game types in 5 categories**, each available for every grade 5–11 (Uzbekistan,
+Karakalpakstan and world history), in Karakalpak, Uzbek and Russian:
+
+| Category | Games |
+|---|---|
+| Quick duel & logic | Haqiqatmi yoki Afsona? · Kim haq? (2 pozitsiya) · Ortiqchasini chiqar · Sabab yoki Natija? · Qaysi biri oldin? · Bir soniya — bir fakt |
+| Chronology | Vaqt chizig‘ini tuzish · Yilni top (diapazon) · Sanalar dueli · Asrlar chorrahasi · O‘zgargan xronologiya · Davr kaliti |
+| People, sources, terms | Men kimman? · Manba egasini top · Tarixiy sandiq · Juftini top (shaxs — hissa) · Laqab va unvon · Atama izohi |
+| Map, places, symbols | Xaritadan top · Qaysi davlat / saltanat? · Yo‘nalish bo‘ylab sayohat · Tarixiy obida · Chegaradosh qo‘shnilar · Karta vs Fakt |
+| Team attack | Blits-estafeta (60 s) · Auksion · 1 so‘z — 3 ishora · Xato matnni tuzat · Zanjir reaksiyasi · Super-final |
+
+Every game opens in the same frame (`src/games/GameShell.tsx`): a 15–20-second rules card and the
+**«2 Guruh Bahsi va Taymer»** panel (`src/games/arena.tsx`, `ArenaPanel.tsx`):
+
+- timer modes: question timer (10/15/30/45/60 s), round / duel timer (60–180 s) or no timer;
+  Start/Pause (also **Space**), +10 s / −10 s, reset; red warning in the last seconds, a short
+  signal and «Vaqt tugadi!» at zero; after the first manual start, each new question restarts it;
+- two groups with editable names, turn indicator and switch, quick +10 / +20 / −10, auto-turn;
+  games award points automatically (names and scores are remembered between games);
+- **Proyektor** button: full screen with only the game field, both scores and a big timer.
+
+**Data structure** — one format per engine, all on the material record so admins can edit it:
+`rounds` (`ChoiceItem`: question, options, answer, explain — used by 18 games), `statements`
+(true/false), `persons` (reveal-the-clues), `routes`, `terms`, `events`, `words`, `quotes`,
+`eras`, `mapQuestions`. To add a game or questions:
+- `src/data/gameMeta.ts` — title, rules, category, engine, default timer and points of each kind;
+- `src/data/gameContent.ts` — generators that build each grade's content from the curriculum topics;
+- `src/data/gameBank.ts` — hand-written items (cause → effect, nicknames, monuments, neighbours,
+  routes, map facts) with a grade range; append an item and every matching grade gets it;
+- or simply edit any game in the app («Tahrirlash»): questions, options and the right answer.
+
+Database v4 adds the 168 new per-grade games to existing local databases; in cloud mode the
+first admin login after the update adds them to Supabase once.
 
 **O‘quvchilar va Qur’a** (header, grade page, and the 🎲 button inside every test/game):
 class rosters per grade/group (bulk paste, edit, delete, sample list), a spinning wheel with

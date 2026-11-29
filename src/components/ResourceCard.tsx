@@ -4,6 +4,8 @@ import { useI18n } from '@/i18n';
 import { useStore } from '@/context/store';
 import { GRADE_THEMES } from '@/data/gradeThemes';
 import TypeIcon, { TYPE_COLORS } from './TypeIcon';
+import { GameIcon } from '@/games/icons';
+import { META } from '@/data/gameMeta';
 import ResourceActions from './ResourceActions';
 
 const THUMB: Record<Resource['type'], string> = {
@@ -23,7 +25,9 @@ function Thumb({ r }: { r: Resource }) {
       <div className="absolute inset-0 opacity-40 mix-blend-overlay" style={{ backgroundImage: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E\")" }} />
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_30%_0%,rgba(255,255,255,.18),transparent_60%)]" />
       <div className="meander-light absolute inset-x-0 top-2 opacity-45" />
-      <TypeIcon type={r.type} size={92} strokeWidth={0.9} className="absolute -right-4 -top-2 text-white/[.09] transition duration-500 group-hover:rotate-6" />
+      {r.type === 'game' && r.game
+        ? <GameIcon kind={r.game} size={92} className="absolute -right-3 -top-1 text-white/[.12] transition duration-500 group-hover:rotate-6" />
+        : <TypeIcon type={r.type} size={92} strokeWidth={0.9} className="absolute -right-4 -top-2 text-white/[.09] transition duration-500 group-hover:rotate-6" />}
       <div className="absolute inset-x-4 bottom-3.5 flex items-end justify-between gap-2 text-parchment">
         {r.era
           ? <span className="tnum font-crest text-[1.6rem] font-bold leading-none drop-shadow">{tr(r.era)}</span>
@@ -48,13 +52,13 @@ export default function ResourceCard({ r, showGrade = false }: { r: Resource; sh
   const { t, tr } = useI18n();
   const { open } = useStore();
   return (
-    <article className="group card flex cursor-pointer flex-col transition duration-200 hover:-translate-y-0.5 hover:shadow-lift" onClick={() => open(r)}
+    <article className="group card flex min-w-0 cursor-pointer flex-col transition duration-200 hover:-translate-y-0.5 hover:shadow-lift" onClick={() => open(r)}
       onKeyDown={(e) => { if (e.key === 'Enter' && e.target === e.currentTarget) open(r); }} tabIndex={0} aria-label={tr(r.title)}>
       <Thumb r={r} />
       <div className="flex flex-1 flex-col px-4 pb-2 pt-3.5">
         <div className="mb-2 flex flex-wrap items-center gap-1.5">
-          <span className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-semibold ${TYPE_COLORS[r.type]}`}>
-            <TypeIcon type={r.type} size={12} /> {t(`typeSingle.${r.type}`)}
+          <span className={`inline-flex min-w-0 max-w-full items-center gap-1 truncate rounded-md px-2 py-0.5 text-[11px] font-semibold ${TYPE_COLORS[r.type]}`}>
+            {r.type === 'game' && r.game ? <GameIcon kind={r.game} size={12} /> : <TypeIcon type={r.type} size={12} />} {r.type === 'game' && r.game && META[r.game] ? tr(META[r.game].title) : t(`typeSingle.${r.type}`)}
           </span>
           {showGrade && <span className="chip">{t('grade.label', { n: r.grade })}</span>}
           {r.custom && <span className="chip border-bronze/30 bg-bronze-pale text-bronze-dark"><UserRound size={11} />{t('common.custom')}</span>}

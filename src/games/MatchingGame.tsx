@@ -4,12 +4,14 @@ import { useI18n } from '@/i18n';
 import { shuffle } from '@/lib/export';
 import GameHud, { WinBanner } from './GameHud';
 import { useGameClock } from './useGameClock';
+import { useArena } from './arena';
 
 interface CardT { id: string; pair: number; kind: 'term' | 'def'; term: Term }
 const PAIRS = 6;
 
 export default function MatchingGame({ terms }: { terms: Term[] }) {
   const { t, tr } = useI18n();
+  const arena = useArena();
   const [round, setRound] = useState(0);
   const cards = useMemo<CardT[]>(() => {
     const chosen = shuffle(terms).slice(0, PAIRS);
@@ -38,9 +40,11 @@ export default function MatchingGame({ terms }: { terms: Term[] }) {
       setMoves((m) => m + 1);
       const [a, b] = next.map((id) => cards.find((x) => x.id === id)!);
       if (a.pair === b.pair) {
+        arena.award(10); // a found pair keeps the turn
         setTimeout(() => { setMatched((m) => new Set(m).add(a.pair)); setFlipped([]); }, 450);
       } else {
         setMiss(next);
+        if (arena.autoTurn) arena.switchTurn();
         setTimeout(() => { setFlipped([]); setMiss([]); }, 1100);
       }
     }

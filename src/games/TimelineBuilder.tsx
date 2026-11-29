@@ -6,12 +6,14 @@ import { yearLabel } from '@/data/resources';
 import { shuffle } from '@/lib/export';
 import GameHud, { WinBanner } from './GameHud';
 import { useGameClock } from './useGameClock';
+import { useArena } from './arena';
 
 const COUNT = 6;
 const keyOf = (e: HistEvent) => `${e.year}|${e.text.uz}`;
 
 export default function TimelineBuilder({ events }: { events: HistEvent[] }) {
   const { t, tr, lang } = useI18n();
+  const arena = useArena();
   const [round, setRound] = useState(0);
   const deck = useMemo(() => {
     // unique years so the correct order is unambiguous
@@ -88,7 +90,7 @@ export default function TimelineBuilder({ events }: { events: HistEvent[] }) {
   return (
     <div>
       <GameHud onRestart={() => setRound((r) => r + 1)} stats={[{ label: t('common.time'), value: clock }, { label: t('common.moves'), value: moves }, { label: t('games.timeline.pool'), value: `${deck.length - pool.length}/${deck.length}` }]}>
-        <button className="btn-primary" disabled={!allPlaced} onClick={() => setChecked(true)}><Check size={16} />{t('common.check')}</button>
+        <button className="btn-primary" disabled={!allPlaced} onClick={() => { if (won) return; setChecked(true); const ok = slots.every((s, k) => s && keyOf(s) === keyOf(sorted[k])); arena.answered(ok, 20, { keepTurn: !ok }); }}><Check size={16} />{t('common.check')}</button>
       </GameHud>
       {won && <WinBanner text={t('games.timeline.allCorrect')} onRestart={() => setRound((r) => r + 1)} />}
       {checked && wrong > 0 && <p className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-red-700">{t('games.timeline.someWrong', { n: wrong })}</p>}

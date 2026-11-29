@@ -1,140 +1,112 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Shield, Swords, Timer, Trophy, X } from 'lucide-react';
+import { Check, Shield, X } from 'lucide-react';
 import type { Statement } from '@/data/types';
+import type { GameMeta } from '@/data/gameMeta';
 import { useI18n } from '@/i18n';
 import { shuffle } from '@/lib/export';
 import { sfx } from '@/lib/sound';
-import GameHud from './GameHud';
+import { useArena, type Team } from './arena';
+import { Final } from './ChoiceGame';
 
-const SECONDS = 15;
 type Pick = boolean | null; // true = "Haqiqat", false = "Afsona"
 
-export default function TrueFalseDuel({ statements }: { statements: Statement[] }) {
-  const { t, tr } = useI18n();
-  const [teams, setTeams] = useState([t('games.truefalse.teamA'), t('games.truefalse.teamB')]);
-  const [started, setStarted] = useState(false);
+/**
+ * True/false duel (Haqiqatmi yoki Afsona?, Bir soniya — bir fakt, Karta vs Fakt): both groups
+ * answer at once (keys Q/W and O/P); the arena timer limits the time; points go to the arena.
+ */
+export default function TrueFalseDuel({ statements, meta }: { statements: Statement[]; meta: GameMeta }) {
   const [round, setRound] = useState(0);
-  const deck = useMemo(() => shuffle(statements),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [statements, round]);
+  return <Duel key={round} statements={statements} meta={meta} onRestart={() => setRound((r) => r + 1)} />;
+}
+
+function Duel({ statements, meta, onRestart }: { statements: Statement[]; meta: GameMeta; onRestart: () => void }) {
+  const { t, tr } = useI18n();
+  const arena = useArena();
+  const deck = useMemo(() => shuffle(statements.filter((s) => s.text.uz.trim())).slice(0, meta.rounds ?? 10), [statements, meta.rounds]);
   const [i, setI] = useState(0);
   const [picks, setPicks] = useState<[Pick, Pick]>([null, null]);
   const [revealed, setRevealed] = useState(false);
-  const [left, setLeft] = useState(SECONDS);
-  const [score, setScore] = useState<[number, number]>([0, 0]);
   const done = i >= deck.length;
   const st = deck[Math.min(i, deck.length - 1)];
   const picksRef = useRef(picks); picksRef.current = picks;
 
   const reveal = () => {
+    if (revealed) return;
     setRevealed(true);
+    arena.pause();
     const p = picksRef.current;
-    const gained: [number, number] = [p[0] === st.isTrue ? 100 : 0, p[1] === st.isTrue ? 100 : 0];
-    setScore((s) => [s[0] + gained[0], s[1] + gained[1]]);
-    if (gained[0] || gained[1]) sfx.correct(); else sfx.wrong();
+    const ok = [p[0] === st.isTrue, p[1] === st.isTrue];
+    ([0, 1] as Team[]).forEach((k) => { if (ok[k]) arena.award(meta.points, k); });
+    if (ok[0] || ok[1]) sfx.correct(); else sfx.wrong();
   };
 
-  // 15-second countdown per statement
+  useEffect(() => { if (!done) arena.newQuestion(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [i]);
+  // time is up → reveal with whatever was chosen
+  const seen = useRef(arena.expiredCount);
   useEffect(() => {
-    if (!started || revealed || done) return;
-    if (left <= 0) { reveal(); return; }
-    const id = setTimeout(() => { setLeft((x) => x - 1); if (left <= 4) sfx.beep(); }, 1000);
-    return () => clearTimeout(id);
+    if (arena.expiredCount === seen.current) return;
+    seen.current = arena.expiredCount;
+    if (!done && !revealed) reveal();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [started, revealed, left, done]);
-  // both teams answered → reveal at once
-  useEffect(() => { if (started && !revealed && picks[0] !== null && picks[1] !== null) reveal(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [picks]);
+  }, [arena.expiredCount]);
+  // both groups answered → reveal at once
+  useEffect(() => { if (!revealed && picks[0] !== null && picks[1] !== null) reveal(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [picks]);
 
-  // keyboard: team A — Q (Haqiqat) / W (Afsona); team B — O / P; Enter — next
+  const choose = (team: Team, v: boolean) => setPicks((p) => (p[team] !== null ? p : (team === 0 ? [v, p[1]] : [p[0], v])));
+  const next = () => { setI((x) => x + 1); setPicks([null, null]); setRevealed(false); };
+
+  // keyboard: group 1 — Q (true) / W (false); group 2 — O / P; Enter — next
   useEffect(() => {
-    if (!started) return;
     const onKey = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement)?.tagName === 'INPUT') return;
       const k = e.key.toLowerCase();
-      const map: Record<string, [0 | 1, boolean]> = { q: [0, true], w: [0, false], o: [1, true], p: [1, false] };
-      if (map[k] && !revealed) choose(map[k][0], map[k][1]);
+      const map: Record<string, [Team, boolean]> = { q: [0, true], w: [0, false], o: [1, true], p: [1, false] };
+      if (map[k] && !revealed && !done) choose(map[k][0], map[k][1]);
       if (k === 'enter' && revealed) next();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   });
 
-  const choose = (team: 0 | 1, v: boolean) => setPicks((p) => (p[team] !== null ? p : (team === 0 ? [v, p[1]] : [p[0], v])));
-  const next = () => { setI((x) => x + 1); setPicks([null, null]); setRevealed(false); setLeft(SECONDS); };
-  const restart = () => { setRound((r) => r + 1); setI(0); setPicks([null, null]); setRevealed(false); setLeft(SECONDS); setScore([0, 0]); };
+  if (done) return <Final onRestart={onRestart} />;
 
-  if (!started) {
-    return (
-      <div className="frame mx-auto max-w-2xl p-6 text-center">
-        <Swords size={40} className="mx-auto text-bronze" />
-        <h3 className="mt-2 text-2xl font-semibold text-navy">{t('games.truefalse.setup')}</h3>
-        <p className="mt-1 text-sm text-navy-500">{t('games.truefalse.rules', { n: SECONDS })}</p>
-        <div className="mt-5 grid gap-3 sm:grid-cols-2">
-          {[0, 1].map((k) => (
-            <label key={k} className="block text-left">
-              <span className="label">{t('games.truefalse.team')} {k + 1}</span>
-              <input className="input !text-lg font-display" value={teams[k]} onChange={(e) => setTeams((tm) => tm.map((x, j) => (j === k ? e.target.value : x)))} />
-            </label>
-          ))}
-        </div>
-        <p className="mt-3 text-xs text-navy-500">{t('games.truefalse.keys')}</p>
-        <button className="btn-gold mt-5 !px-6 !py-3 !text-base" onClick={() => setStarted(true)}><Swords size={18} />{t('common.start')}</button>
-      </div>
-    );
-  }
-
-  if (done) {
-    const w = score[0] === score[1] ? -1 : score[0] > score[1] ? 0 : 1;
-    return (
-      <div className="flex flex-col items-center py-8 text-center animate-pop">
-        <Trophy size={72} className="text-bronze-light" />
-        <p className="mt-3 font-display text-4xl font-semibold text-navy">{w === -1 ? t('games.truefalse.draw') : t('games.truefalse.winner', { team: teams[w] })}</p>
-        <p className="mt-2 font-crest text-2xl text-bronze">{teams[0]} {score[0]} : {score[1]} {teams[1]}</p>
-        <button className="btn-gold mt-6" onClick={restart}>{t('common.restart')}</button>
-      </div>
-    );
-  }
-
-  const pct = (left / SECONDS) * 100;
   return (
     <div>
-      <GameHud onRestart={restart} stats={[{ label: t('quiz.question'), value: `${i + 1}/${deck.length}` }]} />
+      <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
+        <span className="rounded-full bg-navy px-3 py-1 font-semibold text-parchment tnum">{t('quiz.question')} {i + 1}/{deck.length}</span>
+        <span className="text-xs text-navy-500">{t('games.truefalse.keys')}</span>
+      </div>
       <div className="grid items-stretch gap-3 lg:grid-cols-[1fr_minmax(0,2fr)_1fr]">
-        <TeamPanel side={0} name={teams[0]} score={score[0]} pick={picks[0]} revealed={revealed} truth={st.isTrue} onPick={(v) => choose(0, v)} />
+        <TeamPicks team={0} name={arena.names[0]} pick={picks[0]} revealed={revealed} truth={st.isTrue} points={meta.points} onPick={(v) => choose(0, v)} />
         <div className="frame flex flex-col items-center justify-center p-5 text-center">
-          <div className="relative grid h-20 w-20 place-items-center">
-            <svg viewBox="0 0 36 36" className="absolute inset-0 -rotate-90"><circle cx="18" cy="18" r="16" fill="none" stroke="#E7DAC3" strokeWidth="3" />
-              <circle cx="18" cy="18" r="16" fill="none" stroke={left <= 4 ? '#DC2626' : '#D97706'} strokeWidth="3" strokeDasharray={`${pct} 100`} pathLength={100} strokeLinecap="round" className="transition-all duration-1000 ease-linear" /></svg>
-            <span className={`tnum font-crest text-2xl font-bold ${left <= 4 ? 'text-red-600' : 'text-navy'}`}>{revealed ? <Timer size={22} /> : left}</span>
-          </div>
-          <p className="mt-4 font-display text-2xl leading-snug text-navy sm:text-3xl">{tr(st.text)}</p>
+          <p className="font-display text-2xl leading-snug text-navy sm:text-3xl" data-question>{tr(st.text)}</p>
           {revealed && (
             <div className="mt-4 w-full animate-fade-in">
-              <p className={`inline-flex items-center gap-2 rounded-full px-4 py-1.5 font-crest text-lg font-bold ${st.isTrue ? 'bg-emerald-600 text-white' : 'bg-[#7C2D12] text-white'}`}>
+              <p className={`inline-flex items-center gap-2 rounded-full px-4 py-1.5 font-crest text-lg font-bold text-white ${st.isTrue ? 'bg-emerald-600' : 'bg-[#7C2D12]'}`} role="status">
                 {st.isTrue ? <Check size={18} /> : <X size={18} />}{st.isTrue ? t('games.truefalse.true') : t('games.truefalse.false')}
               </p>
               {tr(st.explain) && <p className="mt-3 rounded-lg bg-bronze-pale px-3 py-2 text-sm text-ink">{tr(st.explain)}</p>}
               <button className="btn-primary mt-4" onClick={next}>{t('common.next')}</button>
             </div>
           )}
+          {!revealed && <button className="btn-ghost mt-4 text-sm" onClick={reveal}>{t('quiz.reveal')}</button>}
         </div>
-        <TeamPanel side={1} name={teams[1]} score={score[1]} pick={picks[1]} revealed={revealed} truth={st.isTrue} onPick={(v) => choose(1, v)} />
+        <TeamPicks team={1} name={arena.names[1]} pick={picks[1]} revealed={revealed} truth={st.isTrue} points={meta.points} onPick={(v) => choose(1, v)} />
       </div>
     </div>
   );
 }
 
-function TeamPanel({ side, name, score, pick, revealed, truth, onPick }: {
-  side: 0 | 1; name: string; score: number; pick: Pick; revealed: boolean; truth: boolean; onPick: (v: boolean) => void;
+function TeamPicks({ team, name, pick, revealed, truth, points, onPick }: {
+  team: Team; name: string; pick: Pick; revealed: boolean; truth: boolean; points: number; onPick: (v: boolean) => void;
 }) {
   const { t } = useI18n();
   const right = revealed && pick === truth;
   return (
-    <div className={`flex flex-col rounded-xl border-2 p-4 transition ${side === 0 ? 'bg-navy text-parchment' : 'bg-[#4A1D0A] text-parchment'} ${right ? 'border-emerald-400 ring-4 ring-emerald-400/30' : 'border-bronze/50'}`}>
+    <div data-team-picks={team} className={`flex flex-col rounded-xl border-2 p-4 text-parchment transition ${team === 0 ? 'bg-navy' : 'bg-[#4A1D0A]'} ${right ? 'border-emerald-400 ring-4 ring-emerald-400/30' : 'border-bronze/50'}`}>
       <div className="flex items-center gap-2">
         <Shield className="text-bronze-light" />
         <span className="min-w-0 flex-1 truncate font-display text-xl">{name}</span>
-        <span className="font-crest text-2xl font-bold text-bronze-light">{score}</span>
       </div>
       <div className="mt-4 grid flex-1 grid-cols-2 gap-2 lg:grid-cols-1">
         {[true, false].map((v) => {
@@ -149,7 +121,7 @@ function TeamPanel({ side, name, score, pick, revealed, truth, onPick }: {
           );
         })}
       </div>
-      <p className="mt-2 text-center text-xs text-parchment/60">{pick === null ? (revealed ? t('games.truefalse.noAnswer') : t('games.truefalse.thinking')) : revealed ? (right ? '+100' : '0') : t('games.truefalse.answered')}</p>
+      <p className="mt-2 text-center text-xs text-parchment/60">{pick === null ? (revealed ? t('games.truefalse.noAnswer') : t('games.truefalse.thinking')) : revealed ? (right ? `+${points}` : '0') : t('games.truefalse.answered')}</p>
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { builtinResources, isV3Game } from '@/data/resources';
+import { builtinResources, isV3Game, isV4Game } from '@/data/resources';
 import { GRADES, RESOURCE_TYPES, type ClassGroup, type Grade, type LessonPack, type Resource, type RosterSnapshot, type ScoreEntry, type Scoreboard } from '@/data/types';
 import { useI18n } from '@/i18n';
 import { useDialog } from './dialog';
@@ -22,7 +22,7 @@ const ARCHIVE_KEY = 'tarixnoma.rosterArchive';
 /** cloud mode: last copy of the Supabase curriculum (never mixed with local defaults) */
 export const CLOUD_CACHE_KEY = 'tarixnoma.cloud.cache';
 const ARCHIVE_MAX = 60;
-const DB_VERSION = 3;
+const DB_VERSION = 4;
 const builtinCount = builtinResources().length;
 
 interface DbFile { app: 'tarixnoma'; version: number; savedAt: number; resources: Resource[]; bookmarks?: string[]; classes?: ClassGroup[]; packs?: LessonPack[]; rosterArchive?: RosterSnapshot[] }
@@ -51,8 +51,9 @@ function loadInitial(): Resource[] {
 function migrate(list: Resource[], version = 2): Resource[] {
   if (version >= DB_VERSION) return list;
   const have = new Set(list.map((r) => r.id));
-  // v3: the four projector games (only added, never overwriting existing records)
-  const added = builtinResources().filter((r) => isV3Game(r.id) && !have.has(r.id));
+  // v3: the four projector games; v4: 24 new game types per grade
+  // (only added, never overwriting existing records)
+  const added = builtinResources().filter((r) => !have.has(r.id) && ((version < 3 && isV3Game(r.id)) || (version < 4 && isV4Game(r.id))));
   return [...list, ...added];
 }
 
@@ -179,7 +180,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       try {
         const rows = await remoteMaterials.fetchAll();
         if (cancelled) return;
-        if (rows.length) { setResources(rows); setCloud('synced'); return; }
+        if (rows.length) {
+          // v4 games: the first admin login after the update adds them (once — never re-adds deleted ones)
+          if (isAdmin && !rows.some((r) => isV4Game(r.id))) {
+            const add = builtinResources().filter((r) => isV4Game(r.id));
+            await remoteMaterials.upsert(add);
+            if (cancelled) return;
+            setResources([...rows, ...add]); setCloud('synced'); toast(t('remote.seeded', { n: add.length }));
+            return;
+          }
+          setResources(rows); setCloud('synced'); return;
+        }
         if (isAdmin) {
           const seed = builtinResources();
           await remoteMaterials.upsert(seed);

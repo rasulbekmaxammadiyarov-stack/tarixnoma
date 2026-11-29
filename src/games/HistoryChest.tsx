@@ -4,7 +4,10 @@ import type { Lang, WordItem } from '@/data/types';
 import { useI18n } from '@/i18n';
 import { shuffle } from '@/lib/export';
 import { sfx } from '@/lib/sound';
-import GameHud, { WinBanner } from './GameHud';
+import GameHud from './GameHud';
+import type { GameMeta } from '@/data/gameMeta';
+import { useArena } from './arena';
+import { Final } from './ChoiceGame';
 
 const ATTEMPTS = 6;
 const APOS = /[‘’'ʻ`ʼ]/;
@@ -52,8 +55,9 @@ function Chest({ open }: { open: boolean }) {
   );
 }
 
-export default function HistoryChest({ words }: { words: WordItem[] }) {
+export default function HistoryChest({ words, meta }: { words: WordItem[]; meta: GameMeta }) {
   const { t, tr, lang } = useI18n();
+  const arena = useArena();
   const [round, setRound] = useState(0);
   const deck = useMemo(() => shuffle(words.filter((w) => w.answer.uz.trim())),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -78,7 +82,8 @@ export default function HistoryChest({ words }: { words: WordItem[] }) {
     const next = new Set(guessed).add(c);
     setGuessed(next);
     const nowWon = [...needed].every((x) => next.has(x));
-    if (nowWon) { setScore((s) => s + 1); sfx.unlock(); } else if (needed.has(c)) sfx.tick(); else sfx.wrong();
+    const nowLost = !nowWon && [...next].filter((x) => !needed.has(x)).length >= ATTEMPTS;
+    if (nowWon) { setScore((s) => s + 1); sfx.unlock(); arena.answered(true, meta.points); } else if (needed.has(c)) sfx.tick(); else { sfx.wrong(); if (nowLost) arena.answered(false, 0); }
   };
 
   // physical keyboard (o' / g' via the apostrophe right after the letter)
@@ -94,7 +99,7 @@ export default function HistoryChest({ words }: { words: WordItem[] }) {
   });
 
   if (!deck.length) return null;
-  if (i >= deck.length) return <WinBanner text={`${t('games.chest.finished')} — ${t('common.score')}: ${score} / ${deck.length}`} onRestart={() => setRound((r) => r + 1)} />;
+  if (i >= deck.length) return <Final onRestart={() => setRound((r) => r + 1)} extra={`${t('games.chest.opened')}: ${score} / ${deck.length}`} />;
 
   return (
     <div>

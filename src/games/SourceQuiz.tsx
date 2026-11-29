@@ -1,18 +1,22 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Feather, ScrollText } from 'lucide-react';
 import type { L, QuoteItem } from '@/data/types';
 import { useI18n } from '@/i18n';
 import { shuffle } from '@/lib/export';
 import { sfx } from '@/lib/sound';
-import GameHud, { WinBanner } from './GameHud';
+import GameHud from './GameHud';
+import type { GameMeta } from '@/data/gameMeta';
+import { useArena } from './arena';
+import { Final } from './ChoiceGame';
 
 function optionsFor(q: QuoteItem, all: QuoteItem[]): L[] {
   const pool = [...q.distractors, ...all.map((x) => x.answer)].filter((x, i, arr) => x.uz.trim() && x.uz !== q.answer.uz && arr.findIndex((y) => y.uz === x.uz) === i);
   return shuffle([q.answer, ...shuffle(pool).slice(0, 3)]);
 }
 
-export default function SourceQuiz({ quotes }: { quotes: QuoteItem[] }) {
+export default function SourceQuiz({ quotes, meta }: { quotes: QuoteItem[]; meta: GameMeta }) {
   const { t, tr } = useI18n();
+  const arena = useArena();
   const [round, setRound] = useState(0);
   const rounds = useMemo(() => shuffle(quotes).map((q) => ({ q, options: optionsFor(q, quotes) })),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -24,13 +28,21 @@ export default function SourceQuiz({ quotes }: { quotes: QuoteItem[] }) {
   if (cur !== rounds) { setCur(rounds); setI(0); setPicked(null); setScore(0); }
   const restart = () => setRound((r) => r + 1);
 
-  if (i >= rounds.length) return <WinBanner text={`${t('games.era.finished')} — ${t('common.score')}: ${score} / ${rounds.length}`} onRestart={restart} />;
+  const done = i >= rounds.length;
+  useEffect(() => { if (!done) arena.newQuestion(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [i, round]);
+  const seen = useRef(arena.expiredCount);
+  const expire = useRef(() => {});
+  useEffect(() => { if (arena.expiredCount !== seen.current) { seen.current = arena.expiredCount; expire.current(); } }, [arena.expiredCount]);
+  if (done) return <Final onRestart={restart} />;
   const { q, options } = rounds[i];
   const pick = (o: L) => {
     if (picked) return;
     setPicked(o.uz);
-    if (o.uz === q.answer.uz) { setScore((s) => s + 1); sfx.correct(); } else sfx.wrong();
+    const ok = o.uz === q.answer.uz;
+    if (ok) { setScore((s) => s + 1); sfx.correct(); } else sfx.wrong();
+    arena.answered(ok, meta.points);
   };
+  expire.current = () => { if (!picked) { setPicked('—'); sfx.wrong(); arena.answered(false, 0); } };
 
   return (
     <div>
@@ -50,7 +62,7 @@ export default function SourceQuiz({ quotes }: { quotes: QuoteItem[] }) {
         {options.map((o) => {
           const state = !picked ? 'border-parchment-300 bg-parchment-50 hover:border-bronze'
             : o.uz === q.answer.uz ? 'border-emerald-600 bg-emerald-50' : o.uz === picked ? 'border-red-500 bg-red-50 animate-shake' : 'border-parchment-300 bg-parchment-50 opacity-60';
-          return <button key={o.uz} disabled={!!picked} onClick={() => pick(o)} className={`rounded-xl border-2 px-4 py-3 text-left font-semibold text-navy transition ${state}`}>{tr(o)}</button>;
+          return <button key={o.uz} data-option disabled={!!picked} onClick={() => pick(o)} className={`rounded-xl border-2 px-4 py-3 text-left font-semibold text-navy transition ${state}`}>{tr(o)}</button>;
         })}
       </div>
       {picked && (

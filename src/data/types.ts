@@ -34,8 +34,23 @@ export interface Topic {
   videoMin: number;
 }
 
-export type GameKind = 'timeline' | 'matching' | 'era' | 'whoami' | 'truefalse' | 'chest' | 'source';
-export const GAME_KINDS: GameKind[] = ['timeline', 'matching', 'era', 'whoami', 'truefalse', 'chest', 'source'];
+/**
+ * Every game type (30). The catalog in src/games/catalog.ts says which engine plays each kind,
+ * its category, default timer and points; the content lives on the material record.
+ */
+export const GAME_KINDS = [
+  // quick duel & logic
+  'truefalse', 'whoisright', 'oddone', 'causeeffect', 'whichfirst', 'flashfact',
+  // chronology
+  'timeline', 'yearrange', 'dateduel', 'centuries', 'brokenchrono', 'erakey',
+  // people, sources & terms
+  'whoami', 'source', 'chest', 'matching', 'nickname', 'termdef',
+  // map, places & symbols
+  'map', 'era', 'route', 'monument', 'neighbors', 'mapfact',
+  // team attack & fast rounds
+  'blitz', 'auction', 'threehints', 'fixtext', 'chain', 'superfinal',
+] as const;
+export type GameKind = (typeof GAME_KINDS)[number];
 
 export interface QuizData { mcq: MCQ[]; chrono?: HistEvent[] }
 export interface Slide { title: L; bullets: L[] }
@@ -50,6 +65,21 @@ export interface Statement { text: L; isTrue: boolean; explain: L }
 export interface WordItem { answer: L; clue: L }
 /** "Manba egasini top!" — quote/excerpt and its author or period. */
 export interface QuoteItem { text: L; answer: L; distractors: L[]; note: L }
+/**
+ * One question with options — the shared format of most games (Kim haq?, Ortiqchasini chiqar,
+ * Yilni top, Atama izohi, Blits, Auksion, Super-final …). `answer` is the index of the right option.
+ */
+export interface ChoiceItem {
+  q: L;
+  options: L[];
+  answer: number;
+  /** shown after answering */
+  explain?: L;
+  /** keep the options in the given order (years, centuries) instead of shuffling them */
+  ordered?: boolean;
+}
+/** "Yo‘nalish bo‘ylab sayohat": stops of a historical route in the right order. */
+export interface RouteItem { title: L; stops: L[]; note?: L }
 
 /** A class or group (e.g. "7-A") with its students, for the random draw. */
 export interface Student { id: string; name: string }
@@ -133,6 +163,10 @@ export interface Resource {
   statements?: Statement[];
   words?: WordItem[];
   quotes?: QuoteItem[];
+  /** question-with-options games */
+  rounds?: ChoiceItem[];
+  /** route games */
+  routes?: RouteItem[];
   createdAt?: number;
   updatedAt?: number;
 }

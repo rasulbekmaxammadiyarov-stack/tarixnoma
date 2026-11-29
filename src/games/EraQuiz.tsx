@@ -1,17 +1,18 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Lightbulb, Map as MapIcon, ScrollText } from 'lucide-react';
 import type { EraItem, MapQuestion } from '@/data/types';
 import { useI18n } from '@/i18n';
 import { AMU_DARYA, ARAL_SEA, CITIES, SYR_DARYA, UZ_OUTLINE } from '@/data/games';
 import { shuffle } from '@/lib/export';
 import GameHud, { WinBanner } from './GameHud';
+import { useArena } from './arena';
 
 const ROUNDS = 6;
 
-export default function EraQuiz({ eras, mapQuestions }: { eras: EraItem[]; mapQuestions: MapQuestion[] }) {
+export default function EraQuiz({ eras, mapQuestions, only }: { eras: EraItem[]; mapQuestions: MapQuestion[]; only?: 'era' | 'map' }) {
   const { t } = useI18n();
-  const canEra = eras.length >= 2;
-  const canMap = mapQuestions.length >= 1;
+  const canEra = eras.length >= 2 && only !== 'map';
+  const canMap = mapQuestions.length >= 1 && only !== 'era';
   const [mode, setMode] = useState<'era' | 'map'>(canEra ? 'era' : 'map');
   const [round, setRound] = useState(0);
   const tabs = [
@@ -20,14 +21,14 @@ export default function EraQuiz({ eras, mapQuestions }: { eras: EraItem[]; mapQu
   ];
   return (
     <div>
-      <div className="mb-4 inline-flex rounded-xl border border-parchment-300 bg-parchment-100 p-1">
+      {tabs.length > 1 && <div className="mb-4 inline-flex rounded-xl border border-parchment-300 bg-parchment-100 p-1">
         {tabs.map(({ id, icon: I, label }) => (
           <button key={id} onClick={() => { setMode(id); setRound((r) => r + 1); }}
             className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold transition ${mode === id ? 'bg-navy text-parchment shadow' : 'text-navy-500 hover:text-navy'}`}>
             <I size={16} />{label}
           </button>
         ))}
-      </div>
+      </div>}
       {mode === 'era' ? <EraMode key={`e${round}`} pool={eras} onRestart={() => setRound((r) => r + 1)} /> : <MapMode key={`m${round}`} questions={mapQuestions} onRestart={() => setRound((r) => r + 1)} />}
     </div>
   );
@@ -35,12 +36,14 @@ export default function EraQuiz({ eras, mapQuestions }: { eras: EraItem[]; mapQu
 
 function EraMode({ pool, onRestart }: { pool: EraItem[]; onRestart: () => void }) {
   const { t, tr } = useI18n();
+  const arena = useArena();
   const rounds = useMemo(() => shuffle(pool).slice(0, Math.min(ROUNDS, pool.length)).map((era) => ({
     era,
     options: shuffle([era, ...shuffle(pool.filter((e) => e.id !== era.id)).slice(0, 3)]),
   })), [pool]);
   const [i, setI] = useState(0);
   const [clues, setClues] = useState(1);
+  useEffect(() => { arena.newQuestion(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [i]);
   const [picked, setPicked] = useState<string | null>(null);
   const [score, setScore] = useState(0);
   const done = i >= rounds.length;
@@ -50,7 +53,9 @@ function EraMode({ pool, onRestart }: { pool: EraItem[]; onRestart: () => void }
   const pick = (id: string) => {
     if (picked) return;
     setPicked(id);
-    if (id === cur.era.id) setScore((s) => s + Math.max(1, 4 - clues));
+    const ok = id === cur.era.id;
+    if (ok) setScore((s) => s + Math.max(1, 4 - clues));
+    arena.answered(ok, Math.max(1, 4 - clues) * 10);
   };
 
   return (
@@ -102,6 +107,7 @@ const W = px(73.6), H = py(36.8);
 
 function MapMode({ questions, onRestart }: { questions: MapQuestion[]; onRestart: () => void }) {
   const { t, tr, lang } = useI18n();
+  const arena = useArena();
   const ML = (uz: string, kaa: string, ru: string) => (lang === 'uz' ? uz : lang === 'ru' ? ru : kaa);
   const rounds = useMemo(() => shuffle(questions).slice(0, ROUNDS), [questions]);
   const [i, setI] = useState(0);
@@ -109,11 +115,14 @@ function MapMode({ questions, onRestart }: { questions: MapQuestion[]; onRestart
   const [score, setScore] = useState(0);
   const done = i >= rounds.length;
   const cur = rounds[Math.min(i, rounds.length - 1)];
+  useEffect(() => { if (!done) arena.newQuestion(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [i]);
 
   const pick = (id: string) => {
     if (picked || done) return;
     setPicked(id);
-    if (id === cur.city) setScore((s) => s + 1);
+    const ok = id === cur.city;
+    if (ok) setScore((s) => s + 1);
+    arena.answered(ok, 10);
   };
 
   return (

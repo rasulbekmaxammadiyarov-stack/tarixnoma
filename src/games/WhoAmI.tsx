@@ -1,13 +1,17 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { HelpCircle, KeyRound, ListChecks, Lock, PenLine, Search } from 'lucide-react';
 import type { L, PersonItem } from '@/data/types';
 import { useI18n } from '@/i18n';
 import { normalize } from '@/data/resources';
 import { shuffle } from '@/lib/export';
 import { sfx } from '@/lib/sound';
-import GameHud, { WinBanner } from './GameHud';
+import GameHud from './GameHud';
+import type { GameMeta } from '@/data/gameMeta';
+import { useArena } from './arena';
+import { Final } from './ChoiceGame';
 
-const POINTS = [100, 75, 50, 25];
+/** points by number of opened facts: meta.points, then −10 per extra fact (min 10) */
+const ptsFor = (max: number, opened: number) => Math.max(10, max - (opened - 1) * 10);
 
 /** Options: the answer plus distractors (topped up from other persons if needed). */
 function optionsFor(p: PersonItem, all: PersonItem[]): L[] {
@@ -15,8 +19,10 @@ function optionsFor(p: PersonItem, all: PersonItem[]): L[] {
   return shuffle([p.answer, ...shuffle(pool).slice(0, 3)]);
 }
 
-export default function WhoAmI({ persons }: { persons: PersonItem[] }) {
+export default function WhoAmI({ persons, meta }: { persons: PersonItem[]; meta: GameMeta }) {
   const { t, tr } = useI18n();
+  const arena = useArena();
+  const hints = meta.kind === 'threehints';
   const [round, setRound] = useState(0);
   const rounds = useMemo(() => shuffle(persons.filter((p) => p.facts.length)).map((p) => ({ p, options: optionsFor(p, persons) })),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -32,15 +38,26 @@ export default function WhoAmI({ persons }: { persons: PersonItem[] }) {
   if (cur !== rounds) { setCur(rounds); setI(0); setOpened(1); setResult(null); setScore(0); setTyped(''); }
 
   const restart = () => setRound((r) => r + 1);
-  if (i >= rounds.length) return <WinBanner text={`${t('games.whoami.finished')} — ${t('common.score')}: ${score} / ${rounds.length * 100}`} onRestart={restart} />;
+  const done = i >= rounds.length;
+  // new person → question timer; time up → open the next fact (or reveal on the last one)
+  useEffect(() => { if (!done) arena.newQuestion(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [i]);
+  const seen = useRef(arena.expiredCount);
+  const onExpire = useRef(() => {});
+  useEffect(() => { if (arena.expiredCount !== seen.current) { seen.current = arena.expiredCount; onExpire.current(); } }, [arena.expiredCount]);
+  if (done) return <Final onRestart={restart} />;
   const { p, options } = rounds[i];
   const facts = p.facts.slice(0, 4);
-  const pts = POINTS[Math.min(opened, 4) - 1];
+  const pts = ptsFor(meta.points, Math.min(opened, facts.length));
+  onExpire.current = () => {
+    if (result) return;
+    if (opened < facts.length) { setOpened((o) => o + 1); arena.newQuestion(); } else finish(false);
+  };
 
   const finish = (ok: boolean, picked?: string) => {
     setResult({ ok, pts: ok ? pts : 0, picked });
     setOpened(facts.length);
     if (ok) { setScore((s) => s + pts); sfx.correct(); } else sfx.wrong();
+    arena.answered(ok, pts);
   };
   const accepted = [p.answer.uz, p.answer.kaa].map(normalize);
   const submitText = (e: FormEvent) => {
@@ -68,7 +85,7 @@ export default function WhoAmI({ persons }: { persons: PersonItem[] }) {
 
       <div className="mb-4 flex items-center gap-3 rounded-xl bg-navy px-4 py-3 text-parchment">
         <Search className="shrink-0 text-bronze-light" />
-        <p className="font-display text-xl sm:text-2xl">{t('games.whoami.prompt')}</p>
+        <p className="font-display text-xl sm:text-2xl" data-question>{hints ? t('arena.whichWord') : t('games.whoami.prompt')}</p>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
@@ -77,11 +94,11 @@ export default function WhoAmI({ persons }: { persons: PersonItem[] }) {
           return (
             <button key={j} disabled={open || !!result} onClick={() => setOpened(j + 1 > opened ? opened + 1 : opened)}
               className={`relative min-h-[96px] rounded-xl border-2 p-4 text-left transition ${open ? 'frame border-bronze/40 animate-pop' : 'border-dashed border-bronze/50 bg-navy/90 text-parchment hover:bg-navy'}`}>
-              <span className={`absolute right-3 top-2 font-crest text-xs font-bold ${open ? 'text-bronze' : 'text-bronze-light'}`}>{t('games.whoami.fact')} {j + 1} · {POINTS[j]}</span>
+              <span className={`absolute right-3 top-2 font-crest text-xs font-bold ${open ? 'text-bronze' : 'text-bronze-light'}`}>{hints ? t('arena.hint') : t('games.whoami.fact')} {j + 1} · {ptsFor(meta.points, j + 1)}</span>
               {open ? <p className="mt-3 text-[15px] leading-snug text-ink sm:text-lg">{tr(f)}</p> : (
                 <span className="mt-4 flex items-center gap-2 text-sm text-parchment/80">
                   <Lock size={18} className="text-bronze-light" />
-                  {j === opened ? `${t('games.whoami.openNext')} (−25)` : t('games.whoami.locked')}
+                  {j === opened ? `${t('games.whoami.openNext')} (−10)` : t('games.whoami.locked')}
                 </span>
               )}
             </button>
@@ -102,14 +119,14 @@ export default function WhoAmI({ persons }: { persons: PersonItem[] }) {
         ) : mode === 'options' ? (
           <div className="grid gap-2 sm:grid-cols-2">
             {options.map((o) => (
-              <button key={o.uz} onClick={() => finish(o.uz === p.answer.uz, o.uz)} className="rounded-xl border-2 border-parchment-300 bg-parchment-50 px-4 py-3 text-left font-semibold text-navy transition hover:border-bronze">
+              <button key={o.uz} data-option onClick={() => finish(o.uz === p.answer.uz, o.uz)} className="rounded-xl border-2 border-parchment-300 bg-parchment-50 px-4 py-3 text-left font-semibold text-navy transition hover:border-bronze">
                 {tr(o)}
               </button>
             ))}
           </div>
         ) : (
           <form onSubmit={submitText} className={`flex gap-2 ${miss ? 'animate-shake' : ''}`}>
-            <input className="input !py-3 !text-lg" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={t('games.whoami.typeHere')} aria-label={t('games.whoami.typeHere')} autoFocus />
+            <input className="input !py-3 !text-lg" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={hints ? t('arena.typeWord') : t('games.whoami.typeHere')} aria-label={t('games.whoami.typeHere')} autoFocus />
             <button className="btn-gold shrink-0">{t('common.check')}</button>
             <button type="button" className="btn-outline shrink-0" onClick={() => finish(false)} title={t('quiz.reveal')}><HelpCircle size={16} /></button>
           </form>

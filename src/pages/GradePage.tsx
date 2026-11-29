@@ -1,10 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '@/auth/AuthContext';
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { ChevronRight, Dices, Globe2, Landmark, Layers, Plus, Search } from 'lucide-react';
 import { useI18n } from '@/i18n';
 import { useStore } from '@/context/store';
-import { GRADES, RESOURCE_TYPES, hasTracks, type Grade, type ResourceType, type Track } from '@/data/types';
+import { GAME_KINDS, GRADES, RESOURCE_TYPES, hasTracks, type Grade, type ResourceType, type Track } from '@/data/types';
+import { CATEGORY_LABEL, GAME_CATEGORIES, META, type GameCategory } from '@/data/gameMeta';
 import { TOPICS } from '@/data/topics';
 import { haystack, matchesTrack, normalize } from '@/data/resources';
 import Crest from '@/components/Crest';
@@ -25,6 +26,9 @@ export default function GradePage() {
   const track: Track | 'all' = hasTracks(grade) && (trackParam === 'uzbekistan' || trackParam === 'world') ? trackParam : 'all';
   const [q, setQ] = useState('');
   const [topic, setTopic] = useState('');
+  const [cat, setCat] = useState<GameCategory | ''>('');
+  // filters belong to one grade: reset them when the grade changes
+  useEffect(() => { setCat(''); setTopic(''); }, [grade]);
 
   const setParam = (k: string, v: string | null) => {
     const next = new URLSearchParams(params);
@@ -36,8 +40,16 @@ export default function GradePage() {
   const topics = TOPICS.filter((x) => x.grade === grade && (track === 'all' || x.track === track));
   const list = useMemo(() => {
     const nq = normalize(q.trim());
-    return gradeResources.filter((r) => r.type === tab && (!topic || r.topicId === topic) && (!nq || haystack(r).includes(nq)));
-  }, [gradeResources, tab, topic, q]);
+    const out = gradeResources.filter((r) => r.type === tab && (!topic || r.topicId === topic) && (!nq || haystack(r).includes(nq))
+      && (tab !== 'game' || !cat || (r.game && META[r.game]?.cat === cat)));
+    // games: catalog order (category → game), so the 30 games read like a menu
+    if (tab === 'game') {
+      const rank = (k?: string) => { const i = GAME_KINDS.indexOf(k as (typeof GAME_KINDS)[number]); return i < 0 ? 999 : i; };
+      out.sort((a, b) => rank(a.game) - rank(b.game));
+    }
+    return out;
+  }, [gradeResources, tab, topic, q, cat]);
+  const gameCount = (c: GameCategory | '') => gradeResources.filter((r) => r.type === 'game' && (!c || (r.game && META[r.game]?.cat === c))).length;
 
   if (!GRADES.includes(grade)) return <Navigate to="/" replace />;
 
@@ -100,12 +112,25 @@ export default function GradePage() {
           <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-navy-300" />
           <input className="input pl-9" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('search.inGrade')} aria-label={t('search.inGrade')} />
         </div>
-        <select className="input sm:w-72" value={topic} onChange={(e) => setTopic(e.target.value)} aria-label={t('search.topic')}>
-          <option value="">{t('search.allTopics')}</option>
-          {topics.map((x) => <option key={x.id} value={x.id}>{tr(x.title)}</option>)}
-        </select>
+        {tab !== 'game' && (
+          <select className="input sm:w-72" value={topic} onChange={(e) => setTopic(e.target.value)} aria-label={t('search.topic')}>
+            <option value="">{t('search.allTopics')}</option>
+            {topics.map((x) => <option key={x.id} value={x.id}>{tr(x.title)}</option>)}
+          </select>
+        )}
         {canManage && <button className="btn-outline shrink-0" onClick={() => startNew({ grade, type: tab, ...(track !== 'all' ? { track } : {}) })}><Plus size={16} />{t('nav.addMaterial')}</button>}
       </div>
+
+      {tab === 'game' && (
+        <div className="mt-3 flex flex-wrap gap-1.5" role="radiogroup" aria-label={t('arena.catAll')}>
+          {(['', ...GAME_CATEGORIES] as const).map((c) => (
+            <button key={c || 'all'} role="radio" aria-checked={cat === c} onClick={() => setCat(c)}
+              className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-semibold transition ${cat === c ? 'border-navy bg-navy text-parchment' : 'border-parchment-400 bg-parchment-50 text-navy hover:border-bronze'}`}>
+              {c ? tr(CATEGORY_LABEL[c]) : t('arena.catAll')}<span className={`tnum rounded-full px-1.5 text-xs ${cat === c ? 'bg-bronze text-white' : 'bg-parchment-200'}`}>{gameCount(c)}</span>
+            </button>
+          ))}
+        </div>
+      )}
 
       <div className="mt-5">
         {list.length === 0
