@@ -1,5 +1,5 @@
 import { useRef, useState, type DragEvent } from 'react';
-import { CheckCircle2, Download, FileSpreadsheet, FileUp, Film, Presentation, RefreshCw, Trash2, TriangleAlert, Upload } from 'lucide-react';
+import { CheckCircle2, Download, FileSpreadsheet, FileText, FileUp, Film, Presentation, RefreshCw, Trash2, TriangleAlert, Upload } from 'lucide-react';
 import type { FileKind, FileRef, MCQ } from '@/data/types';
 import { useI18n } from '@/i18n';
 import { FILE_RULES, acceptFor, formatSize, uploadFile, validateFile } from '@/lib/files';
@@ -106,7 +106,9 @@ export function QuizImport({ materialId, file, onFile, onApply }: {
   const { t, tr } = useI18n();
   const [res, setRes] = useState<ImportResult | null>(null);
   const [applied, setApplied] = useState<number | null>(null);
-  const save = (name: string, text: string, type: string) => {
+  const [showAll, setShowAll] = useState(false);
+  const [help, setHelp] = useState(false);
+  const save = (name: string, text: string | Uint8Array, type: string) => {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([text], { type }));
     a.download = name; a.click();
@@ -115,13 +117,25 @@ export function QuizImport({ materialId, file, onFile, onApply }: {
   return (
     <div className="space-y-3 rounded-xl border border-parchment-300 bg-parchment-100/60 p-3" data-quiz-import>
       <FileField kind="quiz" value={file} materialId={materialId}
-        onPicked={async (f) => { setApplied(null); const parsed = await parseQuizFile(f); setRes(parsed); return !parsed.fatal && parsed.questions.length > 0; }}
+        onPicked={async (f) => { setApplied(null); setShowAll(false); const parsed = await parseQuizFile(f); setRes(parsed); return !parsed.fatal && parsed.questions.length > 0; }}
         onUploaded={(ref) => onFile(ref)} onRemove={() => { onFile(undefined); setRes(null); }} />
       <div className="flex flex-wrap items-center gap-2 text-xs text-navy-500">
         <span>{t('files.quizFormats')}</span>
         <button type="button" className="btn-ghost !px-2 !py-1 text-xs" onClick={() => save('tarixnoma-test-namuna.csv', `﻿${CSV_TEMPLATE}`, 'text/csv')}><Download size={13} />CSV</button>
         <button type="button" className="btn-ghost !px-2 !py-1 text-xs" onClick={() => save('tarixnoma-test-namuna.json', JSON_TEMPLATE, 'application/json')}><Download size={13} />JSON</button>
+        <button type="button" className="btn-ghost !px-2 !py-1 text-xs" data-word-template
+          onClick={async () => { const { makeDocxTemplate } = await import('@/lib/wordImport'); save('tarixnoma-test-namuna.docx', makeDocxTemplate(), 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'); }}><Download size={13} />Word</button>
+        <button type="button" className="btn-ghost !px-2 !py-1 text-xs" onClick={() => setHelp((v) => !v)} aria-expanded={help}><FileText size={13} />{t('files.wordHelpBtn')}</button>
       </div>
+      {help && (
+        <div className="rounded-lg border border-parchment-300 bg-white p-3 text-xs text-ink" data-word-help>
+          <p className="font-semibold text-navy">{t('files.wordHelpTitle')}</p>
+          <ul className="mt-1 list-disc space-y-0.5 pl-4">
+            {['wordHelp1', 'wordHelp2', 'wordHelp3', 'wordHelp4', 'wordHelp5'].map((k) => <li key={k}>{t(`files.${k}`)}</li>)}
+          </ul>
+          <pre className="mt-2 whitespace-pre-wrap rounded bg-parchment-100 p-2 font-mono text-[11px] leading-relaxed">{'1. Amir Temur qachon tug‘ilgan?\nA) 1320\nB) 1336\nC) 1370\nD) 1405\nJavob: B\nIzoh: Kesh yaqinida tug‘ilgan.'}</pre>
+        </div>
+      )}
       {res && (
         <div className="rounded-lg border border-parchment-300 bg-white p-3" data-quiz-preview>
           {res.fatal ? (
@@ -130,15 +144,31 @@ export function QuizImport({ materialId, file, onFile, onApply }: {
             <>
               <p className="font-semibold text-navy" data-quiz-found={res.questions.length}>{t('files.quizFound', { n: res.questions.length })}</p>
               {res.errors.length > 0 && (
-                <ul className="mt-1.5 max-h-32 space-y-0.5 overflow-y-auto text-xs text-red-700" data-quiz-errors={res.errors.length}>
-                  {res.errors.slice(0, 30).map((e, i) => <li key={i}>{t('files.row', { n: e.row })}: {t(`files.quiz_${e.code}`)}</li>)}
+                <>
+                  <p className="mt-1.5 text-xs font-semibold text-red-700">{t('files.quizSkipped', { n: res.errors.length })}</p>
+                  <ul className="mt-0.5 max-h-32 space-y-0.5 overflow-y-auto text-xs text-red-700" data-quiz-errors={res.errors.length}>
+                    {res.errors.slice(0, 40).map((e, i) => <li key={i}>{t(e.unit === 'question' ? 'files.questionN' : 'files.row', { n: e.row })}: {t(`files.quiz_${e.code}`)}</li>)}
+                  </ul>
+                </>
+              )}
+              {(res.warnings?.length ?? 0) > 0 && (
+                <ul className="mt-1.5 max-h-24 space-y-0.5 overflow-y-auto text-xs text-amber-800" data-quiz-warnings={res.warnings!.length}>
+                  {res.warnings!.slice(0, 40).map((w, i) => <li key={i}>{t(w.unit === 'question' ? 'files.questionN' : 'files.row', { n: w.row })}: {t(`files.warn_${w.code}`)}</li>)}
                 </ul>
               )}
               {res.questions.length > 0 && (
                 <>
-                  <ol className="mt-2 list-decimal space-y-0.5 pl-5 text-sm text-ink">
-                    {res.questions.slice(0, 3).map((q, i) => <li key={i}>{tr(q.q)} — <b className="text-emerald-700">{tr(q.options[q.answer])}</b></li>)}
+                  <ol className="mt-2 max-h-72 list-decimal space-y-1.5 overflow-y-auto pl-5 text-sm text-ink" data-quiz-list>
+                    {(showAll ? res.questions : res.questions.slice(0, 3)).map((q, i) => (
+                      <li key={i}>
+                        <span>{tr(q.q)}</span>
+                        <span className="ml-1 text-xs text-navy-500">· {t('files.optionsN', { n: q.options.length })} · </span>
+                        <b className="text-emerald-700">{'ABCDEF'[q.answer]}) {tr(q.options[q.answer])}</b>
+                        {q.explain && <span className="ml-1 rounded bg-bronze-pale px-1 text-[11px] text-bronze-dark">{t('files.hasExplain')}</span>}
+                      </li>
+                    ))}
                   </ol>
+                  {res.questions.length > 3 && <button type="button" className="btn-ghost mt-1 !px-2 !py-0.5 text-xs" onClick={() => setShowAll((v) => !v)}>{showAll ? t('files.showLess') : t('files.showAll', { n: res.questions.length })}</button>}
                   <div className="mt-3 flex flex-wrap gap-2">
                     <button type="button" className="btn-gold !py-1.5" onClick={() => { onApply(res.questions, 'replace'); setApplied(res.questions.length); }}>{t('files.quizReplace')}</button>
                     <button type="button" className="btn-outline !py-1.5" onClick={() => { onApply(res.questions, 'append'); setApplied(res.questions.length); }}>{t('files.quizAppend')}</button>

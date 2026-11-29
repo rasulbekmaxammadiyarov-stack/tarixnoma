@@ -13,12 +13,13 @@ export const BUCKET = 'materials';
 export const FILE_RULES: Record<FileKind, { exts: string[]; maxMB: number }> = {
   video: { exts: ['mp4', 'webm', 'mov'], maxMB: 50 },
   slides: { exts: ['pdf', 'pptx', 'ppt'], maxMB: 50 },
-  quiz: { exts: ['json', 'csv', 'xlsx'], maxMB: 5 },
+  quiz: { exts: ['json', 'csv', 'xlsx', 'docx', 'doc'], maxMB: 10 },
 };
 const MIME: Record<string, string> = {
   mp4: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime', pdf: 'application/pdf',
   pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', ppt: 'application/vnd.ms-powerpoint',
   json: 'application/json', csv: 'text/csv', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', doc: 'application/msword',
 };
 export const acceptFor = (kind: FileKind) => FILE_RULES[kind].exts.map((e) => `.${e}`).join(',');
 export const extOf = (name: string) => (name.match(/\.([a-z0-9]+)$/i)?.[1] ?? '').toLowerCase();

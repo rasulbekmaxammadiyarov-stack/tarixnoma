@@ -12,8 +12,16 @@ import type { L, MCQ } from '@/data/types';
  * JSON: an array (or { "questions": [...] }) of { question, options: [...], answer, explain };
  * any text may be a string or { "uz": "", "kaa": "", "ru": "" }.
  */
-export type ImportError = { row: number; code: 'noQuestion' | 'fewOptions' | 'badAnswer' };
-export interface ImportResult { questions: MCQ[]; errors: ImportError[]; fatal?: 'format' | 'empty' | 'noHeader' | 'json' | 'xlsx' }
+/** `unit` = how the position is counted: table/CSV row (default) or question number in a Word text. */
+export type ImportError = { row: number; code: 'noQuestion' | 'fewOptions' | 'badAnswer'; unit?: 'row' | 'question' };
+/** Non-blocking remarks (the question is imported). */
+export type ImportWarning = { row: number; code: 'lessThan4' | 'answerConflict'; unit?: 'row' | 'question' };
+export interface ImportResult {
+  questions: MCQ[];
+  errors: ImportError[];
+  warnings?: ImportWarning[];
+  fatal?: 'format' | 'empty' | 'noHeader' | 'json' | 'xlsx' | 'docx' | 'doc' | 'docEncrypted';
+}
 
 type Lng = 'uz' | 'kaa' | 'ru';
 type Texts = Partial<Record<Lng | 'any', string>>;
@@ -183,13 +191,31 @@ export function parseJson(text: string): ImportResult {
   return finish(rows, zeroBased);
 }
 
+/** File → bytes / text (falls back to FileReader where File lacks the modern methods). */
+function readFile(file: File, as: 'buffer'): Promise<ArrayBuffer>;
+function readFile(file: File, as: 'text'): Promise<string>;
+function readFile(file: File, as: 'buffer' | 'text'): Promise<ArrayBuffer | string> {
+  if (as === 'buffer' && typeof file.arrayBuffer === 'function') return file.arrayBuffer();
+  if (as === 'text' && typeof file.text === 'function') return file.text();
+  return new Promise((resolve, reject) => {
+    const fr = new FileReader();
+    fr.onload = () => resolve(fr.result as ArrayBuffer | string);
+    fr.onerror = () => reject(fr.error);
+    if (as === 'buffer') fr.readAsArrayBuffer(file); else fr.readAsText(file);
+  });
+}
+
 /** Parse any supported test file. */
 export async function parseQuizFile(file: File): Promise<ImportResult> {
   const ext = (file.name.match(/\.([a-z0-9]+)$/i)?.[1] ?? '').toLowerCase();
-  if (ext === 'json') return parseJson(await file.text());
-  if (ext === 'csv') return parseTable(parseCsv(await file.text()));
+  if (ext === 'json') return parseJson(await readFile(file, 'text'));
+  if (ext === 'csv') return parseTable(parseCsv(await readFile(file, 'text')));
+  if (ext === 'docx' || ext === 'doc') {
+    const { parseWordFile } = await import('./wordImport');
+    return parseWordFile(ext, await readFile(file, 'buffer'));
+  }
   if (ext === 'xlsx') {
-    try { return parseTable(readXlsx(await file.arrayBuffer())); } catch { return { questions: [], errors: [], fatal: 'xlsx' }; }
+    try { return parseTable(readXlsx(await readFile(file, 'buffer'))); } catch { return { questions: [], errors: [], fatal: 'xlsx' }; }
   }
   return { questions: [], errors: [], fatal: 'format' };
 }

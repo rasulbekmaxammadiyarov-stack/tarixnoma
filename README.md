@@ -95,12 +95,26 @@ part of the database export/import.
 |---|---|---|
 | Video | .mp4, .webm, .mov — up to 50 MB | the site's own player (any proportion kept, no download button for viewers); length is read automatically |
 | Slides | .pdf, .pptx, .ppt — up to 50 MB | **PDF**: page-by-page deck on canvas (keys ←/→, click edges, full screen for projectors), the original design stays intact. **PPTX**: safe in-browser text view of the slides + optional «Office Online» view (cloud only, sends a 1-hour link to Microsoft). **PPT**: clear advice to save as PDF |
-| Test | .json, .csv, .xlsx — up to 5 MB | parsed into interactive questions with options, right answer and explanation; a preview lists the questions and row-level errors before they are added (templates: CSV / JSON buttons) |
+| Test | Word (.docx, .doc), .xlsx, .csv, .json — up to 10 MB | parsed into interactive questions with options, right answer and explanation; a preview lists the questions and row-level errors before they are added (templates: CSV / JSON buttons) |
 
 Test file columns (CSV/XLSX, first row = headers, any of the names): `question / savol / soraw / вопрос`
 (or `question_uz`, `question_kaa`, `question_ru`), `A`–`F` (or `option1…6`), `answer / javob / juwap / ответ`
 (A–F, 1–6 or the option text), `explain / izoh / túsinik / пояснение`. JSON: `{ "questions": [{ "question", "options": [], "answer", "explain" }] }`,
 texts may be strings or `{ "uz", "kaa", "ru" }`.
+
+**Word tests** (`src/lib/wordImport.ts`): .docx is read from its XML (paragraphs, Word's automatic
+numbering, bold / highlighted runs, tables); .doc (Word 97–2003) through its piece table (plain text,
+no formatting); RTF or HTML saved as .doc also work. The parser understands `1.` / `1)` / `Savol 1:` /
+`1-savol.` questions (or a line ending with `?`), `A)` `A.` `a)` `А) Б)` options (also several on one line
+or plain lines), answers via `Javob: B` / `To‘g‘ri javob:` / `Ответ:`, `*` / `+` / `✓`, a single bold or
+highlighted option, or an answer key (`Javoblar: 1-A, 2-C`), and `Izoh:` / `Tushuntirish:` / `Пояснение:`
+explanations. A `Savol | A | B | C | D | Javob | Izoh` table is read like a spreadsheet. The preview lists
+every question, skipped questions with the reason (by question number) and warnings (fewer than 4
+options, conflicting answer marks). Unreadable, broken or password-protected files are never uploaded.
+A Word template can be downloaded from the import panel.
+
+Unit tests: `npm test` (vitest + jsdom, fixtures in `tests/fixtures`, rebuilt by
+`scripts/make-quiz-fixtures.py`).
 
 Type and size are checked before upload, a progress bar shows the upload, and replaced, removed or
 abandoned uploads (editor cancelled) are deleted again; deleting a material deletes its file.
