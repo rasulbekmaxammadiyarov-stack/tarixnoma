@@ -1,7 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useAuth } from '@/auth/AuthContext';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { Bookmark, Dices, FolderKanban, Home, Menu, Plus, Search, Trophy, X } from 'lucide-react';
+import { Bookmark, Dices, FolderKanban, Home, Library, Menu, Plus, Search, Trophy, X } from 'lucide-react';
+import { useBooks } from '@/context/books';
 import BrandMark from './BrandMark';
 import { useI18n } from '@/i18n';
 import { useStore } from '@/context/store';
@@ -53,6 +54,9 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
   const { t } = useI18n();
   const { bookmarks, openDraw, openScore, packs } = useStore();
   const { canManage } = useAuth();
+  const { books } = useBooks();
+  const { lang } = useI18n();
+  const bookCount = books.filter((b) => b.lang === lang).length;
   const item = ({ isActive }: { isActive: boolean }) =>
     `flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition ${isActive ? 'bg-navy text-parchment shadow' : 'text-navy-700 hover:bg-parchment-200'}`;
   return (
@@ -65,6 +69,10 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
       <NavLink to="/packs" className={item} onClick={onNavigate}>
         <FolderKanban size={18} />{t('packs.title')}
         {packs.length > 0 && <span className="tnum ml-auto rounded-full bg-parchment-300/70 px-2 text-xs font-bold text-navy-700">{packs.length}</span>}
+      </NavLink>
+      <NavLink to="/books" className={item} onClick={onNavigate} data-nav-books>
+        <Library size={18} />{t('books.tab')}
+        {bookCount > 0 && <span className="tnum ml-auto rounded-full bg-parchment-300/70 px-2 text-xs font-bold text-navy-700">{bookCount}</span>}
       </NavLink>
       <p className="eyebrow px-3 pb-1 pt-5">{t('tools.classroom')}</p>
       <button className={item({ isActive: false }) + ' w-full'} onClick={() => { onNavigate?.(); openDraw(); }}><Dices size={18} className="text-bronze" />{t('draw.title')}</button>

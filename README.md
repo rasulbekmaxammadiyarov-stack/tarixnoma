@@ -88,7 +88,9 @@ part of the database export/import.
 
 ## PDF textbooks (Darsliklar)
 
-Every grade page has a **Darsliklar** tab: textbook (same list as the topics) → language list → books.
+The **Darsliklar** page (left menu, right below «Dars to‘plamlari»; route `/books?grade=&book=&blang=`)
+shows grade (5–11, the last visited grade pre-selected) → textbook → language list → books. Old
+`/grade/N?tab=books` links redirect there.
 **Each language has its own list** (Qaraqalpaqsha / O‘zbekcha / Русский); the list follows the interface
 language unless another list is chosen (`?blang=`).
 

@@ -962,6 +962,11 @@
     "cover_denied": "Muqabanı júklewge ruxsat joq (tek administrator).",
     "cover_network": "Muqabanı júklewde internet úzildi — qayta urınıp kóriń.",
     "cover_unknown": "Muqabanı júklep bolmadı — qayta urınıp kóriń.",
-    "cover_storage": "Brauzer yadına saqlap bolmadı."
+    "cover_storage": "Brauzer yadına saqlap bolmadı.",
+    "kicker": "Elektron kitapxana",
+    "pageTitle": "Sabaqlıqlar",
+    "pageIntro": "5–11-klasslar ushın PDF sabaqlıqlar: klassti, sabaqlıqtı hám tildi tańlań. Kitaplar sayt ishinde oqıladı.",
+    "chooseGrade": "Klassti tańlań",
+    "toGrade": "{n}-klass betine ótiw"
   }
 }

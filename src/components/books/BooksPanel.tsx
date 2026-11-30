@@ -53,7 +53,7 @@ export default function BooksPanel({ grade, nav }: { grade: Grade; nav: BooksNav
       {/* each language keeps its own list of books */}
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <span className="text-sm font-semibold text-navy-500">{t('books.listLang')}:</span>
-        <div className="inline-flex rounded-lg border border-parchment-300 bg-parchment-100 p-0.5" role="radiogroup" aria-label={t('books.listLang')}>
+        <div className="flex max-w-full flex-wrap gap-0.5 rounded-lg border border-parchment-300 bg-parchment-100 p-0.5" role="radiogroup" aria-label={t('books.listLang')}>
           {LANGS.map((l) => (
             <button key={l} role="radio" aria-checked={nav.lang === l} onClick={() => nav.setLang(l)} data-books-lang={l}
               className={`flex items-center gap-1.5 rounded-md px-3 py-1 text-sm font-semibold transition ${nav.lang === l ? 'bg-navy text-parchment shadow' : 'text-navy-500 hover:text-navy'}`}>

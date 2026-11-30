@@ -962,6 +962,11 @@
     "cover_denied": "Muqovani yuklash uchun ruxsat yo‘q (faqat administrator).",
     "cover_network": "Muqovani yuklashda internet uzildi — qayta urinib ko‘ring.",
     "cover_unknown": "Muqovani yuklab bo‘lmadi — qayta urinib ko‘ring.",
-    "cover_storage": "Brauzer xotirasiga saqlab bo‘lmadi."
+    "cover_storage": "Brauzer xotirasiga saqlab bo‘lmadi.",
+    "kicker": "Elektron kutubxona",
+    "pageTitle": "Darsliklar",
+    "pageIntro": "5–11-sinflar uchun PDF darsliklar: sinfni, darslikni va tilni tanlang. Kitoblar sayt ichida o‘qiladi.",
+    "chooseGrade": "Sinfni tanlang",
+    "toGrade": "{n}-sinf sahifasiga o‘tish"
   }
 }

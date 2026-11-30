@@ -13,6 +13,7 @@ import GradePage from '@/pages/GradePage';
 import SearchPage from '@/pages/SearchPage';
 import BookmarksPage from '@/pages/BookmarksPage';
 import PacksPage from '@/pages/PacksPage';
+import BooksPage from '@/pages/BooksPage';
 
 /** Only approved, signed-in users reach the platform. */
 function Gate({ children }: { children: React.ReactNode }) {
@@ -38,6 +39,7 @@ export default function App() {
               <Route path="/search" element={<SearchPage />} />
               <Route path="/bookmarks" element={<BookmarksPage />} />
               <Route path="/packs" element={<PacksPage />} />
+              <Route path="/books" element={<BooksPage />} />
               <Route path="/admin" element={<AdminPage />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>

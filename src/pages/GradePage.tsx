@@ -1,16 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '@/auth/AuthContext';
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
-import { ChevronRight, Dices, Globe2, Landmark, Layers, Library, ListOrdered, Plus, Search } from 'lucide-react';
+import { ChevronRight, Dices, Globe2, Landmark, Layers, ListOrdered, Plus, Search } from 'lucide-react';
 import { useI18n } from '@/i18n';
 import { useStore } from '@/context/store';
-import { GAME_KINDS, GRADES, RESOURCE_TYPES, booksFor, hasTracks, type Book, type Grade, type Lang, type ResourceType, type Track } from '@/data/types';
+import { GAME_KINDS, GRADES, RESOURCE_TYPES, booksFor, hasTracks, type Book, type Grade, type ResourceType, type Track } from '@/data/types';
 import { CATEGORY_LABEL, GAME_CATEGORIES, META, type GameCategory } from '@/data/gameMeta';
 import { useTopics } from '@/context/topics';
 import { pick } from '@/data/topicList';
 import TopicsPanel from '@/components/topics/TopicsPanel';
-import BooksPanel from '@/components/books/BooksPanel';
-import { useBooks } from '@/context/books';
+import { LAST_GRADE_KEY } from './BooksPage';
 import { haystack, matchesTrack, normalize } from '@/data/resources';
 import Crest from '@/components/Crest';
 import { GRADE_THEMES, MOTIF_PATHS } from '@/data/gradeThemes';
@@ -27,23 +26,12 @@ export default function GradePage() {
   const [params, setParams] = useSearchParams();
   const rawTab = params.get('tab');
   const topicsTab = rawTab === 'topics';
-  const booksTab = rawTab === 'books';
-  const sideTab = topicsTab || booksTab;
+  const sideTab = topicsTab;
   const tab = (RESOURCE_TYPES.includes(rawTab as ResourceType) ? rawTab : 'lesson') as ResourceType;
   const { topicsOf } = useTopics();
   const gradeTopics = topicsOf(grade);
   const pBook = params.get('book') as Book | null;
   const pType = params.get('type');
-  const { count: bookCount } = useBooks();
-  const pLang = params.get('blang') as Lang | null;
-  const booksNav = {
-    book: (pBook && booksFor(grade).includes(pBook) ? pBook : booksFor(grade)[0]) as Book,
-    setBook: (b: Book) => setParams((cur) => { const n = new URLSearchParams(cur); n.set('book', b); return n; }, { replace: true }),
-    // the list follows the interface language unless another list was chosen
-    lang: (pLang && ['kaa', 'uz', 'ru'].includes(pLang) ? pLang : lang) as Lang,
-    setLang: (l: Lang) => setParams((cur) => { const n = new URLSearchParams(cur); n.set('blang', l); return n; }, { replace: true }),
-    show: (b: Book, l: Lang) => setParams((cur) => { const n = new URLSearchParams(cur); n.set('book', b); n.set('blang', l); return n; }, { replace: true }),
-  };
   const topicsNav = {
     book: (pBook && booksFor(grade).includes(pBook) ? pBook : booksFor(grade)[0]) as Book,
     setBook: (b: Book) => setParams((cur) => { const n = new URLSearchParams(cur); n.set('book', b); n.delete('topic'); n.delete('type'); return n; }, { replace: true }),
@@ -83,7 +71,17 @@ export default function GradePage() {
   }, [gradeResources, tab, topic, q, cat]);
   const gameCount = (c: GameCategory | '') => gradeResources.filter((r) => r.type === 'game' && (!c || (r.game && META[r.game]?.cat === c))).length;
 
+  // remember the grade (pre-selected on the Darsliklar page)
+  useEffect(() => { if (GRADES.includes(grade)) { try { localStorage.setItem(LAST_GRADE_KEY, String(grade)); } catch { /* ignore */ } } }, [grade]);
+
   if (!GRADES.includes(grade)) return <Navigate to="/" replace />;
+  // the textbooks moved to their own page: old `?tab=books` links go there
+  if (rawTab === 'books') {
+    const q = new URLSearchParams({ grade: String(grade) });
+    if (params.get('book')) q.set('book', params.get('book')!);
+    if (params.get('blang')) q.set('blang', params.get('blang')!);
+    return <Navigate to={`/books?${q}`} replace />;
+  }
 
   const trackOpts: { id: Track | 'all'; icon: typeof Layers }[] = [
     { id: 'all', icon: Layers }, { id: 'uzbekistan', icon: Landmark }, { id: 'world', icon: Globe2 },
@@ -129,11 +127,6 @@ export default function GradePage() {
             <ListOrdered size={17} />{t('topics.tab')}
             <span className={`rounded-full px-1.5 text-[11px] ${topicsTab ? 'bg-bronze text-white' : 'bg-parchment-200 text-navy-500'}`}>{gradeTopics.length}</span>
           </button>
-          <button role="tab" aria-selected={booksTab} onClick={() => setParams((cur) => { const n = new URLSearchParams(cur); n.set('tab', 'books'); return n; }, { replace: true })} data-tab="books"
-            className={`-mb-0.5 flex items-center gap-2 rounded-t-lg border-b-2 px-4 py-2.5 text-sm font-semibold transition ${booksTab ? 'border-bronze bg-parchment-50 text-bronze-dark' : 'border-transparent text-navy-500 hover:text-navy'}`}>
-            <Library size={17} />{t('books.tab')}
-            <span className={`rounded-full px-1.5 text-[11px] ${booksTab ? 'bg-bronze text-white' : 'bg-parchment-200 text-navy-500'}`}>{bookCount(grade, undefined, booksNav.lang)}</span>
-          </button>
           {RESOURCE_TYPES.map((type) => {
             const n = gradeResources.filter((r) => r.type === type).length;
             const active = !sideTab && tab === type;
@@ -149,7 +142,6 @@ export default function GradePage() {
       </div>
 
       {topicsTab && <div className="mt-5"><TopicsPanel grade={grade} nav={topicsNav} /></div>}
-      {booksTab && <div className="mt-5"><BooksPanel grade={grade} nav={booksNav} /></div>}
 
       {!sideTab && <>
       {/* filters */}
