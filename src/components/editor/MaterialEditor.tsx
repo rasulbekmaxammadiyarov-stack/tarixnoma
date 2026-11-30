@@ -13,7 +13,9 @@ import TypeIcon from '../TypeIcon';
 import { BiInput, BiLines, EventsEditor, ListEditor, Section, TermsEditor } from './fields';
 import { FileField, QuizImport } from './FileUpload';
 import { deleteFile } from '@/lib/files';
-import { TOPICS } from '@/data/topics';
+import { useTopics } from '@/context/topics';
+import { pick } from '@/data/topicList';
+import { booksFor } from '@/data/types';
 import { LANGS } from '@/data/types';
 
 const blank = () => l('', '');
@@ -110,7 +112,8 @@ function clean(r: Resource): Resource {
 }
 
 export default function MaterialEditor() {
-  const { t, tr } = useI18n();
+  const { t, tr, lang } = useI18n();
+  const { topicsOf } = useTopics();
   const { editing, closeEditor, saveResource, open } = useStore();
   const { confirm, toast } = useDialog();
   const isEdit = editing?.mode === 'edit';
@@ -269,7 +272,10 @@ export default function MaterialEditor() {
               <span className="label">{t('files.topic')}</span>
               <select className="input" value={draft.topicId ?? ''} onChange={(e) => set({ topicId: e.target.value || undefined })} data-topic-select>
                 <option value="">{t('files.noTopic')}</option>
-                {TOPICS.filter((x) => x.grade === draft.grade).map((x) => <option key={x.id} value={x.id}>{tr(x.title)}</option>)}
+                {booksFor(draft.grade).map((b) => {
+                  const list = topicsOf(draft.grade, b);
+                  return list.length ? <optgroup key={b} label={t(`topics.book_${b}`)}>{list.map((x, i) => <option key={x.id} value={x.id}>{i + 1}. {pick(x.title, lang)}</option>)}</optgroup> : null;
+                })}
               </select>
             </label>
             <label className="block">

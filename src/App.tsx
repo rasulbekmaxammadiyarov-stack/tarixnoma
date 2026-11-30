@@ -1,6 +1,7 @@
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { I18nProvider } from '@/i18n';
 import { StoreProvider } from '@/context/store';
+import { TopicsProvider } from '@/context/topics';
 import { DialogProvider } from '@/context/dialog';
 import { AuthProvider, useAuth } from '@/auth/AuthContext';
 import AuthScreen from '@/components/auth/AuthScreen';
@@ -25,6 +26,7 @@ export default function App() {
       <AuthProvider>
       <DialogProvider>
       <Gate>
+      <TopicsProvider>
       <StoreProvider>
         <HashRouter>
           <Layout>
@@ -40,6 +42,7 @@ export default function App() {
           </Layout>
         </HashRouter>
       </StoreProvider>
+      </TopicsProvider>
       </Gate>
       </DialogProvider>
       </AuthProvider>

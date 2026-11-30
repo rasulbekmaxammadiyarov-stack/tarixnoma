@@ -13,6 +13,25 @@ export const GRADES: Grade[] = [5, 6, 7, 8, 9, 10, 11];
 export const hasTracks = (g: Grade) => g >= 7;
 
 export type Track = 'general' | 'uzbekistan' | 'world';
+
+/** Textbook (darslik) a topic list belongs to. 5–6 grades: general + Karakalpakstan; 7–11: Uzbekistan, World, Karakalpakstan. */
+export type Book = 'general' | 'uzbekistan' | 'world' | 'karakalpakstan';
+export const booksFor = (g: Grade): Book[] => (g >= 7 ? ['uzbekistan', 'world', 'karakalpakstan'] : ['general', 'karakalpakstan']);
+/** Text kept separately in each language (no automatic filling between languages). */
+export interface Text3 { uz: string; kaa: string; ru: string }
+/** One entry of a managed topic list ("Mavzular ro‘yxati"). Materials link to it by `topicId`. */
+export interface TopicEntry {
+  id: string;
+  grade: Grade;
+  book: Book;
+  /** order inside grade + book (0-based) */
+  position: number;
+  title: Text3;
+  description: Text3;
+  /** shipped with the app (seeded from the curriculum) */
+  builtin?: boolean;
+  updatedAt?: number;
+}
 export type ResourceType = 'lesson' | 'slides' | 'video' | 'quiz' | 'game';
 export const RESOURCE_TYPES: ResourceType[] = ['lesson', 'slides', 'video', 'quiz', 'game'];
 

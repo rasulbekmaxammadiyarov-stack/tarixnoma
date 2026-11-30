@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '@/auth/AuthContext';
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
-import { ChevronRight, Dices, Globe2, Landmark, Layers, Plus, Search } from 'lucide-react';
+import { ChevronRight, Dices, Globe2, Landmark, Layers, ListOrdered, Plus, Search } from 'lucide-react';
 import { useI18n } from '@/i18n';
 import { useStore } from '@/context/store';
-import { GAME_KINDS, GRADES, RESOURCE_TYPES, hasTracks, type Grade, type ResourceType, type Track } from '@/data/types';
+import { GAME_KINDS, GRADES, RESOURCE_TYPES, booksFor, hasTracks, type Book, type Grade, type ResourceType, type Track } from '@/data/types';
 import { CATEGORY_LABEL, GAME_CATEGORIES, META, type GameCategory } from '@/data/gameMeta';
-import { TOPICS } from '@/data/topics';
+import { useTopics } from '@/context/topics';
+import { pick } from '@/data/topicList';
+import TopicsPanel from '@/components/topics/TopicsPanel';
 import { haystack, matchesTrack, normalize } from '@/data/resources';
 import Crest from '@/components/Crest';
 import { GRADE_THEMES, MOTIF_PATHS } from '@/data/gradeThemes';
@@ -16,12 +18,27 @@ import TypeIcon from '@/components/TypeIcon';
 export default function GradePage() {
   const { grade: gParam } = useParams();
   const grade = Number(gParam) as Grade;
-  const { t, tr } = useI18n();
+  const { t, tr, lang } = useI18n();
   const { resources, startNew, openDraw, classes } = useStore();
   const { canManage } = useAuth();
   const roster = classes.filter((c) => c.grade === grade).reduce((n, c) => n + c.students.length, 0);
   const [params, setParams] = useSearchParams();
-  const tab = (RESOURCE_TYPES.includes(params.get('tab') as ResourceType) ? params.get('tab') : 'lesson') as ResourceType;
+  const rawTab = params.get('tab');
+  const topicsTab = rawTab === 'topics';
+  const tab = (RESOURCE_TYPES.includes(rawTab as ResourceType) ? rawTab : 'lesson') as ResourceType;
+  const { topicsOf } = useTopics();
+  const gradeTopics = topicsOf(grade);
+  const pBook = params.get('book') as Book | null;
+  const pType = params.get('type');
+  const topicsNav = {
+    book: (pBook && booksFor(grade).includes(pBook) ? pBook : booksFor(grade)[0]) as Book,
+    setBook: (b: Book) => setParams((cur) => { const n = new URLSearchParams(cur); n.set('book', b); n.delete('topic'); n.delete('type'); return n; }, { replace: true }),
+    topicId: params.get('topic'),
+    // one URL update per action (separate updates in the same event would overwrite each other)
+    setTopicId: (id: string | null) => setParams((cur) => { const n = new URLSearchParams(cur); if (id) n.set('topic', id); else n.delete('topic'); n.delete('type'); return n; }),
+    type: (RESOURCE_TYPES.includes(pType as ResourceType) ? pType : 'all') as ResourceType | 'all',
+    setType: (ty: ResourceType | 'all') => setParams((cur) => { const n = new URLSearchParams(cur); if (ty === 'all') n.delete('type'); else n.set('type', ty); return n; }, { replace: true }),
+  };
   const trackParam = params.get('track');
   const track: Track | 'all' = hasTracks(grade) && (trackParam === 'uzbekistan' || trackParam === 'world') ? trackParam : 'all';
   const [q, setQ] = useState('');
@@ -37,7 +54,8 @@ export default function GradePage() {
   };
 
   const gradeResources = useMemo(() => resources.filter((r) => r.grade === grade && matchesTrack(r, track)), [resources, grade, track]);
-  const topics = TOPICS.filter((x) => x.grade === grade && (track === 'all' || x.track === track));
+  // topic filter of the material tabs: the managed list (Karakalpakstan topics go with the Uzbekistan track)
+  const topics = gradeTopics.filter((x) => track === 'all' || x.book === track || (track === 'uzbekistan' && x.book === 'karakalpakstan'));
   const list = useMemo(() => {
     const nq = normalize(q.trim());
     const out = gradeResources.filter((r) => r.type === tab && (!topic || r.topicId === topic) && (!nq || haystack(r).includes(nq))
@@ -72,12 +90,12 @@ export default function GradePage() {
         <div className="relative flex-1">
           <p className="kicker" style={{ color: GRADE_THEMES[grade].accent }}>{t(`gradeEra.${grade}`)} · <span className="tnum">{tr(GRADE_THEMES[grade].span)}</span></p>
           <h1 className="mt-1 text-4xl font-semibold text-navy sm:text-5xl">{t('grade.label', { n: grade })}</h1>
-          <p className="tnum mt-1 text-sm text-navy-500">{t('grade.materials', { n: gradeResources.length })} · {topics.length} {t('search.topic').toLowerCase()}</p>
+          <p className="tnum mt-1 text-sm text-navy-500">{t('grade.materials', { n: gradeResources.length })} · {t('topics.count', { n: gradeTopics.length })}</p>
           <button className="mt-3 inline-flex items-center gap-2 rounded-lg border border-bronze/40 bg-bronze-pale px-3 py-1.5 text-sm font-semibold text-bronze-dark hover:border-bronze" onClick={() => openDraw(grade)}>
             <Dices size={16} />{t('draw.title')}<span className="rounded-full bg-white/70 px-1.5 text-xs">{t('draw.studentsCount', { n: roster })}</span>
           </button>
         </div>
-        {hasTracks(grade) && (
+        {hasTracks(grade) && !topicsTab && (
           <div className="flex flex-wrap rounded-xl border border-parchment-300 bg-parchment-100 p-1" role="radiogroup" aria-label={t('upload.track')}>
             {trackOpts.map(({ id, icon: I }) => (
               <button key={id} role="radio" aria-checked={track === id} onClick={() => { setParam('track', id === 'all' ? null : id); setTopic(''); }}
@@ -92,9 +110,14 @@ export default function GradePage() {
       {/* tabs */}
       <div className="no-scrollbar -mx-4 mt-6 overflow-x-auto px-4">
         <div className="flex min-w-max gap-1 border-b-2 border-parchment-300" role="tablist">
+          <button role="tab" aria-selected={topicsTab} onClick={() => setParams((cur) => { const n = new URLSearchParams(cur); n.set('tab', 'topics'); return n; }, { replace: true })} data-tab="topics"
+            className={`-mb-0.5 flex items-center gap-2 rounded-t-lg border-b-2 px-4 py-2.5 text-sm font-semibold transition ${topicsTab ? 'border-bronze bg-parchment-50 text-bronze-dark' : 'border-transparent text-navy-500 hover:text-navy'}`}>
+            <ListOrdered size={17} />{t('topics.tab')}
+            <span className={`rounded-full px-1.5 text-[11px] ${topicsTab ? 'bg-bronze text-white' : 'bg-parchment-200 text-navy-500'}`}>{gradeTopics.length}</span>
+          </button>
           {RESOURCE_TYPES.map((type) => {
             const n = gradeResources.filter((r) => r.type === type).length;
-            const active = tab === type;
+            const active = !topicsTab && tab === type;
             return (
               <button key={type} role="tab" aria-selected={active} onClick={() => setParam('tab', type)}
                 className={`-mb-0.5 flex items-center gap-2 rounded-t-lg border-b-2 px-4 py-2.5 text-sm font-semibold transition ${active ? 'border-bronze bg-parchment-50 text-bronze-dark' : 'border-transparent text-navy-500 hover:text-navy'}`}>
@@ -106,6 +129,9 @@ export default function GradePage() {
         </div>
       </div>
 
+      {topicsTab && <div className="mt-5"><TopicsPanel grade={grade} nav={topicsNav} /></div>}
+
+      {!topicsTab && <>
       {/* filters */}
       <div className="mt-4 flex flex-col gap-2 sm:flex-row">
         <div className="relative flex-1">
@@ -115,7 +141,7 @@ export default function GradePage() {
         {tab !== 'game' && (
           <select className="input sm:w-72" value={topic} onChange={(e) => setTopic(e.target.value)} aria-label={t('search.topic')}>
             <option value="">{t('search.allTopics')}</option>
-            {topics.map((x) => <option key={x.id} value={x.id}>{tr(x.title)}</option>)}
+            {topics.map((x) => <option key={x.id} value={x.id}>{pick(x.title, lang)}</option>)}
           </select>
         )}
         {canManage && <button className="btn-outline shrink-0" onClick={() => startNew({ grade, type: tab, ...(track !== 'all' ? { track } : {}) })}><Plus size={16} />{t('nav.addMaterial')}</button>}
@@ -137,6 +163,7 @@ export default function GradePage() {
           ? <EmptyState title={q || topic ? t('search.empty') : t('common.noItems')} hint={q || topic ? t('search.emptyHint') : t('common.noItemsHint')} />
           : <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">{list.map((r) => <ResourceCard key={r.id} r={r} />)}</div>}
       </div>
+      </>}
     </div>
   );
 }

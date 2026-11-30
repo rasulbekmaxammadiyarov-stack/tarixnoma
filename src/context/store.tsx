@@ -1,11 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { builtinResources, isV3Game, isV4Game } from '@/data/resources';
-import { GRADES, RESOURCE_TYPES, type ClassGroup, type Grade, type LessonPack, type Resource, type RosterSnapshot, type ScoreEntry, type Scoreboard } from '@/data/types';
+import { GRADES, RESOURCE_TYPES, type ClassGroup, type Grade, type LessonPack, type Resource, type RosterSnapshot, type ScoreEntry, type TopicEntry, type Scoreboard } from '@/data/types';
 import { useI18n } from '@/i18n';
 import { useDialog } from './dialog';
 import { useAuth } from '@/auth/AuthContext';
 import { remoteMaterials } from '@/lib/remoteMaterials';
 import { deleteFile } from '@/lib/files';
+import { useTopics } from './topics';
+import { validTopics } from '@/data/topicList';
 
 /*
  * Local database. On first visit every built-in template material is copied into
@@ -26,7 +28,7 @@ const ARCHIVE_MAX = 60;
 const DB_VERSION = 4;
 const builtinCount = builtinResources().length;
 
-interface DbFile { app: 'tarixnoma'; version: number; savedAt: number; resources: Resource[]; bookmarks?: string[]; classes?: ClassGroup[]; packs?: LessonPack[]; rosterArchive?: RosterSnapshot[] }
+interface DbFile { app: 'tarixnoma'; version: number; savedAt: number; resources: Resource[]; bookmarks?: string[]; classes?: ClassGroup[]; packs?: LessonPack[]; rosterArchive?: RosterSnapshot[]; topics?: TopicEntry[] }
 
 function readJSON<T>(key: string): T | null {
   try {
@@ -164,6 +166,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const { t } = useI18n();
   const { confirm, toast } = useDialog();
   const { isAdmin } = useAuth();
+  const { topics, replaceTopics } = useTopics();
   const [resources, setResources] = useState<Resource[]>(() => (remoteMaterials ? readJSON<Resource[]>(CLOUD_CACHE_KEY) ?? [] : loadInitial()));
   /** 'local' (no cloud), 'loading', 'synced' or 'error' — state of the Supabase materials table */
   const [cloud, setCloud] = useState<'local' | 'loading' | 'synced' | 'error'>(remoteMaterials ? 'loading' : 'local');
@@ -277,7 +280,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [confirm, t, toast, pushCloud]);
 
   const exportDb = useCallback(() => {
-    const data: DbFile = { app: 'tarixnoma', version: DB_VERSION, savedAt: Date.now(), resources, bookmarks, classes, packs, rosterArchive };
+    const data: DbFile = { app: 'tarixnoma', version: DB_VERSION, savedAt: Date.now(), resources, bookmarks, classes, packs, rosterArchive, topics };
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
@@ -287,7 +290,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const now = Date.now();
     writeJSON(EXPORT_KEY, now); setLastExport(now);
     toast(t('data.exported'));
-  }, [resources, bookmarks, classes, packs, rosterArchive, t, toast]);
+  }, [resources, bookmarks, classes, packs, rosterArchive, topics, t, toast]);
 
   const importDb = useCallback(async (file: File) => {
     let parsed: unknown;
@@ -307,10 +310,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (pk) setPacks(pk);
     const ar = validArchive((parsed as DbFile).rosterArchive);
     if (ar) setRosterArchive(ar);
+    const tp = validTopics((parsed as DbFile).topics);
+    if (tp && tp.length) replaceTopics(tp);
     setPackRun(null);
     setActive(null);
     toast(t('data.imported', { n: list.length }));
-  }, [confirm, t, toast, pushCloud]);
+  }, [confirm, t, toast, pushCloud, replaceTopics]);
 
   const value: StoreValue = {
     resources, bookmarks,

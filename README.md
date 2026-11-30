@@ -86,6 +86,24 @@ optional sound (Web Audio) and confetti, 1 or 2 students (duel), three purposes
 (board / test / game) and a no-repeat queue. Rosters are stored in `tarixnoma.classes` and are
 part of the database export/import.
 
+## Topic lists (Mavzular ro‘yxati)
+
+Every grade page has a **Mavzular** tab: textbooks (5–6: *Tarix*, *Qoraqalpog‘iston tarixi*; 7–11:
+*O‘zbekiston tarixi*, *Jahon tarixi*, *Qoraqalpog‘iston tarixi*) → an ordered topic list → a topic page
+with all its materials grouped as lesson plans, slides, videos, tests and games (filter by type,
+«Barcha mavzular» to go back; the URL keeps `book`, `topic` and `type`). Materials in another
+language than the interface are hidden behind a toggle; a lesson pack can be made from a topic.
+
+Admins add, edit (title / description typed **separately** in Karakalpak, Uzbek and Russian — nothing
+is copied or translated automatically; missing languages are flagged), move up/down, change the
+grade or textbook of, and delete topics. Materials link to topics with `topicId` (the editor's topic
+list is grouped by textbook; adding from a topic page preselects it); deleting a topic leaves its
+materials «without topic».
+
+Data: `src/context/topics.tsx`, `src/data/topicList.ts` (seeded from the curriculum topics).
+Local mode: localStorage (`tarixnoma.topics`, included in the JSON export). Cloud mode: Supabase
+`topics` table (schema.sql section 8) — approved users read, admins write; the first admin login seeds it.
+
 ## Uploading files (video, slides, tests)
 
 «Material qo‘shish» keeps manual entry and links, and adds **file upload** for each type

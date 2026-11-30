@@ -214,3 +214,25 @@ create policy "materials files update" on storage.objects for update to authenti
   using (bucket_id = 'materials' and (select public.is_admin())) with check (bucket_id = 'materials' and (select public.is_admin()));
 create policy "materials files delete" on storage.objects for delete to authenticated
   using (bucket_id = 'materials' and (select public.is_admin()));
+
+-- 8. Managed topic lists ("Mavzular ro'yxati") ------------------------------------------------------
+-- One row per topic of a grade + textbook; `data` holds { title, description } with uz / kaa / ru typed
+-- separately. Materials link to a topic by data.topicId. The first admin login seeds the curriculum topics.
+create table if not exists public.topics (
+  id         text primary key,
+  grade      int  not null check (grade between 5 and 11),
+  book       text not null check (book in ('general', 'uzbekistan', 'world', 'karakalpakstan')),
+  position   int  not null default 0,
+  data       jsonb not null,
+  updated_at timestamptz not null default now()
+);
+create index if not exists topics_grade_book_idx on public.topics (grade, book, position);
+alter table public.topics enable row level security;
+drop policy if exists "approved read topics" on public.topics;
+drop policy if exists "admins insert topics" on public.topics;
+drop policy if exists "admins update topics" on public.topics;
+drop policy if exists "admins delete topics" on public.topics;
+create policy "approved read topics" on public.topics for select to authenticated using ((select public.is_approved()));
+create policy "admins insert topics" on public.topics for insert to authenticated with check ((select public.is_admin()));
+create policy "admins update topics" on public.topics for update to authenticated using ((select public.is_admin())) with check ((select public.is_admin()));
+create policy "admins delete topics" on public.topics for delete to authenticated using ((select public.is_admin()));
