@@ -97,6 +97,11 @@ language unless another list is chosen (`?blang=`).
   author / year / description / grade / textbook / language, replace the file, reorder, delete (the file
   is deleted too). The upload shows percent, MB and part number, can be cancelled, and retries a part on
   network errors; a failed upload removes the parts already sent.
+- **Cover pictures**: admins upload a front cover per book (.jpg / .jpeg / .png / .webp up to 8 MB;
+  type, size and readability checked, then shrunk in the browser to 1000 px JPEG), replace or remove it.
+  Cards show it in a 3:4 frame with `object-cover`; books without a cover keep the drawn default cover.
+  Covers are stored next to the PDF parts (`<book id>/cover-….jpg`), served by signed URLs, not
+  draggable and without a context menu for teachers; replaced, removed or deleted covers are deleted.
 - **Storage**: cloud — private bucket `books`, each book stored as 40 MB parts (fits the Free plan's
   50 MB per-object limit), table `books` (schema.sql section 9); local — IndexedDB.
 - **Reader** (`src/components/books/BookReader.tsx`): opens inside the site with pdf.js through

@@ -1,10 +1,11 @@
 import { useRef, useState, type FormEvent } from 'react';
-import { BookPlus, FileUp, Pencil, Save, TriangleAlert, Upload, X } from 'lucide-react';
+import { BookPlus, FileUp, ImagePlus, Pencil, Save, Trash2, TriangleAlert, Upload, X } from 'lucide-react';
 import { booksFor, GRADES, type Book, type BookEntry, type BookFile, type Grade, type Lang } from '@/data/types';
 import { useI18n } from '@/i18n';
 import { useDialog } from '@/context/dialog';
 import { useBooks } from '@/context/books';
-import { BOOK_MAX_MB, deleteBookFile, uploadBook, validateBook, type BookError } from '@/lib/bookFiles';
+import { BOOK_MAX_MB, COVER_MAX_MB, deleteBookFile, deleteCover, prepareCover, uploadBook, uploadCover, useCoverUrl, validateBook, type BookError } from '@/lib/bookFiles';
+import type { BookCover } from '@/data/types';
 import { formatSize } from '@/lib/files';
 import Modal from '../Modal';
 
@@ -25,6 +26,21 @@ export default function BookEditor({ initial, defaults, onClose, onSaved }: { in
   const [error, setError] = useState<string | null>(null);
   const [progress, setProgress] = useState<{ p: number; part: number; parts: number } | null>(null);
   const abort = useRef<AbortController | null>(null);
+  // cover: keep the current one, a newly chosen (already resized) picture, or removed
+  const [cover, setCover] = useState<{ kind: 'keep' } | { kind: 'new'; blob: Blob; width: number; height: number; preview: string } | { kind: 'removed' }>({ kind: 'keep' });
+  const [coverErr, setCoverErr] = useState<string | null>(null);
+  const coverInput = useRef<HTMLInputElement>(null);
+  const currentCover = useCoverUrl(initial?.cover);
+  const coverPreview = cover.kind === 'new' ? cover.preview : cover.kind === 'keep' ? currentCover : null;
+  const pickCover = async (f?: File | null) => {
+    setCoverErr(null);
+    if (coverInput.current) coverInput.current.value = '';
+    if (!f) return;
+    const res = await prepareCover(f);
+    if (typeof res === 'string') { setCoverErr(t(`books.cover_${res}`, { mb: COVER_MAX_MB, size: formatSize(f.size) })); return; }
+    if (cover.kind === 'new') URL.revokeObjectURL(cover.preview);
+    setCover({ kind: 'new', ...res, preview: URL.createObjectURL(res.blob) });
+  };
   const input = useRef<HTMLInputElement>(null);
   const books = booksFor(grade);
   const id = useRef(initial?.id ?? `book-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`).current;
@@ -50,6 +66,11 @@ export default function BookEditor({ initial, defaults, onClose, onSaved }: { in
     if (!initial && !file) { setError(t('books.fileRequired')); return; }
     setError(null);
     let stored: BookFile | undefined = initial?.file;
+    // the cover first (small); if the PDF upload then fails, the new cover is removed again
+    let newCover: BookCover | undefined;
+    if (cover.kind === 'new') {
+      try { newCover = await uploadCover(id, cover); } catch (err) { setError(t(`books.cover_${(err as Error).message === 'denied' ? 'denied' : (err as Error).message === 'network' ? 'network' : 'unknown'}`, { mb: COVER_MAX_MB, size: '' })); return; }
+    }
     if (file) {
       abort.current = new AbortController();
       setProgress({ p: 0, part: 1, parts: 1 });
@@ -57,13 +78,17 @@ export default function BookEditor({ initial, defaults, onClose, onSaved }: { in
         stored = { ...(await uploadBook(id, file, (p, part, parts) => setProgress({ p, part, parts }), abort.current.signal)), pages: pages ?? undefined };
       } catch (err) {
         setProgress(null);
+        if (newCover) void deleteCover(newCover);
         setError(errText((err as Error).message, file));
         return;
       }
       setProgress(null);
     }
     const target = books.includes(book) ? book : books[0];
-    const saved = save({ id, grade, book: target, lang, title: title.trim(), author: author.trim() || undefined, year: year.trim() || undefined, description: desc.trim() || undefined, file: stored! });
+    const finalCover = cover.kind === 'new' ? newCover : cover.kind === 'removed' ? undefined : initial?.cover;
+    const saved = save({ id, grade, book: target, lang, title: title.trim(), author: author.trim() || undefined, year: year.trim() || undefined, description: desc.trim() || undefined, file: stored!, ...(finalCover ? { cover: finalCover } : {}) });
+    // the old cover goes once the new state is saved
+    if (initial?.cover && cover.kind !== 'keep') void deleteCover(initial.cover);
     // the replaced file is removed only after the new one is saved
     if (file && initial?.file) void deleteBookFile(initial.file);
     toast(t(initial ? 'books.saved' : 'books.added'));
@@ -104,6 +129,28 @@ export default function BookEditor({ initial, defaults, onClose, onSaved }: { in
         <label className="block"><span className="label">{t('books.description')}</span>
           <textarea className="input resize-y" rows={2} value={desc} onChange={(e) => setDesc(e.target.value)} disabled={!!progress} />
         </label>
+
+        <div data-cover-field>
+          <span className="label">{t('books.cover')}</span>
+          <input ref={coverInput} type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => void pickCover(e.target.files?.[0])} data-cover-file />
+          <div className="flex items-center gap-4 rounded-xl border-2 border-dashed border-parchment-400 bg-parchment-50 p-3">
+            <div className="relative h-32 w-24 shrink-0 overflow-hidden rounded-md bg-parchment-200 shadow">
+              {coverPreview
+                ? <img src={coverPreview} alt="" className="h-full w-full object-cover" draggable={false} data-cover-preview />
+                : <div className="grid h-full w-full place-items-center bg-gradient-to-br from-navy via-navy-800 to-[#4A1D0A] text-[10px] font-semibold text-parchment/70">{t('books.noCover')}</div>}
+            </div>
+            <div className="min-w-0 flex-1 space-y-2">
+              <p className="text-xs text-navy-500">{t('books.coverRules', { mb: COVER_MAX_MB })}</p>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" className="btn-outline !py-1.5" onClick={() => coverInput.current?.click()} disabled={!!progress}><ImagePlus size={15} />{t(coverPreview ? 'books.coverReplace' : 'books.coverChoose')}</button>
+                {coverPreview && <button type="button" className="btn-ghost !py-1.5 text-red-700 hover:bg-red-50" onClick={() => { if (cover.kind === 'new') URL.revokeObjectURL(cover.preview); setCover(initial?.cover ? { kind: 'removed' } : { kind: 'keep' }); }} disabled={!!progress} data-cover-remove><Trash2 size={15} />{t('books.coverRemove')}</button>}
+              </div>
+              {cover.kind === 'new' && <p className="tnum text-xs text-emerald-700" data-cover-ready>{t('books.coverReady', { w: cover.width, h: cover.height, size: formatSize(cover.blob.size) })}</p>}
+              {cover.kind === 'removed' && <p className="text-xs text-amber-700">{t('books.coverWillRemove')}</p>}
+              {coverErr && <p className="flex items-start gap-1 text-xs font-medium text-red-700" role="alert" data-cover-error><TriangleAlert size={14} className="mt-0.5 shrink-0" />{coverErr}</p>}
+            </div>
+          </div>
+        </div>
 
         <div>
           <span className="label">{t('books.file')}{initial ? '' : ' *'}</span>

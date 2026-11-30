@@ -5,6 +5,7 @@ import { useI18n } from '@/i18n';
 import { useAuth } from '@/auth/AuthContext';
 import { useBooks } from '@/context/books';
 import { formatSize } from '@/lib/files';
+import { useCoverUrl } from '@/lib/bookFiles';
 import { EmptyState } from '../ResourceCard';
 import BookEditor from './BookEditor';
 
@@ -74,13 +75,7 @@ export default function BooksPanel({ grade, nav }: { grade: Grade; nav: BooksNav
           {items.map((b, i) => (
             <li key={b.id} className="card group flex overflow-hidden transition hover:-translate-y-0.5 hover:shadow-lift" data-book={b.id}>
               <button className="flex min-w-0 flex-1 gap-3 p-3 text-left" onClick={() => setReading(b)} aria-label={`${t('books.open')}: ${b.title}`}>
-                {/* cover */}
-                <span className="relative grid h-32 w-24 shrink-0 place-items-center overflow-hidden rounded-md bg-gradient-to-br from-navy via-navy-800 to-[#4A1D0A] text-parchment shadow-md">
-                  <span className="absolute inset-y-0 left-0 w-2 bg-bronze/80" />
-                  <FileText size={30} className="text-bronze-light" />
-                  <span className="absolute bottom-1.5 right-1.5 rounded bg-black/40 px-1 font-crest text-[10px]">{CODE[b.lang]}</span>
-                  <span className="absolute left-3 top-1.5 font-crest text-[10px] text-parchment/70">{t('grade.label', { n: b.grade })}</span>
-                </span>
+                <CoverThumb b={b} />
                 <span className="min-w-0 flex-1">
                   <span className="line-clamp-3 font-display text-lg font-semibold leading-snug text-navy group-hover:text-bronze-dark" data-book-title-text>{b.title}</span>
                   {(b.author || b.year) && <span className="mt-0.5 block truncate text-sm text-navy-500">{[b.author, b.year].filter(Boolean).join(', ')}</span>}
@@ -102,5 +97,36 @@ export default function BooksPanel({ grade, nav }: { grade: Grade; nav: BooksNav
         </ol>
       )}
     </div>
+  );
+}
+
+/**
+ * Book card cover: the uploaded front-cover picture (3:4 frame, object-cover, not draggable, no
+ * context menu) or the default drawn cover while loading / when there is none.
+ */
+function CoverThumb({ b }: { b: BookEntry }) {
+  const { t } = useI18n();
+  const url = useCoverUrl(b.cover);
+  const [failed, setFailed] = useState(false);
+  const show = url && !failed;
+  return (
+    <span className="relative h-32 w-24 shrink-0 overflow-hidden rounded-md shadow-md ring-1 ring-black/10" data-cover={show ? 'image' : 'default'}
+      onContextMenu={(e) => e.preventDefault()}>
+      {show ? (
+        <>
+          <img src={url} alt={t('books.coverOf', { title: b.title })} className="pointer-events-none h-full w-full select-none object-cover" draggable={false} onError={() => setFailed(true)} />
+          {/* book-spine shading over the picture */}
+          <span className="absolute inset-y-0 left-0 w-2 bg-gradient-to-r from-black/35 to-transparent" />
+          <span className="absolute bottom-1.5 right-1.5 rounded bg-black/55 px-1 font-crest text-[10px] text-parchment">{CODE[b.lang]}</span>
+        </>
+      ) : (
+        <span className="grid h-full w-full place-items-center bg-gradient-to-br from-navy via-navy-800 to-[#4A1D0A] text-parchment">
+          <span className="absolute inset-y-0 left-0 w-2 bg-bronze/80" />
+          <FileText size={30} className="text-bronze-light" />
+          <span className="absolute bottom-1.5 right-1.5 rounded bg-black/40 px-1 font-crest text-[10px]">{CODE[b.lang]}</span>
+          <span className="absolute left-3 top-1.5 font-crest text-[10px] text-parchment/70">{t('grade.label', { n: b.grade })}</span>
+        </span>
+      )}
+    </span>
   );
 }

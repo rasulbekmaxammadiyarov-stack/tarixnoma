@@ -945,6 +945,23 @@
     "err_denied": "Júklewge ruxsat joq (tek administrator).",
     "err_storage": "Brauzer yadına saqlap bolmadı (orın jetkiliksiz).",
     "err_cancelled": "Júklew biykarlandı.",
-    "err_unknown": "Júklewde qátelik júz berdi — saqlaw ornı tolǵan bolıwı múmkin. Qayta urınıp kóriń."
+    "err_unknown": "Júklewde qátelik júz berdi — saqlaw ornı tolǵan bolıwı múmkin. Qayta urınıp kóriń.",
+    "cover": "Muqaba súwreti (Cover)",
+    "noCover": "Muqaba joq",
+    "coverRules": "JPG, PNG yamasa WEBP, {mb} MB ǵa shekem. Súwret kartochka ushın avtomat ıqshamlastırıladı (1000 px).",
+    "coverChoose": "Súwret tańlaw",
+    "coverReplace": "Almastırıw",
+    "coverRemove": "Óshiriw",
+    "coverReady": "Tayar: {w}×{h} px, {size} — «Saqlaw»da júklenedi.",
+    "coverWillRemove": "Muqaba saqlaǵanda óshiriledi; kartochkada standart muqaba kórinedi.",
+    "coverOf": "«{title}» muqabası",
+    "cover_type": "Tek .jpg, .jpeg, .png yamasa .webp súwret qabıl etiledi.",
+    "cover_size": "Súwret júdá úlken ({size}). Maksimum kólem — {mb} MB.",
+    "cover_empty": "Súwret faylı bos.",
+    "cover_broken": "Súwretti ashıp bolmadı — fayl buzılǵan.",
+    "cover_denied": "Muqabanı júklewge ruxsat joq (tek administrator).",
+    "cover_network": "Muqabanı júklewde internet úzildi — qayta urınıp kóriń.",
+    "cover_unknown": "Muqabanı júklep bolmadı — qayta urınıp kóriń.",
+    "cover_storage": "Brauzer yadına saqlap bolmadı."
   }
 }

@@ -945,6 +945,23 @@
     "err_denied": "Yuklash uchun ruxsat yo‘q (faqat administrator).",
     "err_storage": "Brauzer xotirasiga saqlab bo‘lmadi (joy yetarli emas).",
     "err_cancelled": "Yuklash bekor qilindi.",
-    "err_unknown": "Yuklashda xatolik yuz berdi — saqlash joyi to‘lgan bo‘lishi mumkin. Qayta urinib ko‘ring."
+    "err_unknown": "Yuklashda xatolik yuz berdi — saqlash joyi to‘lgan bo‘lishi mumkin. Qayta urinib ko‘ring.",
+    "cover": "Muqova rasmi (Cover)",
+    "noCover": "Muqova yo‘q",
+    "coverRules": "JPG, PNG yoki WEBP, {mb} MB gacha. Rasm avtomatik ravishda kartochka uchun ixchamlashtiriladi (1000 px).",
+    "coverChoose": "Rasm tanlash",
+    "coverReplace": "Almashtirish",
+    "coverRemove": "O‘chirish",
+    "coverReady": "Tayyor: {w}×{h} px, {size} — «Saqlash»da yuklanadi.",
+    "coverWillRemove": "Muqova saqlashda o‘chiriladi; kartochkada standart muqova ko‘rinadi.",
+    "coverOf": "«{title}» muqovasi",
+    "cover_type": "Faqat .jpg, .jpeg, .png yoki .webp rasm qabul qilinadi.",
+    "cover_size": "Rasm juda katta ({size}). Maksimal hajm — {mb} MB.",
+    "cover_empty": "Rasm fayli bo‘sh.",
+    "cover_broken": "Rasmni ochib bo‘lmadi — fayl buzilgan.",
+    "cover_denied": "Muqovani yuklash uchun ruxsat yo‘q (faqat administrator).",
+    "cover_network": "Muqovani yuklashda internet uzildi — qayta urinib ko‘ring.",
+    "cover_unknown": "Muqovani yuklab bo‘lmadi — qayta urinib ko‘ring.",
+    "cover_storage": "Brauzer xotirasiga saqlab bo‘lmadi."
   }
 }

@@ -1,4 +1,5 @@
-import type { BookFile } from '@/data/types';
+import { useEffect, useState } from 'react';
+import type { BookCover, BookFile } from '@/data/types';
 import { SUPABASE_KEY, SUPABASE_URL, supabase } from './supabase';
 
 /*
@@ -184,4 +185,83 @@ export async function bookBlob(f: BookFile): Promise<Blob> {
   const chunks: BlobPart[] = [];
   for (let s = 0; s < f.size; s += f.partSize) chunks.push((await read(s, Math.min(f.size, s + f.partSize))) as unknown as BlobPart);
   return new Blob(chunks, { type: 'application/pdf' });
+}
+
+/* ── cover images ── */
+export const COVER_MAX_MB = 8;
+export const COVER_EXTS = ['jpg', 'jpeg', 'png', 'webp'];
+const COVER_MAX_SIDE = 1000;
+export type CoverError = 'type' | 'size' | 'empty' | 'broken' | 'network' | 'denied' | 'storage' | 'unknown';
+
+/** Check the picture and shrink it (longest side 1000 px) so cards load fast; returns the new image. */
+export async function prepareCover(file: File): Promise<{ blob: Blob; width: number; height: number } | CoverError> {
+  const ext = (file.name.match(/\.([a-z0-9]+)$/i)?.[1] ?? '').toLowerCase();
+  if (!COVER_EXTS.includes(ext) || (file.type && !/^image\/(jpeg|png|webp)$/.test(file.type))) return 'type';
+  if (file.size === 0) return 'empty';
+  if (file.size > COVER_MAX_MB * 1024 * 1024) return 'size';
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => { const i = new Image(); i.onload = () => resolve(i); i.onerror = reject; i.src = url; });
+    const k = Math.min(1, COVER_MAX_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
+    const width = Math.max(1, Math.round(img.naturalWidth * k)), height = Math.max(1, Math.round(img.naturalHeight * k));
+    const c = document.createElement('canvas'); c.width = width; c.height = height;
+    const ctx = c.getContext('2d');
+    if (!ctx) return 'broken';
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, width, height); // transparent PNGs get a white page
+    ctx.drawImage(img, 0, 0, width, height);
+    const blob = await new Promise<Blob | null>((resolve) => c.toBlob(resolve, 'image/jpeg', 0.86));
+    return blob ? { blob, width, height } : 'broken';
+  } catch { return 'broken'; } finally { URL.revokeObjectURL(url); }
+}
+
+export async function uploadCover(bookId: string, img: { blob: Blob; width: number; height: number }): Promise<BookCover> {
+  const key = `${bookId.replace(/[^\w-]/g, '_')}/cover-${Date.now().toString(36)}.jpg`;
+  const base = { key, mime: 'image/jpeg', size: img.blob.size, width: img.width, height: img.height, uploadedAt: Date.now() };
+  if (!supabase) {
+    try { await idbDo('readwrite', (s) => s.put(img.blob, key)); return { ...base, store: 'local' }; } catch { throw new Error('storage'); }
+  }
+  const { error } = await supabase.storage.from(BOOK_BUCKET).upload(key, img.blob, { contentType: 'image/jpeg', upsert: true, cacheControl: '86400' });
+  if (error) throw new Error(/row-level|security|unauthor|403/i.test(error.message) ? 'denied' : /fetch|network/i.test(error.message) ? 'network' : 'unknown');
+  return { ...base, store: 'cloud' };
+}
+
+export async function deleteCover(c?: BookCover | null) {
+  if (!c) return;
+  coverUrls.delete(c.key);
+  try {
+    if (c.store === 'cloud') await supabase?.storage.from(BOOK_BUCKET).remove([c.key]);
+    else await idbDo('readwrite', (s) => s.delete(c.key));
+  } catch { /* ignore */ }
+}
+
+const coverUrls = new Map<string, { url: string; until: number }>();
+export async function coverUrl(c: BookCover): Promise<string> {
+  const hit = coverUrls.get(c.key);
+  if (hit && hit.until > Date.now() + 60_000) return hit.url;
+  let url: string;
+  if (c.store === 'cloud') {
+    if (!supabase) throw new Error('storage');
+    const { data, error } = await supabase.storage.from(BOOK_BUCKET).createSignedUrl(c.key, 3600);
+    if (error || !data) throw new Error('denied');
+    url = data.signedUrl;
+    coverUrls.set(c.key, { url, until: Date.now() + 3600_000 });
+  } else {
+    const blob = await idbDo<Blob | undefined>('readonly', (s) => s.get(c.key) as IDBRequest<Blob | undefined>);
+    if (!blob) throw new Error('missing');
+    url = URL.createObjectURL(blob);
+    coverUrls.set(c.key, { url, until: Number.MAX_SAFE_INTEGER });
+  }
+  return url;
+}
+/** Cover URL for a card (null while loading or when unavailable → default cover). */
+export function useCoverUrl(c?: BookCover) {
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    setUrl(null);
+    if (!c) return;
+    let live = true;
+    coverUrl(c).then((u) => live && setUrl(u)).catch(() => live && setUrl(null));
+    return () => { live = false; };
+  }, [c?.key]); // eslint-disable-line react-hooks/exhaustive-deps
+  return url;
 }

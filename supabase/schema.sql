@@ -241,6 +241,7 @@ create policy "admins delete topics" on public.topics for delete to authenticate
 -- One row per book of a grade + textbook + language (each language has its own list). Files up to
 -- 300 MB are stored in the private "books" bucket as 40 MB parts (under the per-object limit of the
 -- Free plan); readers fetch byte ranges through signed URLs. Approved users read, admins write.
+-- Cover pictures live in the same bucket as "<book id>/cover-<time>.jpg" (resized to 1000 px in the browser).
 create table if not exists public.books (
   id         text primary key,
   grade      int  not null check (grade between 5 and 11),
@@ -262,7 +263,7 @@ create policy "admins update books" on public.books for update to authenticated 
 create policy "admins delete books" on public.books for delete to authenticated using ((select public.is_admin()));
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('books', 'books', false, 52428800, array['application/pdf', 'application/octet-stream'])
+values ('books', 'books', false, 52428800, array['application/pdf', 'application/octet-stream', 'image/jpeg', 'image/png', 'image/webp'])
 on conflict (id) do update set public = false, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
 drop policy if exists "books files read" on storage.objects;
 drop policy if exists "books files insert" on storage.objects;

@@ -114,6 +114,8 @@ export interface BookFile {
   partSize: number;
   uploadedAt: number;
 }
+/** Cover image of a book (resized in the browser before upload). */
+export interface BookCover { key: string; store: 'cloud' | 'local'; mime: string; size: number; width: number; height: number; uploadedAt: number }
 /** One PDF book in the "Darsliklar" library of a grade + textbook + language. */
 export interface BookEntry {
   id: string;
@@ -127,6 +129,8 @@ export interface BookEntry {
   year?: string;
   description?: string;
   file: BookFile;
+  /** front cover picture; the default cover is drawn when missing */
+  cover?: BookCover;
   createdAt: number;
   updatedAt: number;
 }

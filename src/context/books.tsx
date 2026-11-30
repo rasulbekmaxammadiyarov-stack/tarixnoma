@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Book, BookEntry, Grade, Lang } from '@/data/types';
 import { remoteBooks, validBooks } from '@/lib/remoteBooks';
-import { deleteBookFile } from '@/lib/bookFiles';
+import { deleteBookFile, deleteCover } from '@/lib/bookFiles';
 import { useAuth } from '@/auth/AuthContext';
 import { useI18n } from '@/i18n';
 import { useDialog } from './dialog';
@@ -77,6 +77,7 @@ export function BooksProvider({ children }: { children: ReactNode }) {
     commit(ref.current.filter((x) => x.id !== b.id));
     push(() => remoteBooks!.remove(b.id));
     void deleteBookFile(b.file);
+    void deleteCover(b.cover);
     toast(t('books.deleted'));
     return true;
   }, [confirm, push, t, toast]);
