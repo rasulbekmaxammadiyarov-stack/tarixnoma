@@ -86,6 +86,28 @@ optional sound (Web Audio) and confetti, 1 or 2 students (duel), three purposes
 (board / test / game) and a no-repeat queue. Rosters are stored in `tarixnoma.classes` and are
 part of the database export/import.
 
+## PDF textbooks (Darsliklar)
+
+Every grade page has a **Darsliklar** tab: textbook (same list as the topics) → language list → books.
+**Each language has its own list** (Qaraqalpaqsha / O‘zbekcha / Русский); the list follows the interface
+language unless another list is chosen (`?blang=`).
+
+- **Admin only** (buttons hidden for everyone else, writes blocked by RLS): add a PDF (up to **300 MB**;
+  extension, size and `%PDF` header are checked and the pages counted before uploading), edit title /
+  author / year / description / grade / textbook / language, replace the file, reorder, delete (the file
+  is deleted too). The upload shows percent, MB and part number, can be cancelled, and retries a part on
+  network errors; a failed upload removes the parts already sent.
+- **Storage**: cloud — private bucket `books`, each book stored as 40 MB parts (fits the Free plan's
+  50 MB per-object limit), table `books` (schema.sql section 9); local — IndexedDB.
+- **Reader** (`src/components/books/BookReader.tsx`): opens inside the site with pdf.js through
+  HTTP range requests (`src/lib/pdfRange.ts`), so a 300 MB book opens after downloading only the parts
+  of the file it shows; page number, arrows, zoom, fit width/page, full screen.
+- **Protection for teachers**: no download button, no bookmark, canvas only (no text to copy), no browser
+  PDF toolbar, right-click / Ctrl+S / Ctrl+P blocked, signed links expire after an hour. As with any web
+  page, a screenshot cannot be prevented.
+- Supabase **Free** plan storage is 1 GB in total — about three 300 MB books; for a full library use
+  the Pro plan.
+
 ## Topic lists (Mavzular ro‘yxati)
 
 Every grade page has a **Mavzular** tab: textbooks (5–6: *Tarix*, *Qoraqalpog‘iston tarixi*; 7–11:

@@ -236,3 +236,40 @@ create policy "approved read topics" on public.topics for select to authenticate
 create policy "admins insert topics" on public.topics for insert to authenticated with check ((select public.is_admin()));
 create policy "admins update topics" on public.topics for update to authenticated using ((select public.is_admin())) with check ((select public.is_admin()));
 create policy "admins delete topics" on public.topics for delete to authenticated using ((select public.is_admin()));
+
+-- 9. PDF textbook library ("Darsliklar") ----------------------------------------------------------
+-- One row per book of a grade + textbook + language (each language has its own list). Files up to
+-- 300 MB are stored in the private "books" bucket as 40 MB parts (under the per-object limit of the
+-- Free plan); readers fetch byte ranges through signed URLs. Approved users read, admins write.
+create table if not exists public.books (
+  id         text primary key,
+  grade      int  not null check (grade between 5 and 11),
+  book       text not null check (book in ('general', 'uzbekistan', 'world', 'karakalpakstan')),
+  lang       text not null check (lang in ('kaa', 'uz', 'ru')),
+  position   int  not null default 0,
+  data       jsonb not null,
+  updated_at timestamptz not null default now()
+);
+create index if not exists books_grade_book_lang_idx on public.books (grade, book, lang, position);
+alter table public.books enable row level security;
+drop policy if exists "approved read books" on public.books;
+drop policy if exists "admins insert books" on public.books;
+drop policy if exists "admins update books" on public.books;
+drop policy if exists "admins delete books" on public.books;
+create policy "approved read books" on public.books for select to authenticated using ((select public.is_approved()));
+create policy "admins insert books" on public.books for insert to authenticated with check ((select public.is_admin()));
+create policy "admins update books" on public.books for update to authenticated using ((select public.is_admin())) with check ((select public.is_admin()));
+create policy "admins delete books" on public.books for delete to authenticated using ((select public.is_admin()));
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('books', 'books', false, 52428800, array['application/pdf', 'application/octet-stream'])
+on conflict (id) do update set public = false, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
+drop policy if exists "books files read" on storage.objects;
+drop policy if exists "books files insert" on storage.objects;
+drop policy if exists "books files update" on storage.objects;
+drop policy if exists "books files delete" on storage.objects;
+create policy "books files read" on storage.objects for select to authenticated using (bucket_id = 'books' and (select public.is_approved()));
+create policy "books files insert" on storage.objects for insert to authenticated with check (bucket_id = 'books' and (select public.is_admin()));
+create policy "books files update" on storage.objects for update to authenticated
+  using (bucket_id = 'books' and (select public.is_admin())) with check (bucket_id = 'books' and (select public.is_admin()));
+create policy "books files delete" on storage.objects for delete to authenticated using (bucket_id = 'books' and (select public.is_admin()));

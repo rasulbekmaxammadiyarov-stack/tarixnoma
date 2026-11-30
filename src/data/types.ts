@@ -100,6 +100,37 @@ export interface ChoiceItem {
 /** "Yo‘nalish bo‘ylab sayohat": stops of a historical route in the right order. */
 export interface RouteItem { title: L; stops: L[]; note?: L }
 
+/**
+ * A PDF textbook file. Large books are stored as parts of PART_SIZE bytes (cloud mode) so they fit the
+ * storage per-object limit; the reader requests only the byte ranges it needs.
+ */
+export interface BookFile {
+  name: string;
+  size: number;
+  pages?: number;
+  store: 'cloud' | 'local';
+  /** storage keys of the parts in order (cloud) or the single IndexedDB key (local) */
+  parts: string[];
+  partSize: number;
+  uploadedAt: number;
+}
+/** One PDF book in the "Darsliklar" library of a grade + textbook + language. */
+export interface BookEntry {
+  id: string;
+  grade: Grade;
+  book: Book;
+  /** each language has its own list of books */
+  lang: Lang;
+  position: number;
+  title: string;
+  author?: string;
+  year?: string;
+  description?: string;
+  file: BookFile;
+  createdAt: number;
+  updatedAt: number;
+}
+
 /** Kind of an uploaded material file. */
 export type FileKind = 'video' | 'slides' | 'quiz';
 /**
