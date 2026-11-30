@@ -366,7 +366,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       return { ...s, open: true, collapsed: false, entries: [...s.entries, ...added] };
     }),
     lastSaved, lastExport, cloud,
-    needsBackup: changedAt > (lastExport ?? 0) && (resources.some((r) => r.custom || r.edited) || packs.length > 0 || classes.length > 0 || resources.length < builtinCount),
+    // cloud mode: Supabase holds the data — no local backup reminder
+    needsBackup: !remoteMaterials && changedAt > (lastExport ?? 0) && (resources.some((r) => r.custom || r.edited) || packs.length > 0 || classes.length > 0 || resources.length < builtinCount),
   };
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }

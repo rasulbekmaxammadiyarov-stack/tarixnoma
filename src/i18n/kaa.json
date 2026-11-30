@@ -283,7 +283,6 @@
   },
   "upload": {
     "title": "Material qosıw",
-    "subtitle": "Material tek usı brauzerde (localStorage) saqlanadı — jumıs procesin sınap kóriw ushın.",
     "type": "Material túri",
     "grade": "Klass",
     "track": "Baǵdar",
@@ -313,14 +312,14 @@
     "resetText": "Barlıq standart materiallar dáslepki jaǵdayına qaytarılsın ba?",
     "resetHint": "Óshirilgen standart materiallar tiklenedi, olardaǵı ózgerisler biykar etiledi. Ózińiz qosqan materiallar saqlanıp qaladı.",
     "importText": "Fayldaǵı {n} material júklensin be?",
-    "importHint": "Usı brauzerdegi házirgi baza fayldaǵı maǵlıwmatlar menen tolıq almastırıladı. Aldın házirgi bazanı júklep alıp qoyıw usınıs etiledi.",
+    "importHint": "Házirgi baza fayldaǵı maǵlıwmatlar menen tolıq almastırıladı. Aldın házirgi bazanı júklep alıp qoyıw usınıladı.",
     "discard": "Saqlanbaǵan ózgerisler joǵalsın ba?",
     "discardTitle": "Aynanı jabıw"
   },
   "data": {
     "menu": "Maǵlıwmatlar bazası",
-    "export": "Bazanı júklep alıw (Export)",
-    "import": "Bazanı júklew (Import)",
+    "export": "Bazanı júklep alıw (.json)",
+    "import": "Bazanı fayldan júklew (.json)",
     "importShort": "Júklew",
     "reset": "Standart jaǵdayǵa qaytarıw",
     "resetShort": "Qaytarıw",
@@ -333,7 +332,8 @@
     "added": "Material qosıldı",
     "storageFull": "Brauzer yadı toldı — ózgerisler saqlanbadı. Bazanı júklep alıń.",
     "hint": "Barlıq materiallar hám ózgerisler usı brauzerde saqlanadı. Basqa kompyuterge ótkeriw ushın bazanı .json fayl etip júklep alıń.",
-    "count": "Bazada {n} material"
+    "count": "Bazada {n} material",
+    "hintCloud": "Materiallar bult bazasında (Supabase) saqlanadı hám barlıq qurılmalarda birdey kórinedi. JSON fayl — qosımsha zapas nusqa."
   },
   "editor": {
     "titleNew": "Material qosıw",
@@ -407,7 +407,8 @@
     "keepOrder": "Variantlar tártibin saqlaw (jıllar, ásirler)",
     "routes": "Baǵdarlar",
     "routeTitle": "Baǵdar atı",
-    "stops": "Bekatlar — durıs tártipte (hár qatarda birewden)"
+    "stops": "Bekatlar — durıs tártipte (hár qatarda birewden)",
+    "titlePlaceholder": "Mısalı: Ámir Temur mámleketiniń basqarıw sisteması"
   },
   "tabsGame": {
     "timeline": "Waqıt sızıǵı",
@@ -420,11 +421,11 @@
     "source": "Derek iyesi"
   },
   "draw": {
-    "title": "Oqıwshılar hám Qura",
+    "title": "Oqıwshılar hám Shek",
     "subtitle": "Klass dizimi hám taxtaǵa shıǵatuǵın oqıwshını tosınnan tańlaw",
     "pickStudent": "Oqıwshı tańlaw",
     "tab": {
-      "draw": "Qura",
+      "draw": "Shek",
       "roster": "Oqıwshılar dizimi"
     },
     "group": "Topar",
@@ -440,7 +441,7 @@
     "addStudents": "Oqıwshılardı qosıw",
     "added": "{n} oqıwshı qosıldı",
     "bulk": "Atlardı kirgiziń (hár qatarda birewden — dizimdi kóshirip qoyıw múmkin)",
-    "storedHint": "Dizimler usı brauzerde saqlanadı hám «Bazanı júklep alıw» faylına da kiredi.",
+    "storedHint": "Oqıwshılar dizimi usı qurılmadaǵı brauzerde saqlanadı.",
     "students": "Oqıwshılar",
     "studentsCount": "{n} oqıwshı",
     "purpose": "Maqset",
@@ -459,7 +460,7 @@
     "two": "2 oqıwshı (duel)",
     "noRepeat": "Qaytalanbasın (gezek rejimi)",
     "noRepeatHint": "Tańlanǵan oqıwshı «Shıqtı» dep belgilenedi hám hámme shıqpaǵansha qayta túspeydi.",
-    "spin": "Qura taslaw",
+    "spin": "Shek taslaw",
     "spinning": "Dóńgelek aylanbaqta…",
     "again": "Jáne taslaw",
     "called": "Shıqtı",
@@ -470,11 +471,12 @@
     "editRoster": "Dizimdi tahrirlaw",
     "soundOn": "Dawıstı qosıw",
     "soundOff": "Dawıstı óshiriw",
-    "history": "Sońǵı quralar"
+    "history": "Sońǵı shekler",
+    "wheelLabel": "Shek dóńgelegi"
   },
   "tools": {
     "title": "Qurallar",
-    "classroom": "Klass qurallari",
+    "classroom": "Klass quralları",
     "packsDesc": "Sabaqqa kerekli materiallardı bir toplamǵa jıynań",
     "drawDesc": "Taxtaǵa shıǵatuǵın oqıwshını tosınnan tańlaw",
     "scoreDesc": "Topar hám oqıwshılarǵa ball beriw"
@@ -535,7 +537,7 @@
     "activity": "Iskerlik atı",
     "hide": "Jasırıw (ballar saqlanadı)",
     "emptyHint": "Topar yamasa oqıwshı qosıń, keyin +1 / +5 penen ball beriń.",
-    "lastDraw": "Sońǵı qura jeńimpazları",
+    "lastDraw": "Sońǵı shek jeńimpazları",
     "addPlaceholder": "Topar yamasa oqıwshı atı",
     "name": "At",
     "reset": "Nolge túsiriw",
@@ -595,7 +597,7 @@
     "registerBtn": "Arza jiberiw",
     "loginBtn": "Kiriw",
     "approvalNote": "Jańa esaplar administrator tastıyıqlaǵansha «Tastıyıqlaw kútilmekte» jaǵdayında boladı.",
-    "localNote": "Demo rejim: esaplar usı brauzerde saqlanadı. Bir neshe qurılma ushın Supabase jalǵań (README).",
+    "localNote": "Demo rejim: esaplar usı brauzerde saqlanadı.",
     "pendingTitle": "Tastıyıqlaw kútilmekte",
     "pendingText": "Arzańız qabıllandı. Administrator esabıńızdı tastıyıqlaǵannan keyin usı login hám parol menen kiriwińiz múmkin.",
     "backToLogin": "Kiriw betine qaytıw",
@@ -622,7 +624,8 @@
     "err_rate": "Júdá kóp urınıs. Biraz waqıttan keyin qayta urınıp kóriń.",
     "err_badCode": "Sazlaw kodı qáte yamasa áldeqashan qollanılǵan.",
     "err_unknown": "Qátelik júz berdi. Qaytadan urınıp kóriń.",
-    "err_unconfirmed": "E-mail tastıyıqlanbaǵan: Supabase joybarında «Confirm email» óshirilmegen. Administratorǵa xabar beriń."
+    "err_unconfirmed": "E-mail tastıyıqlanbaǵan: Supabase joybarında «Confirm email» óshirilmegen. Administratorǵa xabar beriń.",
+    "setupTextCloud": "Saytta ele administrator joq. Birinshi bolıp administrator esabın dúziń — ol paydalanıwshılardı tastıyıqlaydı hám materiallardı basqaradı."
   },
   "heritage": {
     "asia": "Aziya",
@@ -632,7 +635,7 @@
   },
   "admin": {
     "kicker": "Basqarıw",
-    "title": "Admin panel",
+    "title": "Basqarıw paneli",
     "intro": "Paydalanıwshılardı tastıyıqlaw, roller, tarifler hám pullı rejimdi basqarıw.",
     "statUsers": "Paydalanıwshılar",
     "statPending": "Tastıyıqlaw kútpekte",
@@ -736,10 +739,10 @@
     "timeUp": "Waqıt pitti!",
     "minus10": "10 sekund alıw",
     "plus10": "10 sekund qosıw",
-    "start": "Start",
+    "start": "Baslaw",
     "pause": "Pauza",
-    "reset": "Qaytadan baslaw (reset)",
-    "spaceHint": "Space — start / pauza",
+    "reset": "Qaytadan baslaw",
+    "spaceHint": "Probel — baslaw / pauza",
     "switchTurn": "Gezekti almastırıw",
     "turn": "Gezek",
     "autoTurn": "Avto-gezek",
@@ -854,7 +857,8 @@
     "showLess": "Qısqartıw",
     "quiz_docx": "Word (.docx) fayl oqılmadı — ol buzılǵan yamasa basqa format. Fayldı Word’ta ashıp, qayta «.docx» etip saqlań.",
     "quiz_doc": "Eski Word (.doc) fayl oqılmadı — ol buzılǵan yamasa ishki dúzilisi tanılmadı. Fayldı Word’ta ashıp, «.docx», «.xlsx» yamasa «.csv» kórinisinde saqlap qayta júkleń. Fayl bazaǵa júklenbedi.",
-    "quiz_docEncrypted": "Word fayl parol menen qorǵalǵan. Paroldi alıp taslap, «.docx» etip saqlań hám qayta júkleń."
+    "quiz_docEncrypted": "Word fayl parol menen qorǵalǵan. Paroldi alıp taslap, «.docx» etip saqlań hám qayta júkleń.",
+    "wordExample": "1. Ámir Temur qashan tuwılǵan?\nA) 1320\nB) 1336\nC) 1370\nD) 1405\nJuwap: B\nTúsinik: Kesh qasında tuwılǵan."
   },
   "topics": {
     "tab": "Temalar",
@@ -946,7 +950,7 @@
     "err_storage": "Brauzer yadına saqlap bolmadı (orın jetkiliksiz).",
     "err_cancelled": "Júklew biykarlandı.",
     "err_unknown": "Júklewde qátelik júz berdi — saqlaw ornı tolǵan bolıwı múmkin. Qayta urınıp kóriń.",
-    "cover": "Muqaba súwreti (Cover)",
+    "cover": "Muqaba súwreti",
     "noCover": "Muqaba joq",
     "coverRules": "JPG, PNG yamasa WEBP, {mb} MB ǵa shekem. Súwret kartochka ushın avtomat ıqshamlastırıladı (1000 px).",
     "coverChoose": "Súwret tańlaw",

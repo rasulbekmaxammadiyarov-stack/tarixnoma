@@ -133,7 +133,7 @@ export function QuizImport({ materialId, file, onFile, onApply }: {
           <ul className="mt-1 list-disc space-y-0.5 pl-4">
             {['wordHelp1', 'wordHelp2', 'wordHelp3', 'wordHelp4', 'wordHelp5'].map((k) => <li key={k}>{t(`files.${k}`)}</li>)}
           </ul>
-          <pre className="mt-2 whitespace-pre-wrap rounded bg-parchment-100 p-2 font-mono text-[11px] leading-relaxed">{'1. Amir Temur qachon tug‘ilgan?\nA) 1320\nB) 1336\nC) 1370\nD) 1405\nJavob: B\nIzoh: Kesh yaqinida tug‘ilgan.'}</pre>
+          <pre className="mt-2 whitespace-pre-wrap rounded bg-parchment-100 p-2 font-mono text-[11px] leading-relaxed">{t('files.wordExample')}</pre>
         </div>
       )}
       {res && (

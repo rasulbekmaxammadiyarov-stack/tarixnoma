@@ -283,7 +283,6 @@
   },
   "upload": {
     "title": "Material qo‘shish",
-    "subtitle": "Material faqat shu brauzerda (localStorage) saqlanadi — ish jarayonini sinab ko‘rish uchun.",
     "type": "Material turi",
     "grade": "Sinf",
     "track": "Yo‘nalish",
@@ -313,14 +312,14 @@
     "resetText": "Barcha standart materiallar asl holatiga qaytarilsinmi?",
     "resetHint": "O‘chirilgan standart materiallar tiklanadi, ulardagi tahrirlar bekor qilinadi. O‘zingiz qo‘shgan materiallar saqlanib qoladi.",
     "importText": "Fayldagi {n} ta material yuklansinmi?",
-    "importHint": "Shu brauzerdagi joriy baza fayldagi ma’lumotlar bilan to‘liq almashtiriladi. Avval joriy bazani yuklab olib qo‘yish tavsiya etiladi.",
+    "importHint": "Joriy baza fayldagi ma’lumotlar bilan to‘liq almashtiriladi. Avval joriy bazani yuklab olib qo‘yish tavsiya etiladi.",
     "discard": "Saqlanmagan o‘zgarishlar yo‘qolsinmi?",
     "discardTitle": "Oynani yopish"
   },
   "data": {
     "menu": "Ma’lumotlar bazasi",
-    "export": "Bazani yuklab olish (Export)",
-    "import": "Bazani yuklash (Import)",
+    "export": "Bazani yuklab olish (.json)",
+    "import": "Bazani fayldan yuklash (.json)",
     "importShort": "Yuklash",
     "reset": "Standart holatga qaytarish",
     "resetShort": "Qaytarish",
@@ -333,7 +332,8 @@
     "added": "Material qo‘shildi",
     "storageFull": "Brauzer xotirasi to‘ldi — o‘zgarishlar saqlanmadi. Bazani yuklab oling.",
     "hint": "Barcha materiallar va tahrirlar shu brauzerda saqlanadi. Boshqa kompyuterga o‘tkazish uchun bazani .json fayl qilib yuklab oling.",
-    "count": "Bazada {n} ta material"
+    "count": "Bazada {n} ta material",
+    "hintCloud": "Materiallar bulut bazasida (Supabase) saqlanadi va barcha qurilmalarda bir xil ko‘rinadi. JSON fayl — qo‘shimcha zaxira nusxa."
   },
   "editor": {
     "titleNew": "Material qo‘shish",
@@ -407,7 +407,8 @@
     "keepOrder": "Variantlar tartibini saqlash (yillar, asrlar)",
     "routes": "Yo‘nalishlar",
     "routeTitle": "Yo‘nalish nomi",
-    "stops": "Bekatlar — to‘g‘ri tartibda (har qatorda bittadan)"
+    "stops": "Bekatlar — to‘g‘ri tartibda (har qatorda bittadan)",
+    "titlePlaceholder": "Masalan: Amir Temur davlatining boshqaruv tizimi"
   },
   "tabsGame": {
     "timeline": "Vaqt chizig‘i",
@@ -440,7 +441,7 @@
     "addStudents": "O‘quvchilarni qo‘shish",
     "added": "{n} ta o‘quvchi qo‘shildi",
     "bulk": "Ismlarni kiriting (har qatorda bitta — ro‘yxatni nusxalab qo‘yish mumkin)",
-    "storedHint": "Ro‘yxatlar shu brauzerda saqlanadi va «Bazani yuklab olish» fayliga ham kiradi.",
+    "storedHint": "O‘quvchilar ro‘yxati shu qurilmadagi brauzerda saqlanadi.",
     "students": "O‘quvchilar",
     "studentsCount": "{n} o‘quvchi",
     "purpose": "Maqsad",
@@ -470,7 +471,8 @@
     "editRoster": "Ro‘yxatni tahrirlash",
     "soundOn": "Ovozni yoqish",
     "soundOff": "Ovozni o‘chirish",
-    "history": "So‘nggi qur’alar"
+    "history": "So‘nggi qur’alar",
+    "wheelLabel": "Qur’a g‘ildiragi"
   },
   "tools": {
     "title": "Asboblar",
@@ -595,7 +597,7 @@
     "registerBtn": "Ariza yuborish",
     "loginBtn": "Kirish",
     "approvalNote": "Yangi hisoblar administrator tasdiqlaguncha «Tasdiqlash kutilmoqda» holatida bo‘ladi.",
-    "localNote": "Demo rejim: hisoblar shu brauzerda saqlanadi. Bir nechta qurilma uchun Supabase ulang (README).",
+    "localNote": "Demo rejim: hisoblar shu brauzerda saqlanadi.",
     "pendingTitle": "Tasdiqlash kutilmoqda",
     "pendingText": "Arizangiz qabul qilindi. Administrator hisobingizni tasdiqlagach, shu login va parol bilan kirishingiz mumkin.",
     "backToLogin": "Kirish sahifasiga qaytish",
@@ -622,7 +624,8 @@
     "err_rate": "Juda ko‘p urinish. Birozdan so‘ng qayta urinib ko‘ring.",
     "err_badCode": "Sozlash kodi noto‘g‘ri yoki allaqachon ishlatilgan.",
     "err_unknown": "Xatolik yuz berdi. Qaytadan urinib ko‘ring.",
-    "err_unconfirmed": "E-mail tasdiqlanmagan: Supabase loyihasida «Confirm email» o‘chirilmagan. Administratorga xabar bering."
+    "err_unconfirmed": "E-mail tasdiqlanmagan: Supabase loyihasida «Confirm email» o‘chirilmagan. Administratorga xabar bering.",
+    "setupTextCloud": "Saytda hali administrator yo‘q. Birinchi bo‘lib administrator hisobini yarating — u foydalanuvchilarni tasdiqlaydi va materiallarni boshqaradi."
   },
   "heritage": {
     "asia": "Osiyo",
@@ -632,7 +635,7 @@
   },
   "admin": {
     "kicker": "Boshqaruv",
-    "title": "Admin panel",
+    "title": "Boshqaruv paneli",
     "intro": "Foydalanuvchilarni tasdiqlash, rollar, tariflar va pullik rejimni boshqarish.",
     "statUsers": "Foydalanuvchilar",
     "statPending": "Tasdiqlash kutmoqda",
@@ -736,10 +739,10 @@
     "timeUp": "Vaqt tugadi!",
     "minus10": "10 soniya ayirish",
     "plus10": "10 soniya qo‘shish",
-    "start": "Start",
+    "start": "Boshlash",
     "pause": "Pauza",
-    "reset": "Qayta boshlash (reset)",
-    "spaceHint": "Space — start / pauza",
+    "reset": "Qayta boshlash",
+    "spaceHint": "Probel — boshlash / pauza",
     "switchTurn": "Navbatni almashtirish",
     "turn": "Navbat",
     "autoTurn": "Avto-navbat",
@@ -854,7 +857,8 @@
     "showLess": "Qisqartirish",
     "quiz_docx": "Word (.docx) fayl o‘qilmadi — u buzilgan yoki boshqa format. Faylni Word’da ochib, qayta «.docx» qilib saqlang.",
     "quiz_doc": "Eski Word (.doc) fayl o‘qilmadi — u buzilgan yoki ichki tuzilmasi tanilmadi. Faylni Word’da ochib, «.docx», «.xlsx» yoki «.csv» ko‘rinishida saqlab qayta yuklang. Fayl bazaga yuklanmadi.",
-    "quiz_docEncrypted": "Word fayl parol bilan himoyalangan. Parolni olib tashlab, «.docx» qilib saqlang va qayta yuklang."
+    "quiz_docEncrypted": "Word fayl parol bilan himoyalangan. Parolni olib tashlab, «.docx» qilib saqlang va qayta yuklang.",
+    "wordExample": "1. Amir Temur qachon tug‘ilgan?\nA) 1320\nB) 1336\nC) 1370\nD) 1405\nJavob: B\nIzoh: Kesh yaqinida tug‘ilgan."
   },
   "topics": {
     "tab": "Mavzular",
@@ -946,7 +950,7 @@
     "err_storage": "Brauzer xotirasiga saqlab bo‘lmadi (joy yetarli emas).",
     "err_cancelled": "Yuklash bekor qilindi.",
     "err_unknown": "Yuklashda xatolik yuz berdi — saqlash joyi to‘lgan bo‘lishi mumkin. Qayta urinib ko‘ring.",
-    "cover": "Muqova rasmi (Cover)",
+    "cover": "Muqova rasmi",
     "noCover": "Muqova yo‘q",
     "coverRules": "JPG, PNG yoki WEBP, {mb} MB gacha. Rasm avtomatik ravishda kartochka uchun ixchamlashtiriladi (1000 px).",
     "coverChoose": "Rasm tanlash",

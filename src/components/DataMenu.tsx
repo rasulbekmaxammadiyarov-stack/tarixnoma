@@ -16,7 +16,7 @@ export function useDataActions() {
 
 export default function DataMenu() {
   const { t } = useI18n();
-  const { resources } = useStore();
+  const { resources, cloud } = useStore();
   const { exportDb, pickImport, requestReset, fileInput } = useDataActions();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -47,7 +47,7 @@ export default function DataMenu() {
           <button role="menuitem" className={item} onClick={run(pickImport)}><Upload size={18} className="text-bronze" />{t('data.import')}</button>
           <div className="meander my-1.5 opacity-40" />
           <button role="menuitem" className={`${item} text-red-800 hover:!bg-red-50`} onClick={run(requestReset)}><RotateCcw size={18} />{t('data.reset')}</button>
-          <p className="px-3 pb-1 pt-2 text-[11px] leading-snug text-navy-500">{t('data.hint')}</p>
+          <p className="px-3 pb-1 pt-2 text-[11px] leading-snug text-navy-500">{t(cloud !== 'local' ? 'data.hintCloud' : 'data.hint')}</p>
         </div>
       )}
     </div>

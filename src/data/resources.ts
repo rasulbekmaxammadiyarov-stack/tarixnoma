@@ -123,7 +123,7 @@ function gameResources(grade: Grade): Resource[] {
         ...common, id: `game-timeline-${grade}-${track}`, game: 'timeline', events, era: eraOf([...events].sort((a, b) => a.year - b.year)[0]),
         title: l(`Vaqt chizig‘i quruvchisi${suffix.uz}`, `Waqıt sızıǵın dúziwshi${suffix.kaa}`, `Конструктор ленты времени${suffix.ru ?? ''}`),
         description: l('Voqealarni sudrab, to‘g‘ri xronologik tartibda joylashtiring.', 'Waqıyalardı súyrep, durıs xronologiyalıq tártipte jaylastırıń.', 'Перетащите события и расположите их в правильном хронологическом порядке.'),
-        tags: [tagFor[track], l('Drag & drop', 'Drag & drop', 'Перетаскивание')],
+        tags: [tagFor[track], l('Sudrab joylash', 'Súyrep jaylastırıw', 'Перетаскивание')],
       },
       {
         ...common, id: `game-matching-${grade}-${track}`, game: 'matching', terms: topics.flatMap((x) => x.terms),

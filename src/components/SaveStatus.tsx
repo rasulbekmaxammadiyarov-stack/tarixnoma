@@ -27,7 +27,8 @@ export default function SaveStatus({ compact = false }: { compact?: boolean }) {
           {cloud === 'synced' ? t('remote.synced') : cloud === 'loading' ? t('remote.loading') : t('remote.loadError')}
         </p>
       )}
-      <p className="mt-1 flex justify-between gap-2 text-navy-500"><span>{t('save.lastBackup')}</span><span className="tnum shrink-0">{formatWhen(lastExport, t)}</span></p>
+      {/* in cloud mode Supabase is the copy; the local JSON backup reminder would contradict it */}
+      {cloud === 'local' && <p className="mt-1 flex justify-between gap-2 text-navy-500"><span>{t('save.lastBackup')}</span><span className="tnum shrink-0">{formatWhen(lastExport, t)}</span></p>}
       {needsBackup && (
         <div className={`mt-2 flex gap-2 ${compact ? 'flex-col' : 'items-center justify-between'}`}>
           <span className="flex items-start gap-1 font-medium text-amber-800"><CloudAlert size={14} className="mt-px shrink-0" />{t('save.reminder')}</span>

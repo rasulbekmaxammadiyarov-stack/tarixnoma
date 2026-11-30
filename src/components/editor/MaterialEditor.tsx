@@ -287,7 +287,7 @@ export default function MaterialEditor() {
             </label>
           </div>
           <div id="editor-title">
-            <BiInput label={t('editor.titleField')} required value={draft.title} onChange={(title) => { set({ title }); setError(''); }} placeholder="Amir Temur davlatining boshqaruv tizimi" />
+            <BiInput label={t('editor.titleField')} required value={draft.title} onChange={(title) => { set({ title }); setError(''); }} placeholder={t('editor.titlePlaceholder')} />
             {error && <span className="mt-1 block text-xs font-medium text-red-600">{error}</span>}
           </div>
           <BiInput label={t('editor.description')} value={draft.description} onChange={(description) => set({ description })} multiline rows={3} />

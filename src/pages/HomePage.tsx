@@ -18,7 +18,7 @@ const FEATURED = ['lesson-g8-timurids', 'game-whoami-8-uzbekistan', 'quiz-g11-ka
 
 export default function HomePage() {
   const { t, tr } = useI18n();
-  const { resources, startNew } = useStore();
+  const { resources, startNew, cloud } = useStore();
   const data = useDataActions();
   const { canManage } = useAuth();
   const countFor = (g: number) => resources.filter((r) => r.grade === g).length;
@@ -135,7 +135,7 @@ export default function HomePage() {
           {data.fileInput}
           <div>
             <p className="kicker">{t('data.menu')}</p>
-            <p className="mt-1 text-sm text-navy-500">{t('data.hint')}</p>
+            <p className="mt-1 text-sm text-navy-500">{t(cloud !== 'local' ? 'data.hintCloud' : 'data.hint')}</p>
             <div className="mt-3 flex flex-wrap gap-2">
               <button className="btn-primary" onClick={data.exportDb}><Download size={16} />{t('data.export')}</button>
               <button className="btn-outline" onClick={data.pickImport}><Upload size={16} />{t('data.import')}</button>

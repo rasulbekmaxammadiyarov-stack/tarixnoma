@@ -85,7 +85,7 @@ export default function AuthScreen() {
                   {setup ? <ShieldCheck className="text-bronze" /> : mode === 'register' ? <UserPlus className="text-bronze" /> : <KeyRound className="text-bronze" />}
                   <h1 className="text-2xl font-semibold text-navy">{title}</h1>
                 </div>
-                <p className="mt-1 text-sm text-navy-500">{setup ? t('auth.setupText') : mode === 'register' ? t('auth.registerText') : t('auth.loginText')}</p>
+                <p className="mt-1 text-sm text-navy-500">{setup ? t(cloud ? 'auth.setupTextCloud' : 'auth.setupText') : mode === 'register' ? t('auth.registerText') : t('auth.loginText')}</p>
                 {!setup && (
                   <div className="mt-5 grid grid-cols-2 rounded-xl border border-parchment-300 bg-parchment-100 p-1" role="tablist">
                     {(['login', 'register'] as const).map((m) => (

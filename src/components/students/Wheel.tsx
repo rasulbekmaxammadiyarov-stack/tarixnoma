@@ -1,6 +1,7 @@
 import { forwardRef, useImperativeHandle, useRef } from 'react';
 import type { Student } from '@/data/types';
 import { sfx } from '@/lib/sound';
+import { useI18n } from '@/i18n';
 
 export interface WheelHandle { spin: (winnerIndex: number) => Promise<void> }
 
@@ -19,6 +20,7 @@ const short = (s: string, max: number) => (s.length > max ? `${s.slice(0, max - 
 
 /** Historical "wheel of fortune": gold rim, studs and a bronze pointer at the top. */
 const Wheel = forwardRef<WheelHandle, { students: Student[] }>(function Wheel({ students }, ref) {
+  const label = useI18n().t('draw.wheelLabel');
   const g = useRef<SVGGElement>(null);
   const angle = useRef(0);
   const n = Math.max(students.length, 1);
@@ -52,7 +54,7 @@ const Wheel = forwardRef<WheelHandle, { students: Student[] }>(function Wheel({ 
   }), [seg]);
 
   return (
-    <svg viewBox="-230 -240 460 470" className="mx-auto h-auto w-full max-w-[min(70vh,560px)]" role="img" aria-label="Qur’a g‘ildiragi">
+    <svg viewBox="-230 -240 460 470" className="mx-auto h-auto w-full max-w-[min(70vh,560px)]" role="img" aria-label={label}>
       <defs>
         <radialGradient id="rim" r="1"><stop offset=".86" stopColor="#8A3F07" /><stop offset=".93" stopColor="#F59E0B" /><stop offset="1" stopColor="#8A3F07" /></radialGradient>
         <radialGradient id="hub"><stop offset="0" stopColor="#FDE68A" /><stop offset="1" stopColor="#B45309" /></radialGradient>
