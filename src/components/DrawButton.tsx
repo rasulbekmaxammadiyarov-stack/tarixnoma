@@ -21,7 +21,7 @@ export function ScoreButton({ dark = false }: { dark?: boolean }) {
   const { t } = useI18n();
   const { openScore } = useStore();
   return (
-    <button type="button" onClick={(e) => { e.stopPropagation(); openScore(); }} title={t('score.title')} aria-label={t('score.title')}
+    <button type="button" data-score-opener onClick={(e) => { e.stopPropagation(); openScore(); }} title={t('score.title')} aria-label={t('score.title')}
       className={`mr-1 inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition
         ${dark ? 'border-bronze-light/50 text-bronze-light hover:bg-white/10' : 'border-parchment-400 bg-parchment-50 text-navy hover:border-bronze'}`}>
       <Trophy size={15} /><span className="hidden md:inline">{t('score.short')}</span>

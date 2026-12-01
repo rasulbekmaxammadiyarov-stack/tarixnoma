@@ -213,7 +213,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [rosterArchive, setRosterArchive] = useState<RosterSnapshot[]>(() => validArchive(readJSON(ARCHIVE_KEY)) ?? []);
   const [packRun, setPackRun] = useState<{ packId: string; index: number } | null>(null);
   const [packDialog, setPackDialog] = useState<StoreValue['packDialog']>(null);
-  const [score, setScoreState] = useState<Scoreboard>(() => ({ ...SCORE_DEFAULT, ...(readJSON<Scoreboard>(SCORE_KEY) ?? {}), open: false }));
+  const [score, setScoreState] = useState<Scoreboard>(() => ({ ...SCORE_DEFAULT, ...(readJSON<Scoreboard>(SCORE_KEY) ?? {}), open: false, min: false }));
   const [lastSaved, setLastSaved] = useState<number | null>(() => readJSON<DbFile>(DB_KEY)?.savedAt ?? null);
   const [lastExport, setLastExport] = useState<number | null>(() => readJSON<number>(EXPORT_KEY));
   const [changedAt, setChangedAt] = useState<number>(() => readJSON<DbFile>(DB_KEY)?.savedAt ?? 0);
@@ -363,7 +363,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     openScore: (names) => setScoreState((s) => {
       const have = new Set(s.entries.map((e) => e.name));
       const added: ScoreEntry[] = (names ?? []).filter((n) => !have.has(n)).map((n) => ({ id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, name: n, score: 0 }));
-      return { ...s, open: true, collapsed: false, entries: [...s.entries, ...added] };
+      return { ...s, open: true, collapsed: false, min: false, entries: [...s.entries, ...added] };
     }),
     lastSaved, lastExport, cloud,
     // cloud mode: Supabase holds the data — no local backup reminder

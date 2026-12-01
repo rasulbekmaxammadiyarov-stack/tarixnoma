@@ -555,7 +555,8 @@
     "fromClass": "Sinf ro‘yxatidan",
     "custom": "Ixtiyoriy ball",
     "apply": "Qo‘sh",
-    "allGrades": "Barcha sinflar"
+    "allGrades": "Barcha sinflar",
+    "show": "Ball hisoblagichini ochish"
   },
   "print": {
     "printSheet": "Dars varaqasini chop etish",

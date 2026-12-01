@@ -75,7 +75,7 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
       </NavLink>
       <p className="eyebrow px-3 pb-1 pt-5">{t('tools.classroom')}</p>
       <button className={item({ isActive: false }) + ' w-full'} onClick={() => { onNavigate?.(); openDraw(); }}><Dices size={18} className="text-bronze" />{t('draw.title')}</button>
-      <button className={item({ isActive: false }) + ' w-full'} onClick={() => { onNavigate?.(); openScore(); }}><Trophy size={18} className="text-bronze" />{t('score.title')}</button>
+      <button data-score-opener className={item({ isActive: false }) + ' w-full'} onClick={() => { onNavigate?.(); openScore(); }}><Trophy size={18} className="text-bronze" />{t('score.title')}</button>
       <p className="eyebrow px-3 pb-1 pt-5">{t('nav.grades')}</p>
       {GRADES.map((g) => (
         <NavLink key={g} to={`/grade/${g}`} className={item} onClick={onNavigate}>

@@ -186,6 +186,8 @@ export interface Scoreboard {
   /** dragged position (top-left, px); default is the bottom-right corner */
   pos?: { x: number; y: number };
   tab?: 'scores' | 'classes';
+  /** slid down to the small corner pill after a click outside the panel (scores are kept) */
+  min?: boolean;
 }
 
 /**

@@ -33,6 +33,33 @@ export default function ScoreboardPanel() {
   const tab = score.tab ?? 'scores';
   const entries = score.entries;
   const top = Math.max(0, ...entries.map((e) => e.score));
+  const min = !!score.min;
+  const [leaving, setLeaving] = useState(false);
+  const leaveTimer = useRef<number>();
+  /** slide the panel down to the corner pill; entries/title stay in the store (and localStorage) */
+  const minimize = () => {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { setScore((s) => ({ ...s, min: true })); return; }
+    setLeaving(true);
+    window.clearTimeout(leaveTimer.current);
+    leaveTimer.current = window.setTimeout(() => { setLeaving(false); setScore((s) => (s.open ? { ...s, min: true } : s)); }, 180);
+  };
+  const restore = () => { window.clearTimeout(leaveTimer.current); setLeaving(false); setScore((s) => ({ ...s, min: false })); };
+  useEffect(() => () => window.clearTimeout(leaveTimer.current), []);
+
+  // a primary click anywhere outside the panel slides it down — but not clicks inside it, while dragging,
+  // on the buttons that open it, inside its results window or in a confirm dialog
+  useEffect(() => {
+    if (min || summary || livePos || leaving) return;
+    const onDown = (e: PointerEvent) => {
+      if (e.button !== 0 || drag.current) return;
+      const el = e.target as Element | null;
+      if (!el?.isConnected || panelRef.current?.contains(el)) return;
+      if (el.closest('[data-score-opener], [data-score-keep], [role=alertdialog]')) return;
+      minimize();
+    };
+    document.addEventListener('pointerdown', onDown, true);
+    return () => document.removeEventListener('pointerdown', onDown, true);
+  }, [min, summary, livePos, leaving]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // keep a saved position on screen after a resize / orientation change
   useEffect(() => {
@@ -87,7 +114,7 @@ export default function ScoreboardPanel() {
 
   const style: React.CSSProperties = pos ? { left: pos.x, top: pos.y } : { right: 12, bottom: 12 };
   const panel = (
-    <div ref={panelRef} style={style} className={`print-hide fixed z-[66] w-[min(24rem,calc(100vw-1.5rem))] ${livePos ? '' : 'animate-fade-in'}`} role="region" aria-label={t('score.title')}>
+    <div ref={panelRef} style={style} className={`print-hide fixed z-[66] w-[min(24rem,calc(100vw-1.5rem))] transition duration-200 ease-in ${livePos ? '' : 'animate-slide-up'} ${leaving ? 'pointer-events-none translate-y-8 opacity-0' : ''}`} role="region" aria-label={t('score.title')}>
       <div className={`frame plain overflow-hidden !rounded-2xl shadow-lift ${livePos ? 'ring-2 ring-bronze-light' : ''}`}>
         <div className="flex items-center gap-1.5 bg-navy px-2 py-2 text-parchment">
           <button className="cursor-grab touch-none rounded p-1 text-bronze-light hover:bg-white/10 active:cursor-grabbing" aria-label={t('score.drag')} title={t('score.drag')}
@@ -149,9 +176,20 @@ export default function ScoreboardPanel() {
     </div>
   );
 
+  const leader = entries.length ? entries.reduce((a, b) => (b.score > a.score ? b : a)) : null;
+  const pill = (
+    <button type="button" data-score-keep onClick={restore} aria-label={t('score.show')} title={t('score.show')}
+      className="print-hide fixed bottom-3 right-3 z-[66] flex max-w-[calc(100vw-1.5rem)] animate-slide-up items-center gap-2 rounded-full border border-bronze/50 bg-navy py-2 pl-3 pr-2 text-sm font-semibold text-parchment shadow-lift transition hover:-translate-y-0.5 hover:bg-navy-900">
+      <Trophy size={17} className="shrink-0 text-bronze-light" />
+      <span className="max-w-[10rem] truncate">{score.title || t('score.title')}</span>
+      {leader && top > 0 && <span className="tnum flex max-w-[9rem] items-center gap-1 truncate rounded-full bg-white/10 px-2 py-0.5 text-xs"><Crown size={12} className="shrink-0 text-bronze-light" /><span className="truncate">{leader.name}</span> {leader.score}</span>}
+      <ChevronUp size={16} className="shrink-0 text-bronze-light" />
+    </button>
+  );
+
   return (
     <>
-      {createPortal(panel, root)}
+      {createPortal(min ? pill : panel, root)}
       {summary && <Summary onClose={() => setSummary(false)} />}
     </>
   );

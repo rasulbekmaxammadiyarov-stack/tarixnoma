@@ -21,9 +21,10 @@ export default {
       keyframes: {
         'fade-in': { from: { opacity: 0, transform: 'translateY(6px)' }, to: { opacity: 1, transform: 'none' } },
         pop: { '0%': { transform: 'scale(.96)' }, '60%': { transform: 'scale(1.03)' }, '100%': { transform: 'scale(1)' } },
+        'slide-up': { from: { opacity: 0, transform: 'translateY(24px)' }, to: { opacity: 1, transform: 'none' } },
         shake: { '0%,100%': { transform: 'translateX(0)' }, '25%': { transform: 'translateX(-5px)' }, '75%': { transform: 'translateX(5px)' } },
       },
-      animation: { 'fade-in': 'fade-in .25s ease-out', pop: 'pop .3s ease-out', shake: 'shake .3s ease-in-out' },
+      animation: { 'fade-in': 'fade-in .25s ease-out', pop: 'pop .3s ease-out', shake: 'shake .3s ease-in-out', 'slide-up': 'slide-up .22s ease-out' },
     },
   },
   plugins: [],

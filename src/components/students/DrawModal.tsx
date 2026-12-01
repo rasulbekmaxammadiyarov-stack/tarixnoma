@@ -184,7 +184,7 @@ function DrawPanel({ group, onEditRoster, onFillSample }: { group: ClassGroup; o
                 ))}
                 <div className="mt-6 flex flex-wrap justify-center gap-2">
                   <button className="btn-gold" onClick={spin} disabled={eligible.length === 0}><Dices size={16} />{t('draw.again')}</button>
-                  <button className="btn-outline" onClick={() => { openScore(winners.map((w) => w.name)); setWinners(null); }}><Trophy size={16} />{t('score.addWinners')}</button>
+                  <button data-score-opener className="btn-outline" onClick={() => { openScore(winners.map((w) => w.name)); setWinners(null); }}><Trophy size={16} />{t('score.addWinners')}</button>
                   <button className="btn-ghost" onClick={() => setWinners(null)}><X size={16} />{t('common.close')}</button>
                 </div>
               </div>
