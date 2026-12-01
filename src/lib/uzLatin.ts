@@ -9,7 +9,7 @@
 const AP = '‘’\'ʻʼ`';
 const AP_RE = new RegExp(`[${AP}]`);
 /** product names and similar words that are not Uzbek */
-const KEEP_WORDS = new Set(['powerpoint', 'chrome', 'excel', 'microsoft', 'english', 'push', 'shift', 'ctrl', 'webm', 'png', 'jpg', 'jpeg', 'qaraqalpaqsha']);
+const KEEP_WORDS = new Set(['powerpoint', 'chrome', 'excel', 'microsoft', 'english', 'push', 'shift', 'ctrl', 'webm', 'png', 'jpg', 'jpeg', 'qaraqalpaqsha', 'chat']);
 
 /** 'ş' written in the case of the matched digraph: sh → ş, Sh/SH → Ş */
 const cased = (m: string, letter: string) => (m[0] === m[0].toUpperCase() ? letter.toUpperCase() : letter);
@@ -27,7 +27,8 @@ function convertWord(w: string): string {
     .replace(/ñ/g, 'ng').replace(/Ñ/g, caps ? 'NG' : 'Ng');
 }
 
-const PROTECTED = /\{[^}]*\}|https?:\/\/\S+|[\w.+-]+@[\w-]+\.[\w.]+|[\w.-]+\.(?:docx?|pptx?|xlsx|csv|json|pdf|mp4|mov|webm|jpe?g|png|webp)\b/gi;
+// {placeholders}, URLs, e-mails, file names and identifiers such as TELEGRAM_ADMIN_CHAT_ID / /start
+const PROTECTED = /\{[^}]*\}|\b[A-Za-z0-9]+(?:_[A-Za-z0-9]+)+\b|(?<![\w])\/[a-z]+\b|https?:\/\/\S+|[\w.+-]+@[\w-]+\.[\w.]+|[\w.-]+\.(?:docx?|pptx?|xlsx|csv|json|pdf|mp4|mov|webm|jpe?g|png|webp)\b/gi;
 
 /** Convert the words of a plain piece of text (no protected parts inside). */
 function convertPlain(text: string): string {

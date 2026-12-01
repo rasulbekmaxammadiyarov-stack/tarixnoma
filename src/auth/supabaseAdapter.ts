@@ -75,7 +75,9 @@ export const supabaseAdapter: AuthAdapter = {
   async register({ name, login, password, role }) {
     if (password.length < 8) throw new AuthError('weak');
     const client = sb();
-    const { data, error } = await client.auth.signUp({ email: email(login), password, options: { data: { name: name.trim(), login: email(login), role } } });
+    // the interface language is shown to the admin in the Telegram sign-up notice
+    let lang = 'kaa'; try { lang = localStorage.getItem('tarixnoma.lang') || 'kaa'; } catch { /* ignore */ }
+    const { data, error } = await client.auth.signUp({ email: email(login), password, options: { data: { name: name.trim(), login: email(login), role, lang } } });
     if (error) throw mapAuthError(error);
     // Supabase hides "already registered" by returning a user without identities
     if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) throw new AuthError('exists');
@@ -158,14 +160,14 @@ export const supabaseAdapter: AuthAdapter = {
   },
 
   async getSettings() {
-    const { data } = await sb().from('app_settings').select('*').eq('id', 1).maybeSingle<{ paid_mode: boolean; idle_minutes?: number; max_switches_day?: number; max_switches_hour?: number }>();
-    return { paidMode: !!data?.paid_mode, idleMinutes: data?.idle_minutes ?? 40, maxSwitchesDay: data?.max_switches_day ?? 6, maxSwitchesHour: data?.max_switches_hour ?? 3 };
+    const { data } = await sb().from('app_settings').select('*').eq('id', 1).maybeSingle<{ paid_mode: boolean; max_switches_day?: number; max_switches_hour?: number }>();
+    return { paidMode: !!data?.paid_mode, maxSwitchesDay: data?.max_switches_day ?? 6, maxSwitchesHour: data?.max_switches_hour ?? 3 };
   },
 
   async saveSettings(s) {
     const { error } = await sb().from('app_settings').update({
       paid_mode: s.paidMode, updated_at: new Date().toISOString(),
-      ...(s.idleMinutes ? { idle_minutes: s.idleMinutes } : {}), ...(s.maxSwitchesDay ? { max_switches_day: s.maxSwitchesDay } : {}), ...(s.maxSwitchesHour ? { max_switches_hour: s.maxSwitchesHour } : {}),
+      ...(s.maxSwitchesDay ? { max_switches_day: s.maxSwitchesDay } : {}), ...(s.maxSwitchesHour ? { max_switches_hour: s.maxSwitchesHour } : {}),
     }).eq('id', 1);
     if (error) throw mapAuthError(error);
   },

@@ -19,8 +19,6 @@ export interface StoredUser extends User { salt: string; hash: string }
 export interface AuthSettings {
   /** When false (default) every material and game is free for everyone. */
   paidMode: boolean;
-  /** sign out non-admins after this many idle minutes (default 40) */
-  idleMinutes?: number;
   /** device switches allowed per account (cloud only; defaults 6 a day / 3 an hour) */
   maxSwitchesDay?: number;
   maxSwitchesHour?: number;

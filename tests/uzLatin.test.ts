@@ -38,6 +38,8 @@ describe('uzLatin', () => {
     expect(uzLatin('YAÑI')).toBe('YANGI');
   });
   it('leaves separation signs, placeholders, abbreviations and file names alone', () => {
+    expect(uzLatin('TELEGRAM_ADMIN_CHAT_ID ni chat orqali /start bilan')).toBe('TELEGRAM_ADMIN_CHAT_ID ni chat orqali /start bilan');
+    expect(uzLatin('oldida/oxirida shahar/qishloq')).toBe('oldida/oxirida şahar/qişloq');
     expect(uzLatin('ma’lumot, san’at, Qur’on')).toBe('ma’lumot, san’at, Qur’on');
     expect(uzLatin('{lang} tilida {langs} · JPG, PNG yoki WEBP · test.docx')).toBe('{lang} tilida {langs} · JPG, PNG yoki WEBP · test.docx');
     expect(uzLatin('bo‘ylab «Tog‘» bo‘')).toBe('böylab «Toğ» bö');
@@ -51,7 +53,9 @@ describe('uzLatin', () => {
 describe('built-in Uzbek text is in the updated alphabet', () => {
   it('uz.json (except the other languages’ endonyms)', () => {
     const skip = new Set(['lang.kaa', 'lang.ru', 'files.lang_kaa', 'files.lang_ru', 'topics.placeholder_kaa', 'topics.placeholder_ru']);
-    const bad = flat(uz as Dict).filter(([k, v]) => !skip.has(k) && (OLD.test(v) || hasOldUz(v) || /[ñÑ]/.test(v)));
+    // identifiers (TELEGRAM_ADMIN_CHAT_ID) and the loanword "chat" stay as written
+    const plain = (v: string) => v.replace(/\b[A-Za-z0-9]+(?:_[A-Za-z0-9]+)+\b/g, '').replace(/\bchat\b/gi, '');
+    const bad = flat(uz as Dict).filter(([k, v]) => !skip.has(k) && (OLD.test(plain(v)) || hasOldUz(v) || /[ñÑ]/.test(v)));
     expect(bad).toEqual([]);
     expect((uz as Dict & { lang: Dict }).lang.uz).toBe('Özbekça');
     expect((kaa as Dict & { lang: Dict }).lang.uz).toBe('Özbekça');

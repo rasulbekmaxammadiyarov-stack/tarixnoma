@@ -8,7 +8,7 @@ import { supabase } from './supabase';
  */
 
 /** Why a sign-in was ended by the system (shown to the user afterwards). */
-export type EndReason = 'replaced' | 'reset' | 'idle';
+export type EndReason = 'replaced' | 'reset';
 
 /** Short readable device name, e.g. "Chrome · Windows". */
 export function deviceLabel(ua = navigator.userAgent): string {
@@ -52,7 +52,7 @@ export const sessionApi = {
   },
   async release() { try { await sb().rpc('release_session'); } catch { /* signing out anyway */ } },
   /** fire-and-forget report for the admin log (throttled on the server) */
-  log(kind: 'devtools' | 'capture_key' | 'print' | 'idle' | 'forced_out', detail = '') {
+  log(kind: 'devtools' | 'capture_key' | 'print' | 'forced_out', detail = '') {
     if (!supabase) return;
     void supabase.rpc('log_security_event', { p_kind: kind, p_detail: detail.slice(0, 300) }).then(() => undefined, () => undefined);
   },

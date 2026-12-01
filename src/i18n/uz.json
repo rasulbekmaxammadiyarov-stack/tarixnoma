@@ -689,7 +689,6 @@
     "secLimits": "Çeklovlar",
     "secPerDay": "Qurilma almaştiriş (24 soatda)",
     "secPerHour": "Qurilma almaştiriş (1 soatda)",
-    "secIdle": "Harakatsizlikdan keyin çiqiş (daqiqa)",
     "secSave": "Saqlaş",
     "secSaved": "Çeklovlar saqlandi",
     "secRefresh": "Yangilaş",
@@ -990,9 +989,6 @@
     "toGrade": "{n}-sinf sahifasiga ötiş"
   },
   "security": {
-    "idleTitle": "Siz uzoq vaqt harakatsizsiz",
-    "idleText": "Xavfsizlik uçun {n} soniyadan keyin tizimdan çiqasiz.",
-    "idleStay": "Davom etiş",
     "captureBlocked": "Skrinşot va yozib oliş taqiqlangan. Uriniş qayd etildi.",
     "devtoolsKey": "Dasturçi vositalari bu saytda yopiq.",
     "shield_blur": "Kontent himoyalangan",
@@ -1005,8 +1001,6 @@
     "end_replacedText": "Xavfsizlik sababli bu qurilmadagi sessiya yakunlandi. Bitta akkauntdan bir vaqtda faqat bitta qurilmada foydalaniş mumkin. Agar bu siz bölmasangiz, parolni almaştiring va administratorga xabar bering.",
     "end_reset": "Sessiyangiz administrator tomonidan yakunlandi",
     "end_resetText": "Qaytadan kirişingiz mumkin. Savollar bölsa, administratorga murojaat qiling.",
-    "end_idle": "Sessiya harakatsizlik sababli yakunlandi",
-    "end_idleText": "Xavfsizlik uçun uzoq harakatsizlikdan keyin tizimdan çiqildi. Qaytadan kiring.",
     "understood": "Tuşunarli",
     "ev_login": "Kiriş",
     "ev_takeover": "Boşqa qurilmadan kiriş (eskisi çiqarildi)",
@@ -1017,7 +1011,6 @@
     "ev_devtools": "Dasturçi vositalari oçildi",
     "ev_capture_key": "Skrinşot tugmasi",
     "ev_print": "Çop etişga uriniş",
-    "ev_idle": "Harakatsizlik — avtomatik çiqiş",
     "ev_forced_out": "Qurilma tizimdan çiqarildi"
   },
   "update": {
@@ -1027,5 +1020,25 @@
     "readyText": "işingizni tugatgaç yangilang",
     "now": "Yangilaş",
     "later": "Keyinroq"
+  },
+  "tg": {
+    "title": "Telegram boti",
+    "intro": "Yangi öqituvçi röyxatdan ötganda sizga Telegramda xabar keladi; «✅ Tasdiqlaş» tugmasi akkauntni şu zahoti faollaştiradi. Bot sozlanmagan bölsa ham röyxatdan ötiş odatdagidek işlaydi.",
+    "stToken": "Bot tokeni (TELEGRAM_BOT_TOKEN)",
+    "stChat": "Admin chat ID (TELEGRAM_ADMIN_CHAT_ID)",
+    "stSecret": "Webhook maxfiy kaliti (TELEGRAM_WEBHOOK_SECRET)",
+    "stWebhook": "Webhook ulangan",
+    "ready": "Bot işlayapti: yangi röyxatdan ötişlar Telegramga keladi.",
+    "notReady": "Bot hali töliq ulanmagan — quyidagi qadamlarni bajaring.",
+    "connect": "Ulaş va sinov xabarini yuboriş",
+    "check": "Tekşiriş",
+    "connected": "Bot ulandi — Telegramda sinov xabarini tekşiring",
+    "notConnected": "Ulab bölmadi — sozlamalarni tekşiring",
+    "unreachable": "Bot funksiyasiga ulanib bölmadi",
+    "step1": "Telegramda @BotFather orqali yangi bot yarating (/newbot) va tokenni oling.",
+    "step2": "Supabase → Edge Functions → Secrets bölimida TELEGRAM_BOT_TOKEN va istalgan uzun tasodifiy TELEGRAM_WEBHOOK_SECRET qöşing.",
+    "step3": "Şu yerda «Ulaş» tugmasini bosing, söng botga Telegramda /start yozing — bot chat ID raqamingizni yuboradi.",
+    "step4": "Chat ID ni Supabase Secrets'ga TELEGRAM_ADMIN_CHAT_ID sifatida qöşing.",
+    "step5": "«Ulaş va sinov xabarini yuboriş»ni yana bir bor bosing — Telegramga «TarixNoma boti ulandi» xabari kelsa, hammasi tayyor."
   }
 }

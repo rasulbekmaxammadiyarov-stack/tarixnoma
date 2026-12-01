@@ -209,6 +209,7 @@ editor shows UZ / QQ / RU fields side by side.
   `Ctrl/Cmd+P/S/C/X/A/U` are blocked, text selection, copy/cut, right-click and image dragging are
   disabled; opened materials are hidden while the window is in the background, after a capture
   shortcut and while DevTools appear open. One active device per account is enforced by the database.
+  There is no idle sign-out: a page can stay open for a whole lesson.
   These are **deterrents**: nothing in a browser can stop screenshots, phone cameras or devtools.
 
 ### Supabase (cloud mode) — active on the live site
@@ -232,6 +233,25 @@ New project setup:
 1. Create a Supabase project and run [`supabase/schema.sql`](supabase/schema.sql) in the SQL editor, then
    [`supabase/security.sql`](supabase/security.sql) (one active device per account, device-switch limits,
    security log; data reads then require the account's active sign-in — admins are exempt).
+   Then [`supabase/telegram.sql`](supabase/telegram.sql) (Telegram notice for new sign-ups; set the function
+   URL for your project in it) and deploy the Edge Function `supabase/functions/telegram-bot`
+   (`supabase functions deploy telegram-bot --no-verify-jwt`).
+
+### Telegram: new sign-ups with an approve button
+
+When someone registers, the database calls the Edge Function `telegram-bot` (pg_net trigger, asynchronous —
+registration never waits for or fails because of it). The admin chat receives name, login / e-mail, role,
+interface language and time (Tashkent) with **✅ Tasdiqlaş** / **❌ Rad etiş** buttons; a press approves or
+rejects the account (only while it is still pending) and the message shows the result. Setup:
+
+1. Create a bot with @BotFather (`/newbot`) and copy its token.
+2. Supabase → Edge Functions → Secrets: `TELEGRAM_BOT_TOKEN`, and a long random `TELEGRAM_WEBHOOK_SECRET`.
+3. Admin panel → *Telegram boti* → **Ulaş va sinov xabarini yuboriş** (registers the webhook), then send
+   `/start` to the bot — it replies with the chat id.
+4. Add that id as `TELEGRAM_ADMIN_CHAT_ID` and press the button again: a test message arrives.
+
+Until these are set, sign-ups simply are not announced. Only button presses from `TELEGRAM_ADMIN_CHAT_ID`
+with the webhook secret are accepted.
 2. **Authentication → Sign In / Providers → Email:** keep e-mail/password on and turn
    **"Confirm email" off** (accounts are confirmed by the admin instead). Use real e-mail addresses:
    Supabase rejects made-up domains.

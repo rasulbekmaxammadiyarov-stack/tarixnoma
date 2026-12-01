@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { EyeOff, LogOut, MonitorSmartphone, ShieldAlert, TimerReset } from 'lucide-react';
+import { EyeOff, LogOut, MonitorSmartphone, ShieldAlert } from 'lucide-react';
 import { useI18n } from '@/i18n';
 import { useAuth } from '@/auth/AuthContext';
 import { useDialog } from '@/context/dialog';
@@ -11,19 +11,17 @@ import { deviceLabel, sessionApi, useProtectedCount, type EndReason } from '@/li
  * Security & anti-piracy guard for every non-admin account (admins are never restricted):
  *  - one active device: a replaced device is signed out within seconds (Realtime + 15 s check + on focus);
  *    the database refuses its data anyway (supabase/security.sql)
- *  - idle sign-out after the admin-set minutes (paused in full screen and while a video plays)
  *  - no copy / context menu / dragging / print / save / view-source / DevTools / capture shortcuts
  *  - protected content (materials, books) is hidden while the window is in the background, while DevTools
  *    seem open and right after a capture shortcut
  * A browser cannot stop operating-system screenshots or a phone camera.
  */
 export default function SecurityGuard() {
-  const { user, isAdmin, backend, settings, endNotice, dismissEndNotice } = useAuth();
+  const { user, isAdmin, backend, endNotice, dismissEndNotice } = useAuth();
   const guarded = !!user && !isAdmin;
   return (
     <>
       {guarded && backend === 'supabase' && <SessionWatch userId={user.id} />}
-      {guarded && <IdleWatch minutes={settings.idleMinutes ?? 40} />}
       {guarded && <CaptureGuard />}
       {endNotice && <EndNotice reason={endNotice} onClose={dismissEndNotice} />}
     </>
@@ -60,53 +58,7 @@ function SessionWatch({ userId }: { userId: string }) {
   return null;
 }
 
-/* ── 2. idle sign-out ── */
-const WARN_MS = 60_000;
-function IdleWatch({ minutes }: { minutes: number }) {
-  const { t } = useI18n();
-  const { forceLogout } = useAuth();
-  const root = useOverlayRoot();
-  const last = useRef(Date.now());
-  const [left, setLeft] = useState<number | null>(null);
-
-  useEffect(() => {
-    const limit = Math.max(5, minutes) * 60_000;
-    let lastMove = 0;
-    const act = () => { last.current = Date.now(); };
-    const move = () => { const n = Date.now(); if (n - lastMove > 2000) { lastMove = n; act(); } };
-    const evs: (keyof WindowEventMap)[] = ['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'];
-    evs.forEach((e) => window.addEventListener(e, act, { passive: true, capture: true }));
-    window.addEventListener('pointermove', move, { passive: true });
-    const iv = window.setInterval(() => {
-      // showing a lesson on the projector is not idleness: full screen or a playing video keeps the session
-      const busy = !!document.fullscreenElement || [...document.querySelectorAll('video')].some((v) => !v.paused && !v.ended);
-      if (busy) last.current = Date.now();
-      const idle = Date.now() - last.current;
-      if (idle >= limit) { window.clearInterval(iv); sessionApi.log('idle', `${minutes} min`); void forceLogout('idle'); return; }
-      setLeft(idle >= limit - WARN_MS ? Math.ceil((limit - idle) / 1000) : null);
-    }, 1000);
-    return () => {
-      evs.forEach((e) => window.removeEventListener(e, act, { capture: true } as EventListenerOptions));
-      window.removeEventListener('pointermove', move);
-      window.clearInterval(iv);
-    };
-  }, [minutes]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  if (left === null) return null;
-  return createPortal(
-    <div className="fixed inset-0 z-[97] grid place-items-center bg-navy-900/60 p-4 backdrop-blur-sm" role="alertdialog" aria-modal="true" aria-labelledby="idle-title" data-idle-warning>
-      <div className="frame plain w-full max-w-sm p-6 text-center">
-        <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-amber-100 text-amber-800"><TimerReset size={26} /></span>
-        <h2 id="idle-title" className="mt-3 font-display text-xl font-semibold text-navy">{t('security.idleTitle')}</h2>
-        <p className="mt-1 text-sm text-navy-500">{t('security.idleText', { n: left })}</p>
-        <button className="btn-primary mt-5 w-full" onClick={() => { last.current = Date.now(); setLeft(null); }} autoFocus>{t('security.idleStay')}</button>
-      </div>
-    </div>,
-    root,
-  );
-}
-
-/* ── 3. anti-capture, shield, DevTools ── */
+/* ── 2. anti-capture, shield, DevTools ── */
 type Shield = 'blur' | 'capture' | 'devtools' | null;
 const editable = (el: EventTarget | null) => {
   const n = el as HTMLElement | null;
@@ -231,11 +183,11 @@ function CaptureGuard() {
 /* ── notice after the system ended a sign-in ── */
 function EndNotice({ reason, onClose }: { reason: EndReason; onClose: () => void }) {
   const { t } = useI18n();
-  const Icon = reason === 'idle' ? TimerReset : reason === 'reset' ? LogOut : MonitorSmartphone;
+  const Icon = reason === 'reset' ? LogOut : MonitorSmartphone;
   return createPortal(
     <div className="fixed inset-0 z-[98] grid place-items-center bg-navy-900/70 p-4 backdrop-blur-sm" role="alertdialog" aria-modal="true" aria-labelledby="end-title" data-end-notice={reason}>
       <div className="frame plain w-full max-w-md p-6 text-center">
-        <span className={`mx-auto grid h-14 w-14 place-items-center rounded-2xl ${reason === 'idle' ? 'bg-amber-100 text-amber-800' : 'bg-red-50 text-red-700'}`}><Icon size={26} /></span>
+        <span className={`mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-red-50 text-red-700`}><Icon size={26} /></span>
         <h2 id="end-title" className="mt-3 font-display text-xl font-semibold text-navy">{t(`security.end_${reason}`)}</h2>
         <p className="mt-2 text-sm text-navy-500">{t(`security.end_${reason}Text`)}</p>
         <button className="btn-primary mt-5 w-full" onClick={onClose} autoFocus>{t('security.understood')}</button>

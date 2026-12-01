@@ -15,8 +15,8 @@ export default function SecurityPanel() {
   const [sessions, setSessions] = useState<ActiveSession[]>([]);
   const [events, setEvents] = useState<SecurityEvent[]>([]);
   const [onlySuspicious, setOnlySuspicious] = useState(true);
-  const [limits, setLimits] = useState({ day: settings.maxSwitchesDay ?? 6, hour: settings.maxSwitchesHour ?? 3, idle: settings.idleMinutes ?? 40 });
-  useEffect(() => setLimits({ day: settings.maxSwitchesDay ?? 6, hour: settings.maxSwitchesHour ?? 3, idle: settings.idleMinutes ?? 40 }), [settings]);
+  const [limits, setLimits] = useState({ day: settings.maxSwitchesDay ?? 6, hour: settings.maxSwitchesHour ?? 3 });
+  useEffect(() => setLimits({ day: settings.maxSwitchesDay ?? 6, hour: settings.maxSwitchesHour ?? 3 }), [settings]);
 
   const nameOf = useMemo(() => new Map(users.map((u) => [u.id, u])), [users]);
   const load = useCallback(async () => {
@@ -34,7 +34,7 @@ export default function SecurityPanel() {
   };
   const save = async () => {
     const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, Math.round(v) || lo));
-    const next = { ...settings, maxSwitchesDay: clamp(limits.day, 1, 100), maxSwitchesHour: clamp(limits.hour, 1, 100), idleMinutes: clamp(limits.idle, 5, 240) };
+    const next = { ...settings, maxSwitchesDay: clamp(limits.day, 1, 100), maxSwitchesHour: clamp(limits.hour, 1, 100) };
     try { await saveSettings(next); toast(t('admin.secSaved')); } catch { toast(t('auth.errUnknown'), 'error'); }
   };
   const online = (s: ActiveSession) => Date.now() - s.lastSeen < 2 * 60_000;
@@ -54,8 +54,6 @@ export default function SecurityPanel() {
           <label className="block"><span className="label">{t('admin.secPerHour')}</span>
             <input className="input tnum !w-28" type="number" min={1} max={100} value={limits.hour} onChange={(e) => setLimits({ ...limits, hour: Number(e.target.value) })} data-limit-hour /></label>
         </>}
-        <label className="block"><span className="label">{t('admin.secIdle')}</span>
-          <input className="input tnum !w-28" type="number" min={5} max={240} value={limits.idle} onChange={(e) => setLimits({ ...limits, idle: Number(e.target.value) })} data-limit-idle /></label>
         <button className="btn-primary" onClick={save}><Save size={16} />{t('admin.secSave')}</button>
       </div>
 

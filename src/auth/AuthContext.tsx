@@ -90,7 +90,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // hide everything at once; dropping the sign-in itself may take a moment
       setEndNotice(reason); setUser(null);
       try { localStorage.removeItem('tarixnoma.cloud.cache'); } catch { /* ignore */ }
-      try { await (reason === 'idle' ? adapter.logout() : supabaseSignOutLocal()); } catch { /* ignore */ }
+      try { await supabaseSignOutLocal(); } catch { /* ignore */ }
     },
     endNotice, dismissEndNotice: () => setEndNotice(null),
     users, refreshUsers,

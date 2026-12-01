@@ -9,6 +9,7 @@ import { useDialog } from '@/context/dialog';
 import { useStore } from '@/context/store';
 import { formatWhen } from '@/components/SaveStatus';
 import SecurityPanel from '@/components/auth/SecurityPanel';
+import TelegramPanel from '@/components/auth/TelegramPanel';
 
 type Filter = 'pending' | 'approved' | 'blocked' | 'all';
 const STATUS_STYLE: Record<Status, string> = {
@@ -74,6 +75,7 @@ export default function AdminPage() {
       </section>
 
       <SecurityPanel />
+      <TelegramPanel />
 
       <section>
         <div className="mb-3 flex flex-wrap items-center gap-2">

@@ -6,7 +6,6 @@
 
 alter table public.app_settings add column if not exists max_switches_day  int not null default 6  check (max_switches_day  between 1 and 100);
 alter table public.app_settings add column if not exists max_switches_hour int not null default 3  check (max_switches_hour between 1 and 100);
-alter table public.app_settings add column if not exists idle_minutes      int not null default 40 check (idle_minutes      between 5 and 240);
 
 create table if not exists public.user_sessions (
   user_id      uuid primary key references public.profiles (id) on delete cascade,
