@@ -10,7 +10,6 @@ import { GRADES, type Grade } from '@/data/types';
 import Crest from './Crest';
 import MaterialEditor from './editor/MaterialEditor';
 import UserMenu from './auth/UserMenu';
-import Protection from './auth/Protection';
 import { Skyline } from './heritage/Monuments';
 import LangMenu from './LangMenu';
 import SaveStatus from './SaveStatus';
@@ -171,7 +170,6 @@ export default function Layout({ children }: { children: ReactNode }) {
       {packDialog && <PackDialog />}
       {packRun && <PackRunBar />}
       {score.open && <ScoreboardPanel />}
-      <Protection />
       {canManage && editing && <MaterialEditor key={editing.mode === 'edit' ? editing.resource.id : 'new'} />}
     </div>
   );

@@ -2,6 +2,10 @@ import type { AuthError as SbAuthError, PostgrestError } from '@supabase/supabas
 import { supabase } from '@/lib/supabase';
 import { AuthError } from './localAdapter';
 import type { AuthAdapter, LoginResult, Role, Status, Tier, User } from './types';
+import { sessionApi, type EndReason } from '@/lib/security';
+
+/** set when the start-up check finds this device was replaced / reset by an admin */
+let ended: EndReason | null = null;
 
 /*
  * Supabase backend: Auth (e-mail + password) + Postgres with Row Level Security.
@@ -91,6 +95,17 @@ export const supabaseAdapter: AuthAdapter = {
       await client.auth.signOut();
       return { ok: false, reason: u ? u.status as Exclude<Status, 'approved'> : 'pending' };
     }
+    // one active device per account: this sign-in becomes the active one (or is refused by the switch limit)
+    try {
+      const c = await sessionApi.claim();
+      if (!c.ok) {
+        await client.auth.signOut({ scope: 'local' });
+        return { ok: false, reason: c.reason === 'limit' ? (c.perHour ? 'limitHour' : 'limit') : 'invalid' };
+      }
+    } catch {
+      await client.auth.signOut({ scope: 'local' });
+      return { ok: false, reason: 'invalid' };
+    }
     return { ok: true, user: u };
   },
 
@@ -100,10 +115,24 @@ export const supabaseAdapter: AuthAdapter = {
     if (!data.session) return null;
     const u = await profile(data.session.user.id);
     if (!u || u.status !== 'approved') { await client.auth.signOut(); return null; }
+    // still the account's active device?
+    try {
+      const s = await sessionApi.touch();
+      if (!s.ok && s.reason === 'none') {
+        const c = await sessionApi.claim();   // signed in before the device lock existed
+        if (!c.ok) { await client.auth.signOut({ scope: 'local' }); return null; }
+      } else if (!s.ok && (s.reason === 'replaced' || s.reason === 'reset')) {
+        ended = s.reason;
+        await client.auth.signOut({ scope: 'local' });
+        return null;
+      }
+    } catch { /* offline: the database still refuses data to a replaced device */ }
     return u;
   },
 
-  async logout() { await sb().auth.signOut(); },
+  takeEnded() { const e = ended; ended = null; return e; },
+
+  async logout() { await sessionApi.release(); await sb().auth.signOut({ scope: 'local' }); },
 
   async listUsers() {
     const { data, error } = await sb().from('profiles').select('*').order('created_at', { ascending: false });
@@ -129,12 +158,15 @@ export const supabaseAdapter: AuthAdapter = {
   },
 
   async getSettings() {
-    const { data } = await sb().from('app_settings').select('paid_mode').eq('id', 1).maybeSingle<{ paid_mode: boolean }>();
-    return { paidMode: !!data?.paid_mode };
+    const { data } = await sb().from('app_settings').select('*').eq('id', 1).maybeSingle<{ paid_mode: boolean; idle_minutes?: number; max_switches_day?: number; max_switches_hour?: number }>();
+    return { paidMode: !!data?.paid_mode, idleMinutes: data?.idle_minutes ?? 40, maxSwitchesDay: data?.max_switches_day ?? 6, maxSwitchesHour: data?.max_switches_hour ?? 3 };
   },
 
   async saveSettings(s) {
-    const { error } = await sb().from('app_settings').update({ paid_mode: s.paidMode, updated_at: new Date().toISOString() }).eq('id', 1);
+    const { error } = await sb().from('app_settings').update({
+      paid_mode: s.paidMode, updated_at: new Date().toISOString(),
+      ...(s.idleMinutes ? { idle_minutes: s.idleMinutes } : {}), ...(s.maxSwitchesDay ? { max_switches_day: s.maxSwitchesDay } : {}), ...(s.maxSwitchesHour ? { max_switches_hour: s.maxSwitchesHour } : {}),
+    }).eq('id', 1);
     if (error) throw mapAuthError(error);
   },
 };

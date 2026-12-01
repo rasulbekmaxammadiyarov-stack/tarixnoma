@@ -6,6 +6,7 @@ import { BooksProvider } from '@/context/books';
 import { DialogProvider } from '@/context/dialog';
 import { AuthProvider, useAuth } from '@/auth/AuthContext';
 import AuthScreen from '@/components/auth/AuthScreen';
+import SecurityGuard from '@/components/auth/SecurityGuard';
 import AdminPage from '@/pages/AdminPage';
 import Layout from '@/components/Layout';
 import HomePage from '@/pages/HomePage';
@@ -27,6 +28,7 @@ export default function App() {
     <I18nProvider>
       <AuthProvider>
       <DialogProvider>
+      <SecurityGuard />
       <Gate>
       <TopicsProvider>
       <BooksProvider>

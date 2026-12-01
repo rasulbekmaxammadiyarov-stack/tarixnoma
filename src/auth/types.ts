@@ -19,11 +19,16 @@ export interface StoredUser extends User { salt: string; hash: string }
 export interface AuthSettings {
   /** When false (default) every material and game is free for everyone. */
   paidMode: boolean;
+  /** sign out non-admins after this many idle minutes (default 40) */
+  idleMinutes?: number;
+  /** device switches allowed per account (cloud only; defaults 6 a day / 3 an hour) */
+  maxSwitchesDay?: number;
+  maxSwitchesHour?: number;
 }
 
 export type LoginResult =
   | { ok: true; user: User }
-  | { ok: false; reason: 'invalid' | 'pending' | 'rejected' | 'blocked' | 'unconfirmed' };
+  | { ok: false; reason: 'invalid' | 'pending' | 'rejected' | 'blocked' | 'unconfirmed' | 'limit' | 'limitHour' };
 
 /**
  * Contract every auth backend implements. The bundled `localAdapter` keeps accounts in
@@ -46,4 +51,6 @@ export interface AuthAdapter {
   resetPassword(id: string, password: string): Promise<void>;
   getSettings(): Promise<AuthSettings>;
   saveSettings(s: AuthSettings): Promise<void>;
+  /** why the last check found this device signed out by the system (once), if it did */
+  takeEnded?(): import('@/lib/security').EndReason | null;
 }

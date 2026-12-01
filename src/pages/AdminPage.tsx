@@ -8,6 +8,7 @@ import type { Role, Status, Tier, User } from '@/auth/types';
 import { useDialog } from '@/context/dialog';
 import { useStore } from '@/context/store';
 import { formatWhen } from '@/components/SaveStatus';
+import SecurityPanel from '@/components/auth/SecurityPanel';
 
 type Filter = 'pending' | 'approved' | 'blocked' | 'all';
 const STATUS_STYLE: Record<Status, string> = {
@@ -71,6 +72,8 @@ export default function AdminPage() {
         </div>
         <p className="mt-3 text-xs text-navy-500">{t('admin.tiersHint')}</p>
       </section>
+
+      <SecurityPanel />
 
       <section>
         <div className="mb-3 flex flex-wrap items-center gap-2">

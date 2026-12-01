@@ -228,7 +228,9 @@ The publishable key is public by design: every table is protected by Row Level S
 
 New project setup:
 
-1. Create a Supabase project and run [`supabase/schema.sql`](supabase/schema.sql) in the SQL editor.
+1. Create a Supabase project and run [`supabase/schema.sql`](supabase/schema.sql) in the SQL editor, then
+   [`supabase/security.sql`](supabase/security.sql) (one active device per account, device-switch limits,
+   security log; data reads then require the account's active sign-in — admins are exempt).
 2. **Authentication → Sign In / Providers → Email:** keep e-mail/password on and turn
    **"Confirm email" off** (accounts are confirmed by the admin instead). Use real e-mail addresses:
    Supabase rejects made-up domains.

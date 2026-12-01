@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useProtectedView } from '@/lib/security';
 import { ChevronLeft, ChevronRight, Download, Loader2, Maximize2, Minimize2, MoveHorizontal, StretchVertical, ZoomIn, ZoomOut } from 'lucide-react';
 import type { BookEntry } from '@/data/types';
 import { useI18n } from '@/i18n';
@@ -16,6 +17,7 @@ import FileProblem from '../viewers/FileProblem';
 export default function BookReader({ book, onClose }: { book: BookEntry; onClose: () => void }) {
   const { t } = useI18n();
   const { isAdmin } = useAuth();
+  useProtectedView();
   const [doc, setDoc] = useState<PdfDoc | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [page, setPage] = useState(1);

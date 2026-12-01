@@ -140,10 +140,10 @@ async function partUrls(f: BookFile): Promise<string[]> {
   const hit = urls.get(k);
   if (hit && hit.until > Date.now() + 120_000) return hit.list;
   if (!supabase) throw new Error('storage');
-  const { data, error } = await supabase.storage.from(BOOK_BUCKET).createSignedUrls(f.parts, 3600);
+  const { data, error } = await supabase.storage.from(BOOK_BUCKET).createSignedUrls(f.parts, 600);
   if (error || !data || data.some((d) => !d.signedUrl)) throw new Error('denied');
   const list = data.map((d) => d.signedUrl!);
-  urls.set(k, { list, until: Date.now() + 3600_000 });
+  urls.set(k, { list, until: Date.now() + 600_000 });
   return list;
 }
 const blobs = new Map<string, Blob>();
@@ -241,10 +241,10 @@ export async function coverUrl(c: BookCover): Promise<string> {
   let url: string;
   if (c.store === 'cloud') {
     if (!supabase) throw new Error('storage');
-    const { data, error } = await supabase.storage.from(BOOK_BUCKET).createSignedUrl(c.key, 3600);
+    const { data, error } = await supabase.storage.from(BOOK_BUCKET).createSignedUrl(c.key, 600);
     if (error || !data) throw new Error('denied');
     url = data.signedUrl;
-    coverUrls.set(c.key, { url, until: Date.now() + 3600_000 });
+    coverUrls.set(c.key, { url, until: Date.now() + 600_000 });
   } else {
     const blob = await idbDo<Blob | undefined>('readonly', (s) => s.get(c.key) as IDBRequest<Blob | undefined>);
     if (!blob) throw new Error('missing');

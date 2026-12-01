@@ -31,7 +31,9 @@ function FileVideo({ file, title }: { file: FileRef; title: string }) {
   return (
     <>
       <video className="absolute inset-0 h-full w-full bg-black object-contain" src={url} controls playsInline preload="metadata" title={title} data-file-video
-        controlsList={canSave ? undefined : 'nodownload'} onContextMenu={(e) => { if (!canSave) e.preventDefault(); }} onError={() => setBad(true)} />
+        // non-admins: no download / speed / cast / picture-in-picture, no context menu, no dragging
+        controlsList={canSave ? undefined : 'nodownload noplaybackrate noremoteplayback'} disablePictureInPicture={!canSave} disableRemotePlayback={!canSave}
+        draggable={false} onContextMenu={(e) => { if (!canSave) e.preventDefault(); }} onError={() => setBad(true)} />
       <span className="pointer-events-none absolute left-3 top-3 rounded bg-black/55 px-2 py-0.5 font-crest text-[11px] text-parchment/90">{file.ext.toUpperCase()} · {formatSize(file.size)}</span>
       {canSave && <a className="absolute right-3 top-3 rounded-lg bg-black/55 p-2 text-parchment hover:bg-black/75" href={url} download={file.name} title={t('files.download')} aria-label={t('files.download')}><Download size={16} /></a>}
     </>
@@ -52,7 +54,7 @@ export default function VideoViewer({ r, onClose }: { r: Resource; onClose: () =
             <iframe className="absolute inset-0 h-full w-full" src={`https://www.youtube-nocookie.com/embed/${yt}?rel=0`} title={tr(r.title)}
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen />
           ) : isDirectVideo(r.url) ? (
-            <video className="absolute inset-0 h-full w-full" src={r.url} controls />
+            <video className="absolute inset-0 h-full w-full" src={r.url} controls controlsList="nodownload noplaybackrate noremoteplayback" disablePictureInPicture disableRemotePlayback onContextMenu={(e) => e.preventDefault()} draggable={false} />
           ) : (
             <div className="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-br from-[#431407] via-navy-900 to-navy p-6 text-center">
               <div className="meander-light absolute inset-x-0 top-4 opacity-50" />

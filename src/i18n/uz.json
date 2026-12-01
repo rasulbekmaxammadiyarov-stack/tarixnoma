@@ -623,7 +623,9 @@
     "err_badCode": "Sozlaş kodi notöğri yoki allaqaçon işlatilgan.",
     "err_unknown": "Xatolik yuz berdi. Qaytadan urinib köring.",
     "err_unconfirmed": "E-mail tasdiqlanmagan: Supabase loyihasida «Confirm email» öçirilmagan. Administratorga xabar bering.",
-    "setupTextCloud": "Saytda hali administrator yöq. Birinçi bölib administrator hisobini yarating — u foydalanuvçilarni tasdiqlaydi va materiallarni boşqaradi."
+    "setupTextCloud": "Saytda hali administrator yöq. Birinçi bölib administrator hisobini yarating — u foydalanuvçilarni tasdiqlaydi va materiallarni boşqaradi.",
+    "err_limit": "Bugun bu akkauntda qurilma almaştiriş limiti tugadi. Oldingi qurilmadan foydalaning yoki administratorga murojaat qiling.",
+    "err_limitHour": "Qurilmani juda tez-tez almaştiryapsiz. Bir soatdan keyin urinib köring yoki administratorga murojaat qiling."
   },
   "heritage": {
     "asia": "Osiyo",
@@ -676,7 +678,30 @@
     "deleted": "Foydalanuvçi öçirildi",
     "localNote": "Demo rejim: hisoblar şu brauzerda saqlanadi. Bir neçta qurilmada umumiy hisoblar uçun Supabase ulanadi (README).",
     "cloudNote": "Hisoblar va materiallar Supabase bazasida (Row Level Security bilan himoyalangan) saqlanadi.",
-    "refresh": "Yangilaş"
+    "refresh": "Yangilaş",
+    "secTitle": "Xavfsizlik va sessiyalar",
+    "secIntro": "Har bir öqituvçi akkaunti bir vaqtda faqat bitta qurilmada işlaydi. Bu yerda faol qurilmalar, şubhali urinişlar va çeklovlar.",
+    "secSessions": "Faol qurilmalar",
+    "secNoSessions": "Hozirça faol sessiya yöq",
+    "secUser": "Foydalanuvçi",
+    "secDevice": "Qurilma",
+    "secStarted": "Kirgan",
+    "secLastSeen": "Oxirgi faollik",
+    "secReset": "Sessiyani uziş",
+    "secResetText": "«{name}» barça qurilmalarda tizimdan çiqarilsinmi? Qurilma almaştiriş hisobi ham nolga tuşadi.",
+    "secResetDone": "Sessiya uzildi",
+    "secEvents": "Şubhali urinişlar va kirişlar",
+    "secOnlySuspicious": "Faqat şubhalilar",
+    "secNoEvents": "Yozuvlar yöq",
+    "secLimits": "Çeklovlar",
+    "secPerDay": "Qurilma almaştiriş (24 soatda)",
+    "secPerHour": "Qurilma almaştiriş (1 soatda)",
+    "secIdle": "Harakatsizlikdan keyin çiqiş (daqiqa)",
+    "secSave": "Saqlaş",
+    "secSaved": "Çeklovlar saqlandi",
+    "secRefresh": "Yangilaş",
+    "secAdminNote": "Administrator akkaunti çeklanmaydi: bir neçta qurilmada işlaş, yuklaş va tahrirlaş mumkin.",
+    "secLocal": "Bitta qurilma qulfi va jurnal faqat bulut (Supabase) rejimida işlaydi."
   },
   "tier": {
     "label": "Tarif",
@@ -689,7 +714,7 @@
     "editorHint": "PRO faqat pullik rejim yoqilganda çeklanadi."
   },
   "protect": {
-    "printBlocked": "Materiallarni çop etiş va saqlaş çeklangan — TarixNoma"
+    "printBlocked": "TarixNoma — Nusxa köçiriş taqiqlangan"
   },
   "roster": {
     "clearAll": "Hammasini tozalaş",
@@ -970,5 +995,36 @@
     "pageIntro": "5–11-sinflar uçun PDF darsliklar: sinfni, darslikni va tilni tanlang. Kitoblar sayt içida öqiladi.",
     "chooseGrade": "Sinfni tanlang",
     "toGrade": "{n}-sinf sahifasiga ötiş"
+  },
+  "security": {
+    "idleTitle": "Siz uzoq vaqt harakatsizsiz",
+    "idleText": "Xavfsizlik uçun {n} soniyadan keyin tizimdan çiqasiz.",
+    "idleStay": "Davom etiş",
+    "captureBlocked": "Skrinşot va yozib oliş taqiqlangan. Uriniş qayd etildi.",
+    "devtoolsKey": "Dasturçi vositalari bu saytda yopiq.",
+    "shield_blur": "Kontent himoyalangan",
+    "shield_blurText": "Oyna fonga ötdi. Davom etiş uçun şu oynaga qayting yoki ekranni bosing.",
+    "shield_capture": "Nusxa oliş taqiqlangan",
+    "shield_captureText": "Skrinşot yoki ekran yozuvi urinişi aniqlandi va qayd etildi.",
+    "shield_devtools": "Dasturçi vositalari oçiq",
+    "shield_devtoolsText": "Kontent yaşirildi. Brauzerning dasturçi vositalari (DevTools) yoki yon panelini yoping.",
+    "end_replaced": "Akkauntingizga boşqa qurilmadan kirildi",
+    "end_replacedText": "Xavfsizlik sababli bu qurilmadagi sessiya yakunlandi. Bitta akkauntdan bir vaqtda faqat bitta qurilmada foydalaniş mumkin. Agar bu siz bölmasangiz, parolni almaştiring va administratorga xabar bering.",
+    "end_reset": "Sessiyangiz administrator tomonidan yakunlandi",
+    "end_resetText": "Qaytadan kirişingiz mumkin. Savollar bölsa, administratorga murojaat qiling.",
+    "end_idle": "Sessiya harakatsizlik sababli yakunlandi",
+    "end_idleText": "Xavfsizlik uçun uzoq harakatsizlikdan keyin tizimdan çiqildi. Qaytadan kiring.",
+    "understood": "Tuşunarli",
+    "ev_login": "Kiriş",
+    "ev_takeover": "Boşqa qurilmadan kiriş (eskisi çiqarildi)",
+    "ev_switch": "Qurilma almaştirildi",
+    "ev_limit": "Qurilma almaştiriş limiti — kiriş rad etildi",
+    "ev_logout": "Çiqiş",
+    "ev_admin_reset": "Administrator sessiyani uzdi",
+    "ev_devtools": "Dasturçi vositalari / watermark öçirişga uriniş",
+    "ev_capture_key": "Skrinşot tugmasi",
+    "ev_print": "Çop etişga uriniş",
+    "ev_idle": "Harakatsizlik — avtomatik çiqiş",
+    "ev_forced_out": "Qurilma tizimdan çiqarildi"
   }
 }

@@ -3,6 +3,7 @@ import { localAdapter } from './localAdapter';
 import { supabaseAdapter } from './supabaseAdapter';
 import { cloudEnabled } from '@/lib/supabase';
 import type { AuthSettings, Role, User } from './types';
+import type { EndReason } from '@/lib/security';
 
 /** Supabase (shared cloud accounts) when configured at build time, otherwise the local demo backend. */
 const adapter = cloudEnabled ? supabaseAdapter : localAdapter;
@@ -25,6 +26,11 @@ interface AuthValue {
   register: typeof adapter.register;
   login: typeof adapter.login;
   logout: () => Promise<void>;
+  /** sign out because the system ended this device's session; the reason is shown afterwards */
+  forceLogout: (reason: EndReason) => Promise<void>;
+  /** why the last sign-in was ended by the system (until dismissed) */
+  endNotice: EndReason | null;
+  dismissEndNotice: () => void;
   users: User[];
   refreshUsers: () => Promise<void>;
   updateUser: (id: string, patch: Partial<Pick<User, 'name' | 'role' | 'status' | 'tier'>>) => Promise<void>;
@@ -35,19 +41,27 @@ interface AuthValue {
 
 const AuthContext = createContext<AuthValue | null>(null);
 
+/** a replaced device just drops its own sign-in (the server already ended it) */
+async function supabaseSignOutLocal() {
+  const { supabase } = await import('@/lib/supabase');
+  if (supabase) await supabase.auth.signOut({ scope: 'local' });
+  else await adapter.logout();
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [needsSetup, setNeedsSetup] = useState(false);
   const [settings, setSettings] = useState<AuthSettings>({ paidMode: false });
   const [users, setUsers] = useState<User[]>([]);
+  const [endNotice, setEndNotice] = useState<EndReason | null>(null);
 
   const refreshUsers = useCallback(async () => { setUsers(await adapter.listUsers()); }, []);
 
   useEffect(() => {
     (async () => {
       const [setup, cur, st] = await Promise.all([adapter.needsSetup(), adapter.current(), adapter.getSettings()]);
-      setNeedsSetup(setup); setUser(cur); setSettings(st); setReady(true);
+      setNeedsSetup(setup); setUser(cur); setSettings(st); setEndNotice(adapter.takeEnded?.() ?? null); setReady(true);
     })();
   }, []);
   useEffect(() => { if (user?.role === 'admin') void refreshUsers(); }, [user, refreshUsers]);
@@ -72,6 +86,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     login: async (login, password) => { const r = await adapter.login(login, password); if (r.ok) setUser(r.user); return r; },
     // the cloud curriculum cache belongs to the signed-in account (PRO rows may differ)
     logout: async () => { await adapter.logout(); try { localStorage.removeItem('tarixnoma.cloud.cache'); } catch { /* ignore */ } setUser(null); },
+    forceLogout: async (reason) => {
+      // hide everything at once; dropping the sign-in itself may take a moment
+      setEndNotice(reason); setUser(null);
+      try { localStorage.removeItem('tarixnoma.cloud.cache'); } catch { /* ignore */ }
+      try { await (reason === 'idle' ? adapter.logout() : supabaseSignOutLocal()); } catch { /* ignore */ }
+    },
+    endNotice, dismissEndNotice: () => setEndNotice(null),
     users, refreshUsers,
     updateUser: async (id, patch) => {
       const u = await adapter.updateUser(id, patch);
@@ -82,7 +103,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     resetPassword: (id, password) => adapter.resetPassword(id, password),
     // optimistic: the switch moves at once and rolls back if the server refuses
     saveSettings: async (s) => { const prev = settings; setSettings(s); try { await adapter.saveSettings(s); } catch (e) { setSettings(prev); throw e; } },
-  }), [ready, user, needsSetup, settings, isAdmin, users, refreshUsers]);
+  }), [ready, user, needsSetup, settings, isAdmin, users, refreshUsers, endNotice]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

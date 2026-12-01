@@ -8,11 +8,14 @@ import SlidesViewer from './SlidesViewer';
 import VideoViewer from './VideoViewer';
 import QuizViewer from './QuizViewer';
 import GameViewer from './GameViewer';
+import { useProtectedView } from '@/lib/security';
 
 export default function ResourceViewer() {
   const { active, open } = useStore();
   const { canAccess } = useAuth();
   const { t, tr } = useI18n();
+  // every material on screen is protected content (shield, watermark)
+  useProtectedView(!!active);
   if (!active) return null;
   const close = () => open(null);
   // PRO materials are locked for free accounts only when the admin has switched paid mode on

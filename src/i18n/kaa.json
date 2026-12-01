@@ -623,7 +623,9 @@
     "err_badCode": "Sazlaw kodı qáte yamasa áldeqashan qollanılǵan.",
     "err_unknown": "Qátelik júz berdi. Qaytadan urınıp kóriń.",
     "err_unconfirmed": "E-mail tastıyıqlanbaǵan: Supabase joybarında «Confirm email» óshirilmegen. Administratorǵa xabar beriń.",
-    "setupTextCloud": "Saytta ele administrator joq. Birinshi bolıp administrator esabın dúziń — ol paydalanıwshılardı tastıyıqlaydı hám materiallardı basqaradı."
+    "setupTextCloud": "Saytta ele administrator joq. Birinshi bolıp administrator esabın dúziń — ol paydalanıwshılardı tastıyıqlaydı hám materiallardı basqaradı.",
+    "err_limit": "Búgin bul akkauntta qurılma almastırıw limiti tawsıldı. Aldınǵı qurılmadan paydalanıń yamasa administratorǵa múrájat etiń.",
+    "err_limitHour": "Qurılmanı júdá jiyi almastırıp atırsız. Bir saattan keyin urınıp kóriń yamasa administratorǵa múrájat etiń."
   },
   "heritage": {
     "asia": "Aziya",
@@ -676,7 +678,30 @@
     "deleted": "Paydalanıwshı óshirildi",
     "localNote": "Demo rejim: esaplar usı brauzerde saqlanadı. Bir neshe qurılmada ulıwma esaplar ushın Supabase jalǵanadı (README).",
     "cloudNote": "Esaplar hám materiallar Supabase bazasında (Row Level Security penen qorǵalǵan) saqlanadı.",
-    "refresh": "Jańalaw"
+    "refresh": "Jańalaw",
+    "secTitle": "Qáwipsizlik hám sessiyalar",
+    "secIntro": "Hár bir muǵallim akkauntı bir waqıtta tek bir qurılmada isleydi. Bul jerde aktiv qurılmalar, gúmanlı urınıslar hám sheklewler.",
+    "secSessions": "Aktiv qurılmalar",
+    "secNoSessions": "Házirshe aktiv sessiya joq",
+    "secUser": "Paydalanıwshı",
+    "secDevice": "Qurılma",
+    "secStarted": "Kirgen",
+    "secLastSeen": "Sońǵı aktivlik",
+    "secReset": "Sessiyanı úziw",
+    "secResetText": "«{name}» barlıq qurılmalarda sistemadan shıǵarılsın ba? Qurılma almastırıw esabı da nolge túsedi.",
+    "secResetDone": "Sessiya úzildi",
+    "secEvents": "Gúmanlı urınıslar hám kiriwler",
+    "secOnlySuspicious": "Tek gúmanlılar",
+    "secNoEvents": "Jazıwlar joq",
+    "secLimits": "Sheklewler",
+    "secPerDay": "Qurılma almastırıw (24 saatta)",
+    "secPerHour": "Qurılma almastırıw (1 saatta)",
+    "secIdle": "Háreketsizlikten keyin shıǵıw (minut)",
+    "secSave": "Saqlaw",
+    "secSaved": "Sheklewler saqlandı",
+    "secRefresh": "Jańalaw",
+    "secAdminNote": "Administrator akkauntı sheklenbeydi: bir neshe qurılmada islew, júklew hám redaktorlaw múmkin.",
+    "secLocal": "Bir qurılma qulpı hám jurnal tek bult (Supabase) rejiminde isleydi."
   },
   "tier": {
     "label": "Tarif",
@@ -689,7 +714,7 @@
     "editorHint": "PRO tek pullı rejim qosılǵanda sheklenedi."
   },
   "protect": {
-    "printBlocked": "Materiallardı baspaǵa shıǵarıw hám saqlaw sheklengen — TarixNoma"
+    "printBlocked": "TarixNoma — Nusqa kóshiriw qadaǵan"
   },
   "roster": {
     "clearAll": "Barlıǵın tazalaw",
@@ -970,5 +995,36 @@
     "pageIntro": "5–11-klasslar ushın PDF sabaqlıqlar: klassti, sabaqlıqtı hám tildi tańlań. Kitaplar sayt ishinde oqıladı.",
     "chooseGrade": "Klassti tańlań",
     "toGrade": "{n}-klass betine ótiw"
+  },
+  "security": {
+    "idleTitle": "Siz uzaq waqıt háreketsizsiz",
+    "idleText": "Qáwipsizlik ushın {n} sekundtan keyin sistemadan shıǵasız.",
+    "idleStay": "Dawam etiw",
+    "captureBlocked": "Skrinshot hám jazıp alıw qadaǵan. Urınıs dizimge alındı.",
+    "devtoolsKey": "Programmist quralları bul saytta jabıq.",
+    "shield_blur": "Kontent qorǵalǵan",
+    "shield_blurText": "Ayna fonǵa ótti. Dawam etiw ushın usı aynaǵa qaytıń yamasa ekrandı basıń.",
+    "shield_capture": "Nusqa alıw qadaǵan",
+    "shield_captureText": "Skrinshot yamasa ekran jazıwı urınısı anıqlandı hám dizimge alındı.",
+    "shield_devtools": "Programmist quralları ashıq",
+    "shield_devtoolsText": "Kontent jasırıldı. Brauzerdiń programmist quralların (DevTools) yamasa qaptal panelin jabıń.",
+    "end_replaced": "Akkauntıńızǵa basqa qurılmadan kirildi",
+    "end_replacedText": "Qáwipsizlik sebepli bul qurılmadaǵı sessiya juwmaqlandı. Bir akkaunttan bir waqıtta tek bir qurılmada paydalanıwǵa boladı. Eger bul siz bolmasańız, paroldi almastırıń hám administratorǵa xabar beriń.",
+    "end_reset": "Sessiyańız administrator tárepinen juwmaqlandı",
+    "end_resetText": "Qaytadan kiriwińizge boladı. Sorawlar bolsa, administratorǵa múrájat etiń.",
+    "end_idle": "Sessiya háreketsizlik sebepli juwmaqlandı",
+    "end_idleText": "Qáwipsizlik ushın uzaq háreketsizlikten keyin sistemadan shıǵıldı. Qaytadan kiriń.",
+    "understood": "Túsinikli",
+    "ev_login": "Kiriw",
+    "ev_takeover": "Basqa qurılmadan kiriw (eskisi shıǵarıldı)",
+    "ev_switch": "Qurılma almastırıldı",
+    "ev_limit": "Qurılma almastırıw limiti — kiriw biykarlandı",
+    "ev_logout": "Shıǵıw",
+    "ev_admin_reset": "Administrator sessiyanı úzdi",
+    "ev_devtools": "Programmist quralları / watermark óshiriwge urınıs",
+    "ev_capture_key": "Skrinshot túymesi",
+    "ev_print": "Basıp shıǵarıwǵa urınıs",
+    "ev_idle": "Háreketsizlik — avtomat shıǵıw",
+    "ev_forced_out": "Qurılma sistemadan shıǵarıldı"
   }
 }

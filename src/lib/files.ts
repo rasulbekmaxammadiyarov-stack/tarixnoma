@@ -119,15 +119,19 @@ export async function deleteFile(ref?: FileRef | null) {
 
 /* ── reading ── */
 const urlCache = new Map<string, { url: string; until: number }>();
-/** A URL the browser can load: signed (1 h) for cloud files, an object URL for local ones. */
+/**
+ * A URL the browser can load: a short-lived signed URL for cloud files (10 min; 2 h for videos so a long
+ * lesson video keeps seeking), an object URL for local ones. Signing needs the account's active device (RLS).
+ */
 export async function fileUrl(ref: FileRef): Promise<string> {
   const hit = urlCache.get(ref.key);
   if (hit && hit.until > Date.now() + 60_000) return hit.url;
   if (ref.store === 'cloud') {
     if (!supabase) throw new Error('storage');
-    const { data, error } = await supabase.storage.from(BUCKET).createSignedUrl(ref.key, 3600);
+    const ttl = ref.kind === 'video' ? 7200 : 600;
+    const { data, error } = await supabase.storage.from(BUCKET).createSignedUrl(ref.key, ttl);
     if (error || !data) throw new Error(/not.?found|denied|permission/i.test(error?.message ?? '') ? 'denied' : 'network');
-    urlCache.set(ref.key, { url: data.signedUrl, until: Date.now() + 3600_000 });
+    urlCache.set(ref.key, { url: data.signedUrl, until: Date.now() + ttl * 1000 });
     return data.signedUrl;
   }
   const blob = await idbDo<Blob | undefined>('readonly', (s) => s.get(ref.key) as IDBRequest<Blob | undefined>);
