@@ -1031,8 +1031,8 @@
     "title": "Telegram boti",
     "intro": "Yangi öqituvçi röyxatdan ötganda sizga Telegramda xabar keladi; «✅ Tasdiqlaş» tugmasi akkauntni şu zahoti faollaştiradi. Bot sozlanmagan bölsa ham röyxatdan ötiş odatdagidek işlaydi.",
     "stToken": "Bot tokeni (TELEGRAM_BOT_TOKEN)",
-    "stChat": "Admin chat ID (TELEGRAM_ADMIN_CHAT_ID)",
-    "stSecret": "Webhook maxfiy kaliti (TELEGRAM_WEBHOOK_SECRET)",
+    "stChat": "Admin chat ID (826721936 yoki TELEGRAM_ADMIN_CHAT_ID)",
+    "stSecret": "Webhook maxfiy kaliti (TELEGRAM_WEBHOOK_SECRET, tavsiya etiladi)",
     "stWebhook": "Webhook ulangan",
     "ready": "Bot işlayapti: yangi röyxatdan ötişlar Telegramga keladi.",
     "notReady": "Bot hali töliq ulanmagan — quyidagi qadamlarni bajaring.",
@@ -1041,11 +1041,11 @@
     "connected": "Bot ulandi — Telegramda sinov xabarini tekşiring",
     "notConnected": "Ulab bölmadi — sozlamalarni tekşiring",
     "unreachable": "Bot funksiyasiga ulanib bölmadi",
-    "step1": "Telegramda @BotFather orqali yangi bot yarating (/newbot) va tokenni oling.",
-    "step2": "Supabase → Edge Functions → Secrets bölimida TELEGRAM_BOT_TOKEN va istalgan uzun tasodifiy TELEGRAM_WEBHOOK_SECRET qöşing.",
-    "step3": "Şu yerda «Ulaş» tugmasini bosing, söng botga Telegramda /start yozing — bot chat ID raqamingizni yuboradi.",
-    "step4": "Chat ID ni Supabase Secrets'ga TELEGRAM_ADMIN_CHAT_ID sifatida qöşing.",
-    "step5": "«Ulaş va sinov xabarini yuboriş»ni yana bir bor bosing — Telegramga «TarixNoma boti ulandi» xabari kelsa, hammasi tayyor."
+    "step1": "Telegramda @BotFather orqali bot yarating (/newbot) va tokenni oling.",
+    "step2": "Supabase → Edge Functions → Secrets bölimida TELEGRAM_BOT_TOKEN qöşing (tavsiya: yana uzun tasodifiy TELEGRAM_WEBHOOK_SECRET).",
+    "step3": "Admin Telegram akkauntidan (chat ID 826721936) botga /start yozing — bot faqat özi bilan suhbat boşlaganlarga yoza oladi. Boşqa chat kerak bölsa, uning ID sini TELEGRAM_ADMIN_CHAT_ID ga yozing.",
+    "step4": "Şu yerda «Ulaş va sinov xabarini yuboriş» tugmasini bosing — webhook ulanadi va Telegramga sinov xabari keladi.",
+    "step5": "Tayyor: yangi öqituvçi röyxatdan ötganda xabar keladi, «✅ Tasdiqlaş» hisobni darhol faollaştiradi."
   },
   "subject": {
     "choose": "Fanni tanlang",

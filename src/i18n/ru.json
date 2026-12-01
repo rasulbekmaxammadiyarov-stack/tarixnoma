@@ -1031,8 +1031,8 @@
     "title": "Telegram-бот",
     "intro": "Когда регистрируется новый учитель, вам приходит сообщение в Telegram; кнопка «✅ Tasdiqlaş» сразу активирует аккаунт. Пока бот не настроен, регистрация работает как обычно.",
     "stToken": "Токен бота (TELEGRAM_BOT_TOKEN)",
-    "stChat": "Chat ID администратора (TELEGRAM_ADMIN_CHAT_ID)",
-    "stSecret": "Секрет вебхука (TELEGRAM_WEBHOOK_SECRET)",
+    "stChat": "Chat ID администратора (826721936 или TELEGRAM_ADMIN_CHAT_ID)",
+    "stSecret": "Секрет вебхука (TELEGRAM_WEBHOOK_SECRET, рекомендуется)",
     "stWebhook": "Вебхук подключён",
     "ready": "Бот работает: новые регистрации приходят в Telegram.",
     "notReady": "Бот ещё не подключён полностью — выполните шаги ниже.",
@@ -1041,11 +1041,11 @@
     "connected": "Бот подключён — проверьте тестовое сообщение в Telegram",
     "notConnected": "Не удалось подключить — проверьте настройки",
     "unreachable": "Не удалось связаться с функцией бота",
-    "step1": "Создайте бота в Telegram через @BotFather (/newbot) и получите токен.",
-    "step2": "В Supabase → Edge Functions → Secrets добавьте TELEGRAM_BOT_TOKEN и длинный случайный TELEGRAM_WEBHOOK_SECRET.",
-    "step3": "Нажмите здесь «Подключить», затем напишите боту в Telegram /start — он пришлёт ваш chat ID.",
-    "step4": "Добавьте chat ID в Supabase Secrets как TELEGRAM_ADMIN_CHAT_ID.",
-    "step5": "Нажмите «Подключить и отправить тест» ещё раз — если в Telegram пришло «TarixNoma boti ulandi», всё готово."
+    "step1": "Создайте бота через @BotFather (/newbot) и получите токен.",
+    "step2": "В Supabase → Edge Functions → Secrets добавьте TELEGRAM_BOT_TOKEN (рекомендуется ещё длинный случайный TELEGRAM_WEBHOOK_SECRET).",
+    "step3": "С админского Telegram (chat ID 826721936) напишите боту /start — бот может писать только тем, кто начал с ним диалог. Для другого чата укажите его ID в TELEGRAM_ADMIN_CHAT_ID.",
+    "step4": "Нажмите здесь «Подключить и отправить тест» — вебхук подключится, в Telegram придёт тестовое сообщение.",
+    "step5": "Готово: при регистрации нового учителя придёт сообщение, «✅ Tasdiqlaş» сразу активирует аккаунт."
   },
   "subject": {
     "choose": "Выберите предмет",

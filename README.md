@@ -233,37 +233,29 @@ New project setup:
 1. Create a Supabase project and run [`supabase/schema.sql`](supabase/schema.sql) in the SQL editor, then
    [`supabase/security.sql`](supabase/security.sql) (one active device per account, device-switch limits,
    security log; data reads then require the account's active sign-in — admins are exempt).
-   Then [`supabase/telegram.sql`](supabase/telegram.sql) (Telegram notice for new sign-ups; set the function
-   URL for your project in it) and deploy the Edge Function `supabase/functions/telegram-bot`
-   (`supabase functions deploy telegram-bot --no-verify-jwt`).
+   Then [`supabase/telegram.sql`](supabase/telegram.sql) (database trigger for sign-up notices; set the
+   function URL for your project in it) and deploy the Edge Functions:
+   `supabase functions deploy telegram-notify --no-verify-jwt` and
+   `supabase functions deploy telegram-webhook --no-verify-jwt`.
 
 ### Telegram: new sign-ups with an approve button
 
-When someone registers, the database calls the Edge Function `telegram-bot` (pg_net trigger, asynchronous —
-registration never waits for or fails because of it). The admin chat receives name, login / e-mail, role,
-interface language and time (Tashkent) with **✅ Tasdiqlaş** / **❌ Rad etiş** buttons; a press approves or
-rejects the account (only while it is still pending) and the message shows the result. Setup:
+Two Edge Functions (shared logic in `supabase/functions/_shared/telegram.ts`, unit-tested):
 
-1. Create a bot with @BotFather (`/newbot`) and copy its token.
-2. Supabase → Edge Functions → Secrets: `TELEGRAM_BOT_TOKEN`, and a long random `TELEGRAM_WEBHOOK_SECRET`.
-3. Admin panel → *Telegram boti* → **Ulaş va sinov xabarini yuboriş** (registers the webhook), then send
-   `/start` to the bot — it replies with the chat id.
-4. Add that id as `TELEGRAM_ADMIN_CHAT_ID` and press the button again: a test message arrives.
+- **`telegram-notify`** — the register form calls it right after the account is created (never awaited, a
+  failure never stops the sign-up); the `profiles` insert trigger calls it as well, and the message is sent
+  only once per account. The admin chat gets name, login / e-mail, role, interface language and time
+  (Tashkent) with **✅ Tasdiqlaş** (`approve:<user_id>`) / **❌ Rad etiş** (`reject:<user_id>`) buttons. It also
+  serves the admin panel's *Telegram boti* card (status, connect webhook + test message; admin sign-in checked).
+- **`telegram-webhook`** — Telegram calls it on a button press: only presses from the admin chat are accepted;
+  the still-pending account becomes `approved` / `rejected` (service role), the message is edited to
+  “✅ Tasdiqlandi” / “❌ Rad etildi” without buttons, and the press is answered (“Öqituvçi hisobi tasdiqlandi!”).
+  A press is acted on only if Telegram confirms it (answerCallbackQuery) or carries `TELEGRAM_WEBHOOK_SECRET`.
 
-Until these are set, sign-ups simply are not announced. Only button presses from `TELEGRAM_ADMIN_CHAT_ID`
-with the webhook secret are accepted.
-2. **Authentication → Sign In / Providers → Email:** keep e-mail/password on and turn
-   **"Confirm email" off** (accounts are confirmed by the admin instead). Use real e-mail addresses:
-   Supabase rejects made-up domains.
-3. Put the project URL and publishable key in `.env.production`, then build and deploy.
-
-**Local/demo mode:** build with the variables empty
-(`VITE_SUPABASE_URL= VITE_SUPABASE_PUBLISHABLE_KEY= npm run build`). Accounts and materials then
-live in this browser's localStorage (`src/auth/localAdapter.ts`), which is fine for offline demos but
-is not a security boundary.
-
-Copy protection (no right-click, saving, printing or text selection for non-admin users) only
-discourages casual copying. An approved user can still read the data they are allowed to see.
+Secrets (Supabase → Edge Functions → Secrets): `TELEGRAM_BOT_TOKEN` (required), `TELEGRAM_ADMIN_CHAT_ID`
+(default `826721936`), `TELEGRAM_WEBHOOK_SECRET` (recommended). Setup: create the bot with @BotFather, add the
+token, send `/start` to the bot from the admin account, then press **Ulaş va sinov xabarini yuboriş** in the
+admin panel (registers the `telegram-webhook` URL). Until the token is set, sign-ups are simply not announced.
 
 ## Design system
 

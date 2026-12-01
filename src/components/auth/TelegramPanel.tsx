@@ -19,7 +19,7 @@ export default function TelegramPanel() {
     if (!supabase) return;
     setBusy(true);
     try {
-      const { data, error } = await supabase.functions.invoke('telegram-bot', { body: { action } });
+      const { data, error } = await supabase.functions.invoke('telegram-notify', { body: { action } });
       if (error) throw error;
       setSt(data as Status);
       if (action === 'setup') toast((data as Status).ready ? t('tg.connected') : t('tg.notConnected'), (data as Status).ready ? 'success' : 'error');

@@ -1,6 +1,6 @@
 -- 11. Telegram: announce new sign-ups to the admin (run after schema.sql and security.sql) ---------------
--- A new pending profile makes the database call the Edge Function "telegram-bot" (supabase/functions/
--- telegram-bot) through pg_net. The call is asynchronous and never blocks or fails a sign-up — also while
+-- A new pending profile makes the database call the Edge Function "telegram-notify" (supabase/functions/
+-- telegram-notify) through pg_net. The call is asynchronous and never blocks or fails a sign-up — also while
 -- the bot is not configured yet. Bot settings are Edge Function secrets (see README → Telegram).
 
 create extension if not exists pg_net with schema extensions;
@@ -8,9 +8,9 @@ create extension if not exists pg_net with schema extensions;
 alter table public.profiles add column if not exists telegram_notified_at timestamptz;  -- announced once
 
 create table if not exists private.integration_settings (key text primary key, value text not null);
--- set to https://<project-ref>.supabase.co/functions/v1/telegram-bot for your project
+-- set to https://<project-ref>.supabase.co/functions/v1/telegram-notify for your project
 insert into private.integration_settings (key, value)
-values ('telegram_function_url', 'https://wsymmtgybruypuptwfwy.supabase.co/functions/v1/telegram-bot')
+values ('telegram_function_url', 'https://wsymmtgybruypuptwfwy.supabase.co/functions/v1/telegram-notify')
 on conflict (key) do update set value = excluded.value;
 
 create or replace function public.notify_new_user() returns trigger

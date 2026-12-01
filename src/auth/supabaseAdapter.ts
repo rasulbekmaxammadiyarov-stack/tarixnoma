@@ -81,6 +81,11 @@ export const supabaseAdapter: AuthAdapter = {
     if (error) throw mapAuthError(error);
     // Supabase hides "already registered" by returning a user without identities
     if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) throw new AuthError('exists');
+    // tell the admin on Telegram (the database trigger does the same; the function sends it only once).
+    // Never awaited and never fails the sign-up.
+    if (data.user?.id) {
+      try { void client.functions.invoke('telegram-notify', { body: { type: 'new_user', id: data.user.id } }).catch(() => undefined); } catch { /* ignore */ }
+    }
     if (data.session) await client.auth.signOut(); // pending accounts don't stay signed in
     return { id: data.user?.id ?? '', name: name.trim(), login: email(login), role, status: 'pending', tier: 'free', createdAt: Date.now() };
   },

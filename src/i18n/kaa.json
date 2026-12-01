@@ -1031,8 +1031,8 @@
     "title": "Telegram botı",
     "intro": "Jańa muǵallim dizimnen ótkende sizge Telegramda xabar keledi; «✅ Tasdiqlaş» túymesi akkaunttı sol zamatı iske túsiredi. Bot sazlanbaǵan bolsa da dizimnen ótiw ádettegidey isleydi.",
     "stToken": "Bot tokeni (TELEGRAM_BOT_TOKEN)",
-    "stChat": "Admin chat ID (TELEGRAM_ADMIN_CHAT_ID)",
-    "stSecret": "Webhook jasırın gilti (TELEGRAM_WEBHOOK_SECRET)",
+    "stChat": "Admin chat ID (826721936 yamasa TELEGRAM_ADMIN_CHAT_ID)",
+    "stSecret": "Webhook jasırın gilti (TELEGRAM_WEBHOOK_SECRET, usınıladı)",
     "stWebhook": "Webhook jalǵanǵan",
     "ready": "Bot islep tur: jańa dizimnen ótiwler Telegramǵa keledi.",
     "notReady": "Bot ele tolıq jalǵanbaǵan — tómendegi qádemlerdi orınlań.",
@@ -1041,11 +1041,11 @@
     "connected": "Bot jalǵandı — Telegramda sınaq xabarın tekseriń",
     "notConnected": "Jalǵaw múmkin bolmadı — sazlawlardı tekseriń",
     "unreachable": "Bot funkciyasına jalǵanıw múmkin bolmadı",
-    "step1": "Telegramda @BotFather arqalı jańa bot dúziń (/newbot) hám tokendi alıń.",
-    "step2": "Supabase → Edge Functions → Secrets bóliminde TELEGRAM_BOT_TOKEN hám qálegen uzın tosınarlı TELEGRAM_WEBHOOK_SECRET qosıń.",
-    "step3": "Usı jerde «Jalǵaw» túymesin basıń, keyin botqa Telegramda /start jazıń — bot chat ID nomerińizdi jiberedi.",
-    "step4": "Chat ID ni Supabase Secrets'ke TELEGRAM_ADMIN_CHAT_ID retinde qosıń.",
-    "step5": "«Jalǵaw hám sınaq xabarın jiberiw» túymesin jáne bir ret basıń — Telegramǵa «TarixNoma boti ulandi» xabarı kelse, hámmesi tayın."
+    "step1": "Telegramda @BotFather arqalı bot dúziń (/newbot) hám tokendi alıń.",
+    "step2": "Supabase → Edge Functions → Secrets bóliminde TELEGRAM_BOT_TOKEN qosıń (usınıs: jáne uzın tosınarlı TELEGRAM_WEBHOOK_SECRET).",
+    "step3": "Admin Telegram akkauntınan (chat ID 826721936) botqa /start jazıń — bot tek ózi menen sáwbet baslaǵanlarǵa jaza aladı. Basqa chat kerek bolsa, onıń ID sin TELEGRAM_ADMIN_CHAT_ID ke jazıń.",
+    "step4": "Usı jerde «Jalǵaw hám sınaq xabarın jiberiw» túymesin basıń — webhook jalǵanadı hám Telegramǵa sınaq xabarı keledi.",
+    "step5": "Tayın: jańa muǵallim dizimnen ótkende xabar keledi, «✅ Tasdiqlaş» akkaunttı sol zamatı iske túsiredi."
   },
   "subject": {
     "choose": "Pándi tańlań",
