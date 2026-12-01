@@ -63,12 +63,8 @@ export default function AuthScreen() {
 
         <div className="grid flex-1 items-center gap-10 py-10 lg:grid-cols-[1.1fr_minmax(0,26rem)]">
           <div className="hidden lg:block">
-            <p className="kicker !text-bronze-light">{t('auth.kicker')}</p>
-            <p aria-hidden="true" className="mt-4 bg-gradient-to-b from-[#F5F1EA] via-[#D9D2C5] to-[#B8873F] bg-clip-text font-display text-[5.5rem] font-semibold uppercase leading-none tracking-[0.04em] text-transparent drop-shadow-[0_2px_20px_rgba(0,0,0,.6)]">TarixNoma</p>
+            <p aria-hidden="true" className="bg-gradient-to-b from-[#F5F1EA] via-[#D9D2C5] to-[#B8873F] bg-clip-text font-display text-[5.5rem] font-semibold uppercase leading-none tracking-[0.04em] text-transparent drop-shadow-[0_2px_20px_rgba(0,0,0,.6)]">TarixNoma</p>
             <h1 className="mt-5 max-w-lg font-display text-3xl leading-snug text-parchment/90">{t('auth.lead')}</h1>
-            <ul className="mt-6 flex flex-wrap gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-bronze-light/90">
-              {['heritage.asia', 'heritage.europe', 'heritage.africa', 'heritage.americas'].map((k) => <li key={k} className="rounded-full border border-bronze-light/30 bg-black/30 px-3 py-1 backdrop-blur">{t(k)}</li>)}
-            </ul>
           </div>
 
           <div className="frame !rounded-2xl p-6 text-ink shadow-[0_30px_80px_-20px_rgba(0,0,0,.8)] sm:p-8">

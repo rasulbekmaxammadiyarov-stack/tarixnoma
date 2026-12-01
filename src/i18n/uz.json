@@ -568,7 +568,6 @@
     "score": "Natija"
   },
   "auth": {
-    "kicker": "Muzey-arxiv · Tört qit’a merosi",
     "lead": "Tarix öqituvçilari uçun yopiq raqamli arxiv. Kiriş uçun hisobingiz administrator tomonidan tasdiqlanişi kerak.",
     "setupTitle": "Administratorni yaratiş",
     "setupText": "Bu brauzerda hali hisob yöq. Birinçi bölib administrator hisobini yarating — u foydalanuvçilarni tasdiqlaydi va materiallarni boşqaradi.",
@@ -626,12 +625,6 @@
     "setupTextCloud": "Saytda hali administrator yöq. Birinçi bölib administrator hisobini yarating — u foydalanuvçilarni tasdiqlaydi va materiallarni boşqaradi.",
     "err_limit": "Bugun bu akkauntda qurilma almaştiriş limiti tugadi. Oldingi qurilmadan foydalaning yoki administratorga murojaat qiling.",
     "err_limitHour": "Qurilmani juda tez-tez almaştiryapsiz. Bir soatdan keyin urinib köring yoki administratorga murojaat qiling."
-  },
-  "heritage": {
-    "asia": "Osiyo",
-    "europe": "Yevropa",
-    "africa": "Afrika",
-    "americas": "Amerika"
   },
   "admin": {
     "kicker": "Boşqaruv",

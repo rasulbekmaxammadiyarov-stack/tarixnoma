@@ -568,7 +568,6 @@
     "score": "Nátiyje"
   },
   "auth": {
-    "kicker": "Muzey-arxiv · Tórt qıta mirası",
     "lead": "Tariyx muǵallimleri ushın jabıq cifrlı arxiv. Kiriw ushın esabıńız administrator tárepinen tastıyıqlanıwı kerek.",
     "setupTitle": "Administratordı dúziw",
     "setupText": "Bul brauzerde ele esap joq. Birinshi bolıp administrator esabın dúziń — ol paydalanıwshılardı tastıyıqlaydı hám materiallardı basqaradı.",
@@ -626,12 +625,6 @@
     "setupTextCloud": "Saytta ele administrator joq. Birinshi bolıp administrator esabın dúziń — ol paydalanıwshılardı tastıyıqlaydı hám materiallardı basqaradı.",
     "err_limit": "Búgin bul akkauntta qurılma almastırıw limiti tawsıldı. Aldınǵı qurılmadan paydalanıń yamasa administratorǵa múrájat etiń.",
     "err_limitHour": "Qurılmanı júdá jiyi almastırıp atırsız. Bir saattan keyin urınıp kóriń yamasa administratorǵa múrájat etiń."
-  },
-  "heritage": {
-    "asia": "Aziya",
-    "europe": "Evropa",
-    "africa": "Afrika",
-    "americas": "Amerika"
   },
   "admin": {
     "kicker": "Basqarıw",
