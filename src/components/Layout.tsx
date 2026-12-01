@@ -9,7 +9,6 @@ import { useStore } from '@/context/store';
 import { GRADES, type Grade } from '@/data/types';
 import Crest from './Crest';
 import MaterialEditor from './editor/MaterialEditor';
-import ToolsMenu from './ToolsMenu';
 import UserMenu from './auth/UserMenu';
 import Protection from './auth/Protection';
 import { Skyline } from './heritage/Monuments';
@@ -114,23 +113,22 @@ export default function Layout({ children }: { children: ReactNode }) {
         <div className="mx-auto flex max-w-[1440px] items-center gap-2 px-4 py-2.5 sm:gap-3 lg:px-6">
           <button className="rounded-lg p-2 text-navy hover:bg-parchment-200 lg:hidden" onClick={() => setDrawer(true)} aria-label={t('nav.menu')}><Menu size={22} /></button>
           <Logo />
-          <div className="mx-auto hidden w-full max-w-xl md:block"><GlobalSearch /></div>
-          <div className="ml-auto flex items-center gap-1.5 sm:gap-2 md:ml-0">
-            <button className="rounded-lg p-2 text-navy hover:bg-parchment-200 md:hidden" onClick={() => setMobileSearch((v) => !v)} aria-label={t('search.placeholder')}><Search size={20} /></button>
+          <div className="mx-auto hidden w-full max-w-xl lg:block"><GlobalSearch /></div>
+          <div className="ml-auto flex items-center gap-1.5 sm:gap-2 lg:ml-0">
+            <button className="rounded-lg p-2 text-navy hover:bg-parchment-200 lg:hidden" onClick={() => setMobileSearch((v) => !v)} aria-label={t('search.placeholder')}><Search size={20} /></button>
             <LangMenu />
             <Link to="/bookmarks" className="relative hidden rounded-lg p-2 text-navy hover:bg-parchment-200 sm:block" title={t('nav.bookmarks')} aria-label={t('nav.bookmarks')}>
               <Bookmark size={20} />
               {bookmarks.length > 0 && <span className="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-bronze px-1 text-[10px] font-bold text-white">{bookmarks.length}</span>}
             </Link>
             <span className="mx-0.5 hidden h-6 w-px bg-parchment-400 sm:block" aria-hidden="true" />
-            <ToolsMenu grade={gradeMatch ? (Number(gradeMatch[1]) as Grade) : undefined} />
             {canManage && <button className="btn-gold shrink-0 whitespace-nowrap !px-3" onClick={() => startNew(gradeMatch ? { grade: Number(gradeMatch[1]) as Grade } : undefined)} title={t('nav.addMaterial')}>
               <Plus size={18} /><span className="hidden xl:inline">{t('nav.addMaterial')}</span>
             </button>}
             <UserMenu />
           </div>
         </div>
-        {mobileSearch && <div className="border-t border-parchment-300 px-4 py-2 md:hidden"><GlobalSearch onDone={() => setMobileSearch(false)} /></div>}
+        {mobileSearch && <div className="border-t border-parchment-300 px-4 py-2 lg:hidden"><GlobalSearch onDone={() => setMobileSearch(false)} /></div>}
         <div className="meander opacity-50" />
       </header>
 

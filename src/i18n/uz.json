@@ -475,11 +475,8 @@
     "wheelLabel": "Qur’a g‘ildiragi"
   },
   "tools": {
-    "title": "Asboblar",
     "classroom": "Sinf asboblari",
-    "packsDesc": "Darsga kerakli materiallarni bitta to‘plamga yig‘ing",
-    "drawDesc": "Doskaga chiqadigan o‘quvchini tasodifiy tanlash",
-    "scoreDesc": "Jamoa va o‘quvchilarga ball berish"
+    "packsDesc": "Darsga kerakli materiallarni bitta to‘plamga yig‘ing"
   },
   "save": {
     "saved": "Barcha o‘zgarishlar saqlangan",

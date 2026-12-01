@@ -19,6 +19,14 @@ const FEATURED = ['lesson-g8-timurids', 'game-whoami-8-uzbekistan', 'quiz-g11-ka
 export default function HomePage() {
   const { t, tr } = useI18n();
   const { resources, startNew, cloud } = useStore();
+  /** smooth-scroll to the grade cards and focus the first one (keyboard users can pick at once) */
+  const showGrades = () => {
+    const sec = document.getElementById('grades');
+    if (!sec) return;
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    sec.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+    sec.querySelector<HTMLElement>('a[href], button')?.focus({ preventScroll: true });
+  };
   const data = useDataActions();
   const { canManage } = useAuth();
   const countFor = (g: number) => resources.filter((r) => r.grade === g).length;
@@ -47,7 +55,8 @@ export default function HomePage() {
               ))}
             </ul>
             <div className="mt-8 flex flex-wrap gap-2.5">
-              <a href="#grades" className="btn-gold !px-5 !py-2.5">{t('home.chooseGrade')}<ArrowRight size={16} /></a>
+              {/* HashRouter: "#grades" would be read as a route, so scroll in code instead */}
+              <button type="button" className="btn-gold !px-5 !py-2.5" data-choose-grade onClick={showGrades}>{t('home.chooseGrade')}<ArrowRight size={16} /></button>
               <Link to="/packs" className="btn border border-white/25 !px-5 !py-2.5 text-parchment hover:bg-white/10"><FolderKanban size={16} />{t('packs.title')}</Link>
               {canManage && <button className="btn !px-3 text-parchment/80 hover:bg-white/10 hover:text-parchment" onClick={() => startNew()}><Upload size={16} />{t('nav.addMaterial')}</button>}
             </div>
