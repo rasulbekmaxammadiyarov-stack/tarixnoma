@@ -5,7 +5,7 @@
     "footer": "Образовательная платформа для учителей истории. Все образцы материалов подготовлены в учебных целях."
   },
   "lang": {
-    "uz": "O‘zbekcha",
+    "uz": "Özbekça",
     "kaa": "Qaraqalpaqsha",
     "label": "Язык",
     "ru": "Русский"
@@ -832,7 +832,7 @@
     "materialLang": "Язык материала",
     "allLangs": "Все языки",
     "lang_kaa": "Qaraqalpaqsha",
-    "lang_uz": "O‘zbekcha",
+    "lang_uz": "Özbekça",
     "lang_ru": "Русский",
     "orLink": "Или укажите ссылку на YouTube/видео в поле «Ссылка» выше.",
     "orManualSlides": "Или создайте слайды вручную ниже:",
@@ -874,7 +874,7 @@
     "descField": "Краткое описание (необязательно)",
     "separateLangs": "Вводите каждый язык отдельно — текст не копируется и не переводится автоматически.",
     "placeholder_kaa": "Qaraqalpaqsha atı",
-    "placeholder_uz": "O‘zbekcha nomi",
+    "placeholder_uz": "Özbekça nomi",
     "placeholder_ru": "Название на русском",
     "titleRequired": "Введите название темы хотя бы на одном языке.",
     "missingLangs": "Ещё не заполнены языки: {langs}",

@@ -1,12 +1,18 @@
 import { booksFor, type Book, type Grade, type Lang, type Text3, type TopicEntry } from './types';
 import { TOPICS } from './topics';
 import { ruOf } from '@/i18n/ruContent';
+import { uzLatin, uzLatinDeep } from '@/lib/uzLatin';
 
 /** Book of a curriculum topic: its track, except the Karakalpakstan topic, which has its own textbook. */
 const bookOf = (id: string, track: string): Book => (id.includes('karakalpakstan') ? 'karakalpakstan' : (track as Book));
 
 /** The shipped topic lists (every language filled explicitly, Russian from the content dictionary). */
 export function builtinTopics(): TopicEntry[] {
+  return uzLatinDeep(builtinTopicsOld());
+}
+
+/** Shipped lists exactly as first published (old Uzbek spelling) — used to recognise untouched saved copies. */
+function builtinTopicsOld(): TopicEntry[] {
   const pos = new Map<string, number>();
   return TOPICS.map((t) => {
     const book = bookOf(t.id, t.track);
@@ -44,4 +50,24 @@ export function validTopics(data: unknown): TopicEntry[] | null {
     out.push({ id: o.id.slice(0, 80), grade, book, position: Number(o.position) || 0, title: t3(o.title), description: t3(o.description), ...(o.builtin ? { builtin: true } : {}), ...(o.updatedAt ? { updatedAt: Number(o.updatedAt) } : {}) });
   }
   return out;
+}
+
+/**
+ * Saved built-in topics whose Uzbek text is still exactly the originally shipped one get the
+ * updated-alphabet text; anything an admin changed stays as written. Returns the list and the changed rows.
+ */
+export function upgradeTopicsUz(list: TopicEntry[]): { list: TopicEntry[]; changed: TopicEntry[] } {
+  const old = new Map(builtinTopicsOld().map((t) => [t.id, t]));
+  const changed: TopicEntry[] = [];
+  const out = list.map((t) => {
+    const o = t.builtin ? old.get(t.id) : undefined;
+    if (!o) return t;
+    const title = t.title.uz === o.title.uz ? { ...t.title, uz: uzLatin(t.title.uz) } : t.title;
+    const description = t.description.uz === o.description.uz ? { ...t.description, uz: uzLatin(t.description.uz) } : t.description;
+    if (title.uz === t.title.uz && description.uz === t.description.uz) return t;
+    const next = { ...t, title, description };
+    changed.push(next);
+    return next;
+  });
+  return { list: changed.length ? out : list, changed };
 }

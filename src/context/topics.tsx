@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Book, Grade, TopicEntry } from '@/data/types';
-import { builtinTopics, sortTopics, topicsOf, validTopics } from '@/data/topicList';
+import { builtinTopics, sortTopics, topicsOf, upgradeTopicsUz, validTopics } from '@/data/topicList';
 import { remoteTopics } from '@/lib/remoteTopics';
 import { useAuth } from '@/auth/AuthContext';
 import { useI18n } from '@/i18n';
@@ -42,7 +42,7 @@ export function TopicsProvider({ children }: { children: ReactNode }) {
   const { isAdmin, user } = useAuth();
   const { confirm, toast } = useDialog();
   const cloud = !!remoteTopics;
-  const [topics, setTopics] = useState<TopicEntry[]>(() => (cloud ? read(CLOUD_KEY) : read(KEY)) ?? builtinTopics());
+  const [topics, setTopics] = useState<TopicEntry[]>(() => { const saved = cloud ? read(CLOUD_KEY) : read(KEY); return saved ? upgradeTopicsUz(saved).list : builtinTopics(); });
   const [syncing, setSyncing] = useState(cloud);
 
   useEffect(() => { write(cloud ? CLOUD_KEY : KEY, topics); }, [topics, cloud]);
@@ -55,7 +55,12 @@ export function TopicsProvider({ children }: { children: ReactNode }) {
       try {
         const rows = await remoteTopics.fetchAll();
         if (!live) return;
-        if (rows.length) setTopics(rows);
+        if (rows.length) {
+          // untouched shipped topics → updated Uzbek alphabet (an admin saves that once for everyone)
+          const { list, changed } = upgradeTopicsUz(rows);
+          setTopics(list);
+          if (isAdmin && changed.length) await remoteTopics.upsert(changed);
+        }
         else if (isAdmin) { const seed = builtinTopics(); await remoteTopics.upsert(seed); if (live) setTopics(seed); }
       } catch { if (live) toast(t('remote.loadError'), 'error'); }
       finally { if (live) setSyncing(false); }

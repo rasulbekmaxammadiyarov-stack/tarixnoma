@@ -223,13 +223,13 @@ export async function parseQuizFile(file: File): Promise<ImportResult> {
 /* ── downloadable templates ── */
 export const CSV_TEMPLATE = [
   'question_kaa;question_uz;question_ru;A;B;C;D;answer;explain',
-  'Ámir Temur qashan tuwılǵan?;Amir Temur qachon tug‘ilgan?;Когда родился Амир Темур?;1336;1370;1405;1220;A;Ámir Temur 1336-jılı Kesh qasındaǵı Xoja Ilǵar awılında tuwılǵan.',
-  'Qaraqalpaqstannıń paytaxtı qaysı qala?;Qoraqalpog‘iston poytaxti qaysi shahar?;Какой город — столица Каракалпакстана?;Xiywa;Nókis;Buxara;Tashkent;B;',
+  'Ámir Temur qashan tuwılǵan?;Amir Temur qaçon tuğilgan?;Когда родился Амир Темур?;1336;1370;1405;1220;A;Ámir Temur 1336-jılı Kesh qasındaǵı Xoja Ilǵar awılında tuwılǵan.',
+  'Qaraqalpaqstannıń paytaxtı qaysı qala?;Qoraqalpoğiston poytaxti qaysi şahar?;Какой город — столица Каракалпакстана?;Xiywa;Nókis;Buxara;Tashkent;B;',
 ].join('\r\n');
 export const JSON_TEMPLATE = JSON.stringify({
   questions: [
-    { question: { kaa: 'Ámir Temur qashan tuwılǵan?', uz: 'Amir Temur qachon tug‘ilgan?', ru: 'Когда родился Амир Темур?' }, options: ['1336', '1370', '1405', '1220'], answer: 'A',
-      explain: { kaa: '1336-jılı Kesh qasında tuwılǵan.', uz: '1336-yilda Kesh yaqinida tug‘ilgan.', ru: 'Родился в 1336 году близ Кеша.' } },
+    { question: { kaa: 'Ámir Temur qashan tuwılǵan?', uz: 'Amir Temur qaçon tuğilgan?', ru: 'Когда родился Амир Темур?' }, options: ['1336', '1370', '1405', '1220'], answer: 'A',
+      explain: { kaa: '1336-jılı Kesh qasında tuwılǵan.', uz: '1336-yilda Keş yaqinida tuğilgan.', ru: 'Родился в 1336 году близ Кеша.' } },
     { question: 'Qaraqalpaqstannıń paytaxtı qaysı qala?', options: ['Xiywa', 'Nókis', 'Buxara', 'Tashkent'], answer: 2 },
   ],
 }, null, 2);

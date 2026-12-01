@@ -4,7 +4,7 @@ import { useI18n } from '@/i18n';
 import { LANGS, type Lang } from '@/data/types';
 import Flag from './Flag';
 
-const NAME: Record<Lang, string> = { kaa: 'Qaraqalpaqsha', uz: 'O‘zbekcha', ru: 'Русский' };
+const NAME: Record<Lang, string> = { kaa: 'Qaraqalpaqsha', uz: 'Özbekça', ru: 'Русский' };
 const SHORT: Record<Lang, string> = { kaa: 'QQ', uz: 'UZ', ru: 'RU' };
 
 /** Compact language switcher: one button for the current language, a dropdown for the others. */

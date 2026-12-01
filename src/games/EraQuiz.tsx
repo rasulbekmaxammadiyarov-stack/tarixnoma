@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { uzLatin } from '@/lib/uzLatin';
 import { Lightbulb, Map as MapIcon, ScrollText } from 'lucide-react';
 import type { EraItem, MapQuestion } from '@/data/types';
 import { useI18n } from '@/i18n';
@@ -108,7 +109,7 @@ const W = px(73.6), H = py(36.8);
 function MapMode({ questions, onRestart }: { questions: MapQuestion[]; onRestart: () => void }) {
   const { t, tr, lang } = useI18n();
   const arena = useArena();
-  const ML = (uz: string, kaa: string, ru: string) => (lang === 'uz' ? uz : lang === 'ru' ? ru : kaa);
+  const ML = (uz: string, kaa: string, ru: string) => (lang === 'uz' ? uzLatin(uz) : lang === 'ru' ? ru : kaa);
   const rounds = useMemo(() => shuffle(questions).slice(0, ROUNDS), [questions]);
   const [i, setI] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);

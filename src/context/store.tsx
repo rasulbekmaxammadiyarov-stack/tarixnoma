@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { uzLatinDeep } from '@/lib/uzLatin';
 import { builtinResources, isV3Game, isV4Game } from '@/data/resources';
 import { GRADES, RESOURCE_TYPES, type ClassGroup, type Grade, type LessonPack, type Resource, type RosterSnapshot, type ScoreEntry, type TopicEntry, type Scoreboard } from '@/data/types';
 import { useI18n } from '@/i18n';
@@ -25,7 +26,7 @@ const ARCHIVE_KEY = 'tarixnoma.rosterArchive';
 /** cloud mode: last copy of the Supabase curriculum (never mixed with local defaults) */
 export const CLOUD_CACHE_KEY = 'tarixnoma.cloud.cache';
 const ARCHIVE_MAX = 60;
-const DB_VERSION = 4;
+const DB_VERSION = 5;
 const builtinCount = builtinResources().length;
 
 interface DbFile { app: 'tarixnoma'; version: number; savedAt: number; resources: Resource[]; bookmarks?: string[]; classes?: ClassGroup[]; packs?: LessonPack[]; rosterArchive?: RosterSnapshot[]; topics?: TopicEntry[] }
@@ -53,11 +54,26 @@ function loadInitial(): Resource[] {
 /** Bring an older saved database up to date without touching the teacher's edits. */
 function migrate(list: Resource[], version = 2): Resource[] {
   if (version >= DB_VERSION) return list;
+  // v5: untouched built-in materials get the Uzbek texts in the updated alphabet
+  if (version < 5) list = upgradeUz(list).list;
   const have = new Set(list.map((r) => r.id));
   // v3: the four projector games; v4: 24 new game types per grade
   // (only added, never overwriting existing records)
   const added = builtinResources().filter((r) => !have.has(r.id) && ((version < 3 && isV3Game(r.id)) || (version < 4 && isV4Game(r.id))));
   return [...list, ...added];
+}
+
+/** Built-in materials nobody edited → Uzbek in the updated alphabet; teachers' own text is never changed. */
+function upgradeUz(list: Resource[]): { list: Resource[]; changed: Resource[] } {
+  const changed: Resource[] = [];
+  const out = list.map((r) => {
+    if (!r.builtin || r.edited || r.custom) return r;
+    const next = uzLatinDeep(r);
+    if (JSON.stringify(next) === JSON.stringify(r)) return r;
+    changed.push(next);
+    return next;
+  });
+  return { list: changed.length ? out : list, changed };
 }
 
 /** Validate imported class lists. */
@@ -167,7 +183,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const { confirm, toast } = useDialog();
   const { isAdmin } = useAuth();
   const { topics, replaceTopics } = useTopics();
-  const [resources, setResources] = useState<Resource[]>(() => (remoteMaterials ? readJSON<Resource[]>(CLOUD_CACHE_KEY) ?? [] : loadInitial()));
+  const [resources, setResources] = useState<Resource[]>(() => (remoteMaterials ? upgradeUz(readJSON<Resource[]>(CLOUD_CACHE_KEY) ?? []).list : loadInitial()));
   /** 'local' (no cloud), 'loading', 'synced' or 'error' — state of the Supabase materials table */
   const [cloud, setCloud] = useState<'local' | 'loading' | 'synced' | 'error'>(remoteMaterials ? 'loading' : 'local');
   /** run a cloud write; failures are reported (RLS refuses writes from non-admins) */
@@ -188,12 +204,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           // v4 games: the first admin login after the update adds them (once — never re-adds deleted ones)
           if (isAdmin && !rows.some((r) => isV4Game(r.id))) {
             const add = builtinResources().filter((r) => isV4Game(r.id));
-            await remoteMaterials.upsert(add);
+            const up = upgradeUz(rows);
+            await remoteMaterials.upsert([...up.changed, ...add]);
             if (cancelled) return;
-            setResources([...rows, ...add]); setCloud('synced'); toast(t('remote.seeded', { n: add.length }));
+            setResources([...up.list, ...add]); setCloud('synced'); toast(t('remote.seeded', { n: add.length }));
             return;
           }
-          setResources(rows); setCloud('synced'); return;
+          // untouched built-ins → updated Uzbek alphabet; the first admin visit saves it for everyone
+          const up = upgradeUz(rows);
+          if (isAdmin && up.changed.length) await remoteMaterials.upsert(up.changed);
+          if (cancelled) return;
+          setResources(up.list); setCloud('synced'); return;
         }
         if (isAdmin) {
           const seed = builtinResources();

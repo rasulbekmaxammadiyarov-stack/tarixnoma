@@ -1,4 +1,5 @@
 import { v4Games } from './gameContent';
+import { uzLatinDeep } from '@/lib/uzLatin';
 import { TOPICS } from './topics';
 import { ERAS, MAP_QUESTIONS } from './games';
 import { personSets, quoteSets, type SetKey } from './classroomGames';
@@ -20,24 +21,27 @@ export function yearLabel(year: number, lang: Lang) {
 export const eraOf = (e?: HistEvent): L | undefined => (e ? l(yearLabel(e.year, 'uz'), yearLabel(e.year, 'kaa'), yearLabel(e.year, 'ru')) : undefined);
 
 /* ── Default lesson-plan texts (also used as a template for new lesson plans) ── */
-export const DEFAULT_NOTES = l(
+export const DEFAULT_NOTES = uzLatinDeep(l(
   'Darsni xarita va vaqt chizig‘i bilan boshlang. Asosiy sanalarni doskaga yozib, mavzu oxirida «Vaqt chizig‘i» o‘yini orqali mustahkamlang. Guruh ishida har bir guruhga bitta tayanch tushunchani tushuntirib berish vazifasini bering.',
   'Sabaqtı karta hám waqıt sızıǵı menen baslań. Tiykarǵı sánelerdi taxtaǵa jazıp, tema aqırında «Waqıt sızıǵı» oyını arqalı bekkemleń. Topar jumısında hár bir toparǵa bir tayanısh túsinikti túsindirip beriw tapsırmasın beriń.',
   'Начните урок с карты и ленты времени. Запишите основные даты на доске и закрепите тему игрой «Лента времени». В групповой работе дайте каждой группе задание объяснить одно ключевое понятие.',
-);
-export const DEFAULT_HOMEWORK = l(
+));
+export const DEFAULT_HOMEWORK = uzLatinDeep(l(
   'Mavzuni o‘qish, 3 ta muhim sanani vaqt chizig‘iga joylashtirish va qisqa esse (5–7 gap) yozish.',
   'Temanı oqıw, 3 áhmiyetli sáneni waqıt sızıǵına jaylastırıw hám qısqa esse (5–7 gáp) jazıw.',
   'Прочитать тему, расположить 3 важные даты на ленте времени и написать короткое эссе (5–7 предложений).',
-);
-export const DEFAULT_EQUIPMENT = l(
+));
+export const DEFAULT_EQUIPMENT = uzLatinDeep(l(
   'Tarixiy xarita, proyektor, taqdimot, tarqatma kartochkalar',
   'Tariyxıy karta, proektor, prezentaciya, tarqatpa kartochkalar',
   'Историческая карта, проектор, презентация, раздаточные карточки',
-);
+));
 const join = (items: L[], sep: string): L => l(items.map((x) => x.uz).join(sep), items.map((x) => x.kaa).join(sep), items.map(ruOf).join(sep));
 
 export function defaultStages(t?: Topic): LessonStage[] {
+  return uzLatinDeep(stagesOf(t));
+}
+function stagesOf(t?: Topic): LessonStage[] {
   const blank = l('', '');
   return [
     { title: l('Tashkiliy qism', 'Shólkemlestiriw bólimi', 'Организационный момент'), min: 2, text: l('Salomlashish, davomatni aniqlash, darsga tayyorgarlik', 'Sálemlesiw, qatnasıwdı anıqlaw, sabaqqa tayarlıq', 'Приветствие, проверка посещаемости, подготовка к уроку') },
@@ -246,7 +250,8 @@ export function builtinResources(): Resource[] {
     ...GRADES.flatMap(classroomGames),
     ...v4Games(),
   ];
-  return JSON.parse(JSON.stringify(list));
+  // deep copy (edits never touch the originals) with the Uzbek texts in the updated alphabet
+  return uzLatinDeep(list);
 }
 
 /** Track filter: "general" resources (e.g. map quiz) show under every track. */
@@ -254,9 +259,10 @@ export function matchesTrack(r: Resource, filter: Track | 'all') {
   return filter === 'all' || r.track === filter || r.track === 'general';
 }
 
-const FOLD: Record<string, string> = { ё: 'е', á: 'a', ó: 'o', ú: 'u', ı: 'i', ǵ: 'g', ń: 'n', ʻ: '', '‘': '', '’': '', "'": '', 'ʼ': '', '`': '' };
+/* search matches old and updated Uzbek spelling alike: ş/sh, ç/ch, ñ/ng, ö/o‘, ğ/g‘ */
+const FOLD: Record<string, string> = { ş: 'sh', ç: 'ch', ñ: 'ng', ё: 'е', á: 'a', ó: 'o', ú: 'u', ı: 'i', ǵ: 'g', ń: 'n', ʻ: '', '‘': '', '’': '', "'": '', 'ʼ': '', '`': '' };
 export function normalize(s: string) {
-  return s.toLowerCase().replace(/[ёáóúıǵńʻ‘’'ʼ`]/g, (c) => FOLD[c] ?? c).normalize('NFD').replace(/[̀-ͯ]/g, '');
+  return s.toLowerCase().replace(/[şçñёáóúıǵńʻ‘’'ʼ`]/g, (c) => FOLD[c] ?? c).normalize('NFD').replace(/[̀-ͯ]/g, '');
 }
 
 /** Search haystack built from the material's own content, in both languages. */

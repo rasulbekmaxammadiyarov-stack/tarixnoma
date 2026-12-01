@@ -5,7 +5,7 @@
     "footer": "Tariyx muǵallimleri ushın tálim platforması. Barlıq úlgi materiallar tálim maqsetinde tayarlanǵan."
   },
   "lang": {
-    "uz": "O‘zbekcha",
+    "uz": "Özbekça",
     "kaa": "Qaraqalpaqsha",
     "label": "Til",
     "ru": "Русский"
@@ -832,7 +832,7 @@
     "materialLang": "Material tili",
     "allLangs": "Barlıq tiller",
     "lang_kaa": "Qaraqalpaqsha",
-    "lang_uz": "O‘zbekcha",
+    "lang_uz": "Özbekça",
     "lang_ru": "Русский",
     "orLink": "Yamasa joqarıdaǵı «Siltewme» maydanına YouTube/video siltewmesin kirgiziń.",
     "orManualSlides": "Yamasa slaydlardı tómende qolda jaratıń:",
@@ -874,7 +874,7 @@
     "descField": "Qısqa táriyp (qálewge qaray)",
     "separateLangs": "Hár bir tildi bólek kirgiziń — bir tilden ekinshisine avtomat kóshirilmeydi hám awdarılmaydı.",
     "placeholder_kaa": "Qaraqalpaqsha atı",
-    "placeholder_uz": "O‘zbekcha nomi",
+    "placeholder_uz": "Özbekça nomi",
     "placeholder_ru": "Название на русском",
     "titleRequired": "Keminde bir tilde tema atın kirgiziń.",
     "missingLangs": "Ele kirgizilmegen tiller: {langs}",

@@ -5,8 +5,10 @@
  * generated) add a content builder in gameContent.ts.
  */
 import type { GameKind, L } from './types';
+import { uzLatin } from '@/lib/uzLatin';
 
-const x = (uz: string, kaa: string, ru: string): L => ({ uz, kaa, ru });
+/** titles / rules in three languages; Uzbek in the updated alphabet */
+const x = (uz: string, kaa: string, ru: string): L => ({ uz: uzLatin(uz), kaa, ru });
 
 export type GameCategory = 'duel' | 'chrono' | 'people' | 'map' | 'team';
 export const GAME_CATEGORIES: GameCategory[] = ['duel', 'chrono', 'people', 'map', 'team'];

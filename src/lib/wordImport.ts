@@ -14,7 +14,7 @@ import { parseTable, type ImportError, type ImportResult, type ImportWarning } f
  * The text parser accepts the usual ways teachers write tests:
  *   1. / 1) / Savol 1: / 1-savol …            question
  *   A) B) C) D) · A. B. · a) · А) Б) В) Г) · several options on one line · plain lines after the question
- *   correct answer: "Javob: B", "To‘g‘ri javob: A", "Ответ: Б", * or + or ✓ before/after the option,
+ *   correct answer: "Javob: B", "To‘g‘ri / Töğri javob: A", "Ответ: Б", * or + or ✓ before/after the option,
  *   a bold / highlighted option, or an answer key at the end ("Javoblar: 1-A, 2-C …")
  *   explanation: "Izoh:", "Tushuntirish:", "Izoh —", "Пояснение:" (may continue on the next lines)
  */
@@ -292,9 +292,9 @@ const MARK_POST = /\s*(?:\*|\+|✓|✔|☑|✅|\((?:to[‘’'`ʻ]?g[‘’'`ʻ]
 const Q_NUM = /^\s*(?:(?:savol|soraw|вопрос|question|test)\s*(?:№|#)?\s*(\d{1,3})\s*[.):\-—–]?|(?:№|#)?\s*(\d{1,3})\s*[.)\]](?!\d)|(\d{1,3})\s*[-–—]\s*(?:savol|soraw|вопрос)\s*[.:]?)\s*(.*)$/i;
 const Q_WORD = /^\s*(?:savol|soraw|вопрос|question)\s*[:.\-—]\s*(.+)$/i;
 const OPTION = new RegExp(`^\\s*(?:\\*|\\+|✓|✔|☑|✅)?\\s*(${LETTER})\\s*[).\\]:]\\s*(.*)$`);
-const ANSWER = /^\s*(?:to[‘’'`ʻ]?g[‘’'`ʻ]?ri\s+javob|durıs\s+juwap|durus\s+juwap|javob|juwap|правильный\s+ответ|верный\s+ответ|ответ|correct\s+answer|answer|kalit)\s*[:\-—–=]\s*(.+)$/i;
-const EXPLAIN = /^\s*(?:izoh|izohi|tushuntirish|túsinik|tusinik|túsindirme|tusindirme|пояснение|объяснение|комментарий|explanation|explain)\s*[:\-—–]\s*(.+)$/i;
-const KEY = /^\s*(?:javoblar|to[‘’'`ʻ]?g[‘’'`ʻ]?ri\s+javoblar|javob\s+kaliti|javoblar\s+kaliti|kalitlar|juwaplar|durıs\s+juwaplar|ответы|ключ(?:\s+ответов)?|answers|answer\s+key)\s*[:\-—–]?\s*(.*)$/i;
+const ANSWER = /^\s*(?:t(?:o[‘’'`ʻ]?|ö)(?:g[‘’'`ʻ]?|ğ)ri\s+javob|durıs\s+juwap|durus\s+juwap|javob|juwap|правильный\s+ответ|верный\s+ответ|ответ|correct\s+answer|answer|kalit)\s*[:\-—–=]\s*(.+)$/i;
+const EXPLAIN = /^\s*(?:izoh|izohi|tushuntirish|tuşuntiriş|túsinik|tusinik|túsindirme|tusindirme|пояснение|объяснение|комментарий|explanation|explain)\s*[:\-—–]\s*(.+)$/i;
+const KEY = /^\s*(?:javoblar|t(?:o[‘’'`ʻ]?|ö)(?:g[‘’'`ʻ]?|ğ)ri\s+javoblar|javob\s+kaliti|javoblar\s+kaliti|kalitlar|juwaplar|durıs\s+juwaplar|ответы|ключ(?:\s+ответов)?|answers|answer\s+key)\s*[:\-—–]?\s*(.*)$/i;
 
 interface DraftQ { num?: number; line: number; q: string; opts: { text: string; star: boolean; marked: boolean }[]; answer?: string; explain?: string; plain?: boolean }
 
@@ -484,9 +484,9 @@ export function makeDocxTemplate(): Uint8Array {
   const para = (text: string, bold = false) => `<w:p><w:r>${bold ? '<w:rPr><w:b/></w:rPr>' : ''}<w:t xml:space="preserve">${esc(text)}</w:t></w:r></w:p>`;
   const lines: [string, boolean?][] = [
     ['TarixNoma — Word test namunasi / Word test úlgisi', true], [''],
-    ['1. Amir Temur qachon tug‘ilgan?'], ['A) 1320'], ['B) 1336'], ['C) 1370'], ['D) 1405'], ['Javob: B'], ['Izoh: Amir Temur 1336-yilda Kesh yaqinida tug‘ilgan.'], [''],
+    ['1. Amir Temur qaçon tuğilgan?'], ['A) 1320'], ['B) 1336'], ['C) 1370'], ['D) 1405'], ['Javob: B'], ['Izoh: Amir Temur 1336-yilda Keş yaqinida tuğilgan.'], [''],
     ['2. Qaraqalpaqstannıń paytaxtı qaysı qala?'], ['A) Xiywa'], ['*B) Nókis'], ['C) Buxara'], ['D) Tashkent'], ['Túsinik: Nókis 1939-jıldan paytaxt.'], [''],
-    ['3. Qaysi biri yozma manba?'], ['A) Sopol idish'], ['B) Qo‘lyozma', true], ['C) Tosh bolta'], ['D) Qal’a devori'],
+    ['3. Qaysi biri yozma manba?'], ['A) Sopol idish'], ['B) Qölyozma', true], ['C) Toş bolta'], ['D) Qal’a devori'],
   ];
   const doc = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="${W}"><w:body>${lines.map(([t, b]) => para(t, b)).join('')}</w:body></w:document>`;
   const enc = new TextEncoder();

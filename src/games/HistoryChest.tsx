@@ -13,7 +13,8 @@ const ATTEMPTS = 6;
 const APOS = /[‘’'ʻ`ʼ]/;
 const ALPHABET: Record<Lang, string[]> = {
   ru: 'А Б В Г Д Е Ё Ж З И Й К Л М Н О П Р С Т У Ф Х Ц Ч Ш Щ Ъ Ы Ь Э Ю Я'.split(' '),
-  uz: 'A B D E F G G‘ H I J K L M N O O‘ P Q R S T U V X Y Z C'.split(' '),
+  // updated Uzbek alphabet (Ğ Ö Ş Ç Ñ are single letters)
+  uz: 'A B Ç D E F G Ğ H I J K L M N Ñ O Ö P Q R S Ş T U V X Y Z'.split(' '),
   kaa: 'A Á B D E F G Ǵ H X Í I J K Q L M N Ń O Ó P R S T U Ú V W Y Z C'.split(' '),
 };
 const up = (c: string) => (c === 'ı' ? 'Í' : c.toUpperCase());

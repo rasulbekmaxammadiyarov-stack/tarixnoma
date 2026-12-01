@@ -1,3 +1,4 @@
+import { uzLatinDeep } from '@/lib/uzLatin';
 import { l, type EraItem, type Grade, type L, type MapQuestion } from './types';
 
 /* ─────────────── Era / empire identification ─────────────── */
@@ -43,7 +44,7 @@ export const erasForGrade = (g: Grade) => ERAS.filter((e) => e.minGrade <= g);
 /* ─────────────── Schematic map of Uzbekistan ─────────────── */
 export interface City { id: string; name: L; lat: number; lon: number }
 
-export const CITIES: City[] = [
+export const CITIES: City[] = uzLatinDeep<City[]>([
   { id: 'nukus', name: l('Nukus', 'Nókis'), lat: 42.46, lon: 59.6 },
   { id: 'moynaq', name: l('Mo‘ynoq', 'Moynaq'), lat: 43.77, lon: 59.02 },
   { id: 'khiva', name: l('Xiva', 'Xiywa'), lat: 41.38, lon: 60.36 },
@@ -54,7 +55,7 @@ export const CITIES: City[] = [
   { id: 'tashkent', name: l('Toshkent', 'Tashkent'), lat: 41.3, lon: 69.24 },
   { id: 'kokand', name: l('Qo‘qon', 'Qoqan'), lat: 40.53, lon: 70.94 },
   { id: 'andijan', name: l('Andijon', 'Ánjan'), lat: 40.78, lon: 72.34 },
-];
+]);
 
 export const MAP_QUESTIONS: MapQuestion[] = [
   { city: 'samarkand', prompt: l('Amir Temur saltanatining poytaxti', 'Ámir Temur saltanatınıń paytaxtı') },
