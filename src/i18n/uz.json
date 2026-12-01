@@ -1026,5 +1026,13 @@
     "ev_print": "Çop etişga uriniş",
     "ev_idle": "Harakatsizlik — avtomatik çiqiş",
     "ev_forced_out": "Qurilma tizimdan çiqarildi"
+  },
+  "update": {
+    "loaded": "Saytning yangi versiyasi yuklandi.",
+    "reloading": "Yangilanmoqda…",
+    "ready": "Yangi versiya tayyor",
+    "readyText": "işingizni tugatgaç yangilang",
+    "now": "Yangilaş",
+    "later": "Keyinroq"
   }
 }

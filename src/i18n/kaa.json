@@ -1026,5 +1026,13 @@
     "ev_print": "Basıp shıǵarıwǵa urınıs",
     "ev_idle": "Háreketsizlik — avtomat shıǵıw",
     "ev_forced_out": "Qurılma sistemadan shıǵarıldı"
+  },
+  "update": {
+    "loaded": "Saytıń jańa versiyası júklendi.",
+    "reloading": "Jańalanbaqta…",
+    "ready": "Jańa versiya tayın",
+    "readyText": "jumısıńızdı tamamlaǵannan keyin jańalań",
+    "now": "Jańalaw",
+    "later": "Keyinirek"
   }
 }

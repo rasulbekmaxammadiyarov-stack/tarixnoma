@@ -7,6 +7,7 @@ import { DialogProvider } from '@/context/dialog';
 import { AuthProvider, useAuth } from '@/auth/AuthContext';
 import AuthScreen from '@/components/auth/AuthScreen';
 import SecurityGuard from '@/components/auth/SecurityGuard';
+import UpdateWatcher from '@/components/UpdateWatcher';
 import AdminPage from '@/pages/AdminPage';
 import Layout from '@/components/Layout';
 import HomePage from '@/pages/HomePage';
@@ -29,6 +30,7 @@ export default function App() {
       <AuthProvider>
       <DialogProvider>
       <SecurityGuard />
+      <UpdateWatcher />
       <Gate>
       <TopicsProvider>
       <BooksProvider>
