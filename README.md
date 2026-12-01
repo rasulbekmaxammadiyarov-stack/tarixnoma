@@ -207,7 +207,8 @@ editor shows UZ / QQ / RU fields side by side.
   default (everything free); when the admin switches it on, PRO materials lock for free accounts.
 - **Anti-save (non-admins):** download/print/Word buttons are hidden, print output is blanked,
   `Ctrl/Cmd+P/S/C/X/A/U` are blocked, text selection, copy/cut, right-click and image dragging are
-  disabled, and opened materials carry a watermark with the viewer's name, login and date.
+  disabled; opened materials are hidden while the window is in the background, after a capture
+  shortcut and while DevTools appear open. One active device per account is enforced by the database.
   These are **deterrents**: nothing in a browser can stop screenshots, phone cameras or devtools.
 
 ### Supabase (cloud mode) — active on the live site

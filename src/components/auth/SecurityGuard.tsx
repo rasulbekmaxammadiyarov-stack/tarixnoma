@@ -3,7 +3,6 @@ import { createPortal } from 'react-dom';
 import { EyeOff, LogOut, MonitorSmartphone, ShieldAlert, TimerReset } from 'lucide-react';
 import { useI18n } from '@/i18n';
 import { useAuth } from '@/auth/AuthContext';
-import type { User } from '@/auth/types';
 import { useDialog } from '@/context/dialog';
 import { useOverlayRoot } from '@/lib/useOverlayRoot';
 import { deviceLabel, sessionApi, useProtectedCount, type EndReason } from '@/lib/security';
@@ -15,9 +14,8 @@ import { deviceLabel, sessionApi, useProtectedCount, type EndReason } from '@/li
  *  - idle sign-out after the admin-set minutes (paused in full screen and while a video plays)
  *  - no copy / context menu / dragging / print / save / view-source / DevTools / capture shortcuts
  *  - protected content (materials, books) is hidden while the window is in the background, while DevTools
- *    seem open and right after a capture shortcut, and carries a moving per-user watermark
- * A browser cannot stop operating-system screenshots or a phone camera; the watermark shows whose account
- * a copy came from.
+ *    seem open and right after a capture shortcut
+ * A browser cannot stop operating-system screenshots or a phone camera.
  */
 export default function SecurityGuard() {
   const { user, isAdmin, backend, settings, endNotice, dismissEndNotice } = useAuth();
@@ -26,7 +24,7 @@ export default function SecurityGuard() {
     <>
       {guarded && backend === 'supabase' && <SessionWatch userId={user.id} />}
       {guarded && <IdleWatch minutes={settings.idleMinutes ?? 40} />}
-      {guarded && <CaptureGuard user={user} />}
+      {guarded && <CaptureGuard />}
       {endNotice && <EndNotice reason={endNotice} onClose={dismissEndNotice} />}
     </>
   );
@@ -108,14 +106,14 @@ function IdleWatch({ minutes }: { minutes: number }) {
   );
 }
 
-/* ── 3. anti-capture, shield, watermark, DevTools ── */
+/* ── 3. anti-capture, shield, DevTools ── */
 type Shield = 'blur' | 'capture' | 'devtools' | null;
 const editable = (el: EventTarget | null) => {
   const n = el as HTMLElement | null;
   return !!n && (n.tagName === 'INPUT' || n.tagName === 'TEXTAREA' || n.isContentEditable || !!n.closest?.('input,textarea,[contenteditable="true"]'));
 };
 
-function CaptureGuard({ user }: { user: User }) {
+function CaptureGuard() {
   const { t } = useI18n();
   const { toast } = useDialog();
   const root = useOverlayRoot();
@@ -215,7 +213,6 @@ function CaptureGuard({ user }: { user: User }) {
   const visible = shield === 'devtools' || (shield && count > 0);
   return (
     <>
-      {count > 0 && <Watermark user={user} onTamper={() => { sessionApi.log('devtools', 'watermark removed'); setShield('capture'); window.setTimeout(() => setShield((s) => (s === 'capture' ? null : s)), 2500); }} />}
       {visible && createPortal(
         <div className="fixed inset-0 z-[96] grid place-items-center bg-[#0B0907]/90 p-6 text-center text-parchment backdrop-blur-2xl" role="alert" data-shield={shield}
           onClick={() => setShield((s) => (s === 'blur' ? null : s))}>
@@ -229,53 +226,6 @@ function CaptureGuard({ user }: { user: User }) {
       )}
     </>
   );
-}
-
-/**
- * Moving, see-through "name · login · ID · date time" over protected content (also in full screen).
- * Built as plain DOM outside React, so removing or hiding it (e.g. with DevTools) just makes it come back.
- */
-function Watermark({ user, onTamper }: { user: User; onTamper: () => void }) {
-  const root = useOverlayRoot();
-  const tamper = useRef(onTamper); tamper.current = onTamper;
-  useEffect(() => {
-    const pad = (n: number) => String(n).padStart(2, '0');
-    const text = () => {
-      const d = new Date();
-      return `${user.name} · ${user.login} · ID ${user.id.slice(0, 8).toUpperCase()} · ${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-    };
-    let host: HTMLDivElement | null = null;
-    let inner: HTMLDivElement | null = null;
-    const build = () => {
-      host?.remove();
-      host = document.createElement('div');
-      host.setAttribute('aria-hidden', 'true');
-      host.dataset.watermark = '';
-      host.style.cssText = 'position:fixed;inset:0;z-index:90;pointer-events:none;user-select:none;overflow:hidden;';
-      inner = document.createElement('div');
-      inner.style.cssText = 'position:absolute;inset:-30%;display:flex;flex-direction:column;justify-content:space-around;transition:transform 2s ease-in-out;transform:rotate(-24deg);';
-      for (let row = 0; row < 9; row++) {
-        const p = document.createElement('p');
-        p.style.cssText = `white-space:nowrap;font:600 15px/1.2 Inter,system-ui,sans-serif;letter-spacing:.02em;color:rgba(120,113,108,.17);text-shadow:0 0 1px rgba(255,255,255,.12);margin:0 0 0 ${row % 2 ? '-12rem' : '0'};`;
-        inner.appendChild(p);
-      }
-      host.appendChild(inner);
-      fill();
-      root.appendChild(host);
-    };
-    const fill = () => { const s = Array.from({ length: 6 }, text).join('      '); inner?.querySelectorAll('p').forEach((p) => { p.textContent = s; }); };
-    const moveIt = () => { if (inner) inner.style.transform = `translate(${Math.round(Math.random() * 160 - 80)}px, ${Math.round(Math.random() * 120 - 60)}px) rotate(-24deg)`; };
-    build();
-    const clock = window.setInterval(fill, 30_000);
-    const move = window.setInterval(moveIt, 20_000);
-    const guard = window.setInterval(() => {
-      const cs = host && host.isConnected ? getComputedStyle(host) : null;
-      const gone = !cs || cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) < 0.5 || !inner?.isConnected || (inner.textContent ?? '').length < 20;
-      if (gone) { build(); tamper.current(); }
-    }, 2000);
-    return () => { window.clearInterval(clock); window.clearInterval(move); window.clearInterval(guard); host?.remove(); };
-  }, [root, user.id, user.name, user.login]);
-  return null;
 }
 
 /* ── notice after the system ended a sign-in ── */

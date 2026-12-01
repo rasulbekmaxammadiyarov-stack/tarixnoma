@@ -14,7 +14,7 @@ export default function ResourceViewer() {
   const { active, open } = useStore();
   const { canAccess } = useAuth();
   const { t, tr } = useI18n();
-  // every material on screen is protected content (shield, watermark)
+  // every material on screen is protected content (hidden in the background, capture shield)
   useProtectedView(!!active);
   if (!active) return null;
   const close = () => open(null);
