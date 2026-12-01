@@ -916,10 +916,16 @@
     "otherLangs": "Basqa tildegi materiallardı da kórsetiw ({n})",
     "onlyThis": "Tek usılardı kóriw",
     "noneOfType": "Bul temada «{type}» ele joq",
-    "gamesHint": "Oyınlar ádette pútkil klass ushın — klasstıń ulıwma oyınlarınan paydalanıń.",
     "addHint": "Material qosıwda usı temanı tańlań.",
-    "gradeGames": "Klasstıń barlıq oyınları",
-    "notYet": "Ele joq"
+    "notYet": "Ele joq",
+    "loose": "Pán boyınsha ulıwma materiallar",
+    "looseHint": "Klass boyınsha interaktiv oyınlar, juwmaqlawshı testler hám ele temaǵa biriktirilmegen materiallar.",
+    "looseGames": "Pán boyınsha ulıwma oyınlar",
+    "attach": "Temaǵa biriktiriw",
+    "attachTitle": "«{name}» qaysı temaǵa tiyisli?",
+    "attachSave": "Biriktiriw",
+    "attachDone": "Material temaǵa biriktirildi",
+    "chooseTopic": "Tema"
   },
   "books": {
     "tab": "Sabaqlıqlar",
@@ -1040,5 +1046,12 @@
     "step3": "Usı jerde «Jalǵaw» túymesin basıń, keyin botqa Telegramda /start jazıń — bot chat ID nomerińizdi jiberedi.",
     "step4": "Chat ID ni Supabase Secrets'ke TELEGRAM_ADMIN_CHAT_ID retinde qosıń.",
     "step5": "«Jalǵaw hám sınaq xabarın jiberiw» túymesin jáne bir ret basıń — Telegramǵa «TarixNoma boti ulandi» xabarı kelse, hámmesi tayın."
+  },
+  "subject": {
+    "choose": "Pándi tańlań",
+    "chooseHint": "Temalar hám materiallar pán boyınsha jaylastırılǵan: pándi, keyin temanı tańlań.",
+    "stats": "{t} tema · {m} material",
+    "open": "Temalardı ashıw",
+    "back": "Pánler"
   }
 }

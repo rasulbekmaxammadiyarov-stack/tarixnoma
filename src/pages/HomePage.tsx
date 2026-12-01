@@ -136,7 +136,7 @@ export default function HomePage() {
             { icon: Search, text: t('home.toolSearch'), to: '/search' },
             { icon: FolderKanban, text: t('tools.packsDesc'), to: '/packs' },
             { icon: Bookmark, text: t('home.toolBookmarks'), to: '/bookmarks' },
-            { icon: MonitorPlay, text: t('home.toolClassroom'), to: '/grade/9?tab=quiz' },
+            { icon: MonitorPlay, text: t('home.toolClassroom'), to: '/grade/9' },
           ].map(({ icon: I, text, to }, i) => (
             <Link key={i} to={to} className="group rounded-xl border border-parchment-300 bg-parchment-100/70 p-4 transition hover:-translate-y-0.5 hover:border-bronze/60 hover:shadow-card">
               <I className="mb-2 text-bronze transition group-hover:scale-110" /><p className="text-sm font-medium text-navy">{text}</p>

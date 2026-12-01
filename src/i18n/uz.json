@@ -916,10 +916,16 @@
     "otherLangs": "Boşqa tildagi materiallarni ham körsatiş ({n})",
     "onlyThis": "Faqat şularni köriş",
     "noneOfType": "Bu mavzuda «{type}» hali yöq",
-    "gamesHint": "Öyinlar odatda butun sinf uçun — sinfning umumiy öyinlaridan foydalaning.",
     "addHint": "Material qöşişda şu mavzuni tanlang.",
-    "gradeGames": "Sinfning barça öyinlari",
-    "notYet": "Hali yöq"
+    "notYet": "Hali yöq",
+    "loose": "Fan böyiça umumiy materiallar",
+    "looseHint": "Sinf böyiça interaktiv öyinlar, yakuniy testlar va hali mavzuga biriktirilmagan materiallar.",
+    "looseGames": "Fan böyiça umumiy öyinlar",
+    "attach": "Mavzuga biriktiriş",
+    "attachTitle": "«{name}» qaysi mavzuga tegişli?",
+    "attachSave": "Biriktiriş",
+    "attachDone": "Material mavzuga biriktirildi",
+    "chooseTopic": "Mavzu"
   },
   "books": {
     "tab": "Darsliklar",
@@ -1040,5 +1046,12 @@
     "step3": "Şu yerda «Ulaş» tugmasini bosing, söng botga Telegramda /start yozing — bot chat ID raqamingizni yuboradi.",
     "step4": "Chat ID ni Supabase Secrets'ga TELEGRAM_ADMIN_CHAT_ID sifatida qöşing.",
     "step5": "«Ulaş va sinov xabarini yuboriş»ni yana bir bor bosing — Telegramga «TarixNoma boti ulandi» xabari kelsa, hammasi tayyor."
+  },
+  "subject": {
+    "choose": "Fanni tanlang",
+    "chooseHint": "Mavzular va materiallar fan böyiça joylaştirilgan: fanni, söng mavzuni tanlang.",
+    "stats": "{t} ta mavzu · {m} ta material",
+    "open": "Mavzularni oçiş",
+    "back": "Fanlar"
   }
 }
