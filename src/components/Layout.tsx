@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useAuth } from '@/auth/AuthContext';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { Bookmark, Dices, FolderKanban, Home, Library, Menu, Plus, Search, Trophy, X } from 'lucide-react';
+import { Bookmark, ChevronDown, Dices, FolderKanban, Home, Library, Menu, Plus, School, Search, ShieldCheck, Trophy, X } from 'lucide-react';
 import { useBooks } from '@/context/books';
 import BrandMark from './BrandMark';
 import { useI18n } from '@/i18n';
@@ -48,18 +48,65 @@ function GlobalSearch({ onDone }: { onDone?: () => void }) {
   );
 }
 
+/** Event the home page's "Sinfni tanlang" sends so the menu's grade list opens too. */
+export const OPEN_GRADES_EVENT = 'tarixnoma:open-grades';
+const GRADES_OPEN_KEY = 'tarixnoma.nav.gradesOpen';
+
+/**
+ * "Sinflar" in the side menu: one row that opens a compact 5–11 picker in place (accordion).
+ * The grade being viewed shows next to the title, so the menu stays short on small screens.
+ */
+function GradesAccordion({ onNavigate }: { onNavigate?: () => void }) {
+  const { t } = useI18n();
+  const loc = useLocation();
+  const m = loc.pathname.match(/^\/grade\/(\d+)/);
+  const current = m ? Number(m[1]) : null;
+  const [open, setOpen] = useState(() => { try { return localStorage.getItem(GRADES_OPEN_KEY) === '1'; } catch { return false; } });
+  const set = (v: boolean) => { setOpen(v); try { localStorage.setItem(GRADES_OPEN_KEY, v ? '1' : '0'); } catch { /* ignore */ } };
+  useEffect(() => {
+    const h = () => set(true);
+    window.addEventListener(OPEN_GRADES_EVENT, h);
+    return () => window.removeEventListener(OPEN_GRADES_EVENT, h);
+  }, []);
+  return (
+    <div data-nav-grades>
+      <button type="button" onClick={() => set(!open)} aria-expanded={open} aria-controls="nav-grades-list" data-nav-grades-toggle
+        className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition hover:bg-parchment-200 ${current ? 'bg-navy/5 font-semibold text-navy' : 'text-navy-700'}`}>
+        <School size={18} className={current ? 'text-bronze' : ''} />
+        <span>{t('nav.grades')}</span>
+        {current && <span className="ml-auto whitespace-nowrap rounded-full bg-navy px-2 py-0.5 text-[11px] font-bold text-parchment" data-nav-grades-current>{t('grade.label', { n: current })}</span>}
+        <ChevronDown size={16} className={`shrink-0 text-navy-500 transition-transform duration-300 ${current ? '' : 'ml-auto'} ${open ? 'rotate-180' : ''}`} />
+      </button>
+      <div id="nav-grades-list" className={`grid transition-[grid-template-rows,visibility] duration-300 ease-out motion-reduce:transition-none ${open ? 'visible grid-rows-[1fr]' : 'invisible grid-rows-[0fr]'}`}>
+        <div className="overflow-hidden">
+          <div className="grid grid-cols-2 gap-1 px-1 pb-1 pt-1.5">
+            {GRADES.map((g) => (
+              <NavLink key={g} to={`/grade/${g}`} title={t(`gradeEra.${g}`)} data-nav-grade={g}
+                onClick={() => { set(false); onNavigate?.(); }}
+                className={({ isActive }) => `flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm transition ${isActive ? 'bg-navy font-semibold text-parchment shadow' : 'text-navy-700 hover:bg-parchment-200'}`}>
+                {({ isActive }) => <><Crest grade={g} size={20} active={isActive} /><span className="truncate">{t('grade.label', { n: g })}</span></>}
+              </NavLink>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
   const { t } = useI18n();
   const { bookmarks, openDraw, openScore, packs } = useStore();
-  const { canManage } = useAuth();
+  const { canManage, isAdmin } = useAuth();
   const { books } = useBooks();
   const { lang } = useI18n();
   const bookCount = books.filter((b) => b.lang === lang).length;
   const item = ({ isActive }: { isActive: boolean }) =>
     `flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition ${isActive ? 'bg-navy text-parchment shadow' : 'text-navy-700 hover:bg-parchment-200'}`;
   return (
-    <nav className="space-y-1" aria-label={t('nav.grades')}>
+    <nav className="space-y-1" aria-label={t('nav.menu')}>
       <NavLink to="/" end className={item} onClick={onNavigate}><Home size={18} />{t('nav.home')}</NavLink>
+      <GradesAccordion onNavigate={onNavigate} />
       <NavLink to="/bookmarks" className={item} onClick={onNavigate}>
         <Bookmark size={18} />{t('nav.bookmarks')}
         {bookmarks.length > 0 && <span className="ml-auto rounded-full bg-bronze px-2 text-xs font-bold text-white">{bookmarks.length}</span>}
@@ -72,24 +119,11 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
         <Library size={18} />{t('books.tab')}
         {bookCount > 0 && <span className="tnum ml-auto rounded-full bg-parchment-300/70 px-2 text-xs font-bold text-navy-700">{bookCount}</span>}
       </NavLink>
-      <p className="eyebrow px-3 pb-1 pt-5">{t('tools.classroom')}</p>
+      {isAdmin && <NavLink to="/admin" className={item} onClick={onNavigate} data-nav-admin><ShieldCheck size={18} />{t('admin.title')}</NavLink>}
+      <p className="eyebrow px-3 pb-1 pt-4">{t('tools.classroom')}</p>
       <button className={item({ isActive: false }) + ' w-full'} onClick={() => { onNavigate?.(); openDraw(); }}><Dices size={18} className="text-bronze" />{t('draw.title')}</button>
       <button data-score-opener className={item({ isActive: false }) + ' w-full'} onClick={() => { onNavigate?.(); openScore(); }}><Trophy size={18} className="text-bronze" />{t('score.title')}</button>
-      <p className="eyebrow px-3 pb-1 pt-5">{t('nav.grades')}</p>
-      {GRADES.map((g) => (
-        <NavLink key={g} to={`/grade/${g}`} className={item} onClick={onNavigate}>
-          {({ isActive }) => (
-            <>
-              <Crest grade={g} size={22} active={isActive} />
-              <span className="min-w-0">
-                <span className="block">{t('grade.label', { n: g })}</span>
-                <span className={`block truncate text-[11px] ${isActive ? 'text-parchment/70' : 'text-navy-500'}`}>{t(`gradeEra.${g}`)}</span>
-              </span>
-            </>
-          )}
-        </NavLink>
-      ))}
-      {canManage && <div className="pt-5"><SaveStatus compact /></div>}
+      {canManage && <div className="pt-4"><SaveStatus compact /></div>}
     </nav>
   );
 }
@@ -156,7 +190,8 @@ export default function Layout({ children }: { children: ReactNode }) {
 
       {/* Mobile drawer */}
       {drawer && (
-        <div className="fixed inset-0 z-50 lg:hidden">
+        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label={t('nav.menu')} data-drawer
+          onKeyDown={(e) => { if (e.key === 'Escape') setDrawer(false); }}>
           <div className="absolute inset-0 bg-navy-900/50" onClick={() => setDrawer(false)} />
           <div className="absolute inset-y-0 left-0 w-72 max-w-[85vw] animate-fade-in overflow-y-auto bg-parchment p-4 shadow-lift">
             <div className="mb-4 flex items-center justify-between"><Logo /><button className="rounded-lg p-2 hover:bg-parchment-200" onClick={() => setDrawer(false)} aria-label={t('nav.close')}><X size={20} /></button></div>

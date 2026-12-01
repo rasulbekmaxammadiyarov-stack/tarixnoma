@@ -11,6 +11,7 @@ import Crest from '@/components/Crest';
 import ResourceCard from '@/components/ResourceCard';
 import TypeIcon from '@/components/TypeIcon';
 import SaveStatus from '@/components/SaveStatus';
+import { OPEN_GRADES_EVENT } from '@/components/Layout';
 import { MapTexture, Skyline, SunStone } from '@/components/heritage/Monuments';
 import { useDataActions } from '@/components/DataMenu';
 
@@ -26,6 +27,8 @@ export default function HomePage() {
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     sec.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
     sec.querySelector<HTMLElement>('a[href], button')?.focus({ preventScroll: true });
+    // the side menu's "Sinflar" opens as well
+    window.dispatchEvent(new Event(OPEN_GRADES_EVENT));
   };
   const data = useDataActions();
   const { canManage } = useAuth();
