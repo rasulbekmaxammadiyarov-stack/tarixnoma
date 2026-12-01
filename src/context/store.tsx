@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { uzLatinDeep } from '@/lib/uzLatin';
-import { builtinResources, isV3Game, isV4Game } from '@/data/resources';
+import { overlayUz, uzLatinDeep, uzStrings } from '@/lib/uzLatin';
+import { builtinResources, isV3Game, isV4Game, normalize } from '@/data/resources';
 import { GRADES, RESOURCE_TYPES, type ClassGroup, type Grade, type LessonPack, type Resource, type RosterSnapshot, type ScoreEntry, type TopicEntry, type Scoreboard } from '@/data/types';
 import { useI18n } from '@/i18n';
 import { useDialog } from './dialog';
@@ -26,7 +26,7 @@ const ARCHIVE_KEY = 'tarixnoma.rosterArchive';
 /** cloud mode: last copy of the Supabase curriculum (never mixed with local defaults) */
 export const CLOUD_CACHE_KEY = 'tarixnoma.cloud.cache';
 const ARCHIVE_MAX = 60;
-const DB_VERSION = 5;
+const DB_VERSION = 6;
 const builtinCount = builtinResources().length;
 
 interface DbFile { app: 'tarixnoma'; version: number; savedAt: number; resources: Resource[]; bookmarks?: string[]; classes?: ClassGroup[]; packs?: LessonPack[]; rosterArchive?: RosterSnapshot[]; topics?: TopicEntry[] }
@@ -54,8 +54,8 @@ function loadInitial(): Resource[] {
 /** Bring an older saved database up to date without touching the teacher's edits. */
 function migrate(list: Resource[], version = 2): Resource[] {
   if (version >= DB_VERSION) return list;
-  // v5: untouched built-in materials get the Uzbek texts in the updated alphabet
-  if (version < 5) list = upgradeUz(list).list;
+  // v5/v6: untouched built-in materials get the Uzbek texts in the updated alphabet (v6: ng kept as ng)
+  if (version < 6) list = upgradeUz(list).list;
   const have = new Set(list.map((r) => r.id));
   // v3: the four projector games; v4: 24 new game types per grade
   // (only added, never overwriting existing records)
@@ -66,9 +66,16 @@ function migrate(list: Resource[], version = 2): Resource[] {
 /** Built-in materials nobody edited → Uzbek in the updated alphabet; teachers' own text is never changed. */
 function upgradeUz(list: Resource[]): { list: Resource[]; changed: Resource[] } {
   const changed: Resource[] = [];
+  let fresh: Map<string, Resource> | null = null;
+  const loose = (v: unknown) => normalize(uzStrings(v).join('\u0001'));
   const out = list.map((r) => {
     if (!r.builtin || r.edited || r.custom) return r;
-    const next = uzLatinDeep(r);
+    let next = uzLatinDeep(r);
+    if (JSON.stringify(next) === JSON.stringify(r)) return r;
+    // same text as the shipped one apart from the spelling → take the shipped Uzbek exactly
+    fresh ??= new Map(builtinResources().map((x) => [x.id, x]));
+    const f = fresh.get(r.id);
+    if (f && loose(r) === loose(f)) next = overlayUz(r, f) ?? next;
     if (JSON.stringify(next) === JSON.stringify(r)) return r;
     changed.push(next);
     return next;

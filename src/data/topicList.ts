@@ -2,6 +2,7 @@ import { booksFor, type Book, type Grade, type Lang, type Text3, type TopicEntry
 import { TOPICS } from './topics';
 import { ruOf } from '@/i18n/ruContent';
 import { uzLatin, uzLatinDeep } from '@/lib/uzLatin';
+import { normalize } from './resources';
 
 /** Book of a curriculum topic: its track, except the Karakalpakstan topic, which has its own textbook. */
 const bookOf = (id: string, track: string): Book => (id.includes('karakalpakstan') ? 'karakalpakstan' : (track as Book));
@@ -53,7 +54,7 @@ export function validTopics(data: unknown): TopicEntry[] | null {
 }
 
 /**
- * Saved built-in topics whose Uzbek text is still exactly the originally shipped one get the
+ * Saved built-in topics whose Uzbek text is still the originally shipped one (any spelling) get the
  * updated-alphabet text; anything an admin changed stays as written. Returns the list and the changed rows.
  */
 export function upgradeTopicsUz(list: TopicEntry[]): { list: TopicEntry[]; changed: TopicEntry[] } {
@@ -62,8 +63,10 @@ export function upgradeTopicsUz(list: TopicEntry[]): { list: TopicEntry[]; chang
   const out = list.map((t) => {
     const o = t.builtin ? old.get(t.id) : undefined;
     if (!o) return t;
-    const title = t.title.uz === o.title.uz ? { ...t.title, uz: uzLatin(t.title.uz) } : t.title;
-    const description = t.description.uz === o.description.uz ? { ...t.description, uz: uzLatin(t.description.uz) } : t.description;
+    // still the shipped text (in any spelling: old, or an earlier conversion) → shipped text in the current alphabet
+    const same = (a: string, b: string) => a === b || normalize(a) === normalize(b);
+    const title = same(t.title.uz, o.title.uz) ? { ...t.title, uz: uzLatin(o.title.uz) } : t.title;
+    const description = same(t.description.uz, o.description.uz) ? { ...t.description, uz: uzLatin(o.description.uz) } : t.description;
     if (title.uz === t.title.uz && description.uz === t.description.uz) return t;
     const next = { ...t, title, description };
     changed.push(next);

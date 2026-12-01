@@ -259,7 +259,7 @@ export function matchesTrack(r: Resource, filter: Track | 'all') {
   return filter === 'all' || r.track === filter || r.track === 'general';
 }
 
-/* search matches old and updated Uzbek spelling alike: ş/sh, ç/ch, ñ/ng, ö/o‘, ğ/g‘ */
+/* search matches old and updated Uzbek spelling alike: ş/sh, ç/ch, ö/o‘, ğ/g‘ (and ñ from an earlier conversion = ng) */
 const FOLD: Record<string, string> = { ş: 'sh', ç: 'ch', ñ: 'ng', ё: 'е', á: 'a', ó: 'o', ú: 'u', ı: 'i', ǵ: 'g', ń: 'n', ʻ: '', '‘': '', '’': '', "'": '', 'ʼ': '', '`': '' };
 export function normalize(s: string) {
   return s.toLowerCase().replace(/[şçñёáóúıǵńʻ‘’'ʼ`]/g, (c) => FOLD[c] ?? c).normalize('NFD').replace(/[̀-ͯ]/g, '');

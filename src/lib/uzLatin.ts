@@ -1,19 +1,13 @@
 /*
  * Uzbek: old Latin spelling → updated Latin alphabet.
- *   O‘ o‘ → Ö ö    G‘ g‘ → Ğ ğ    Sh sh → Ş ş    Ch ch → Ç ç    Ng ng → Ñ ñ
+ *   O‘ o‘ → Ö ö    G‘ g‘ → Ğ ğ    Sh sh → Ş ş    Ch ch → Ç ç    (ng stays ng)
  * Used only for the built-in Uzbek texts (dictionary, curriculum, games). Text a teacher or admin
  * types is never converted. The separation sign (ma’lumot, san’at, Qur’on) stays as it is.
+ * An earlier version wrote ng as ñ; such built-in text is turned back into ng here.
  */
 
 const AP = '‘’\'ʻʼ`';
 const AP_RE = new RegExp(`[${AP}]`);
-/** n + g are two sounds here, not the ng letter: loanwords, and stem-final n + suffix -gi (keyin+gi …) */
-const NG_ROOTS = ['angliya', 'ingliz', 'singap', 'mongol', 'kongo', 'angol', 'tango', 'pingv', 'flaming', 'ingush', 'tanganik', 'lingv', 'hongkong', 'gonkong', 'avangard',
-  'keyingi', 'oldingi', 'bugungi'];
-/** the ng letter before a / u inside the root (elsewhere ng + a/u is n + suffix -ga / -gan …) */
-const NG_LETTER_ROOTS = ['kenga', 'tanga'];
-/** names / forms where both sounds are heard: ñ + g */
-const NG_BOTH = ['mangub', 'chingiz', 'çingiz', 'yengan'];
 /** product names and similar words that are not Uzbek */
 const KEEP_WORDS = new Set(['powerpoint', 'chrome', 'excel', 'microsoft', 'english', 'push', 'shift', 'ctrl', 'webm', 'png', 'jpg', 'jpeg', 'qaraqalpaqsha']);
 
@@ -22,22 +16,15 @@ const cased = (m: string, letter: string) => (m[0] === m[0].toUpperCase() ? lett
 
 function convertWord(w: string): string {
   if (KEEP_WORDS.has(w.toLowerCase())) return w;
-  const s = w
+  const caps = w.length > 1 && w === w.toUpperCase();
+  return w
     .replace(new RegExp(`([OoGg])[${AP}]`, 'g'), (_, c: string) => ({ O: 'Ö', o: 'ö', G: 'Ğ', g: 'ğ' })[c] as string)
     .replace(/sh/gi, (m) => cased(m, 'ş'))
-    .replace(/ch/gi, (m) => cased(m, 'ç'));
-  const low = s.toLowerCase();
-  return s.replace(/ng/gi, (m, i: number) => {
-    const inRoot = (roots: string[]) => roots.some((root) => { const at = low.indexOf(root); return at >= 0 && i >= at && i < at + root.length; });
-    if (inRoot(NG_ROOTS)) return m;
-    if (inRoot(NG_BOTH)) return `${cased(m, 'ñ')}${m[1]}`;
-    const next = low[i + 2] ?? '';
-    // before r: two sounds (Vengriya, Stalingrad)
-    if (next === 'r') return m;
-    // before a / u: stem-final n + suffix (saqlan+gan, Hindiston+ga, men+ga) — unless the root has the letter
-    if ((next === 'a' || next === 'u') && !inRoot(NG_LETTER_ROOTS)) return m;
-    return cased(m, 'ñ');
-  });
+    .replace(/ch/gi, (m) => cased(m, 'ç'))
+    // undo the earlier ng → ñ: ñg stood for ngg (söñgi = so‘nggi) except in a few names
+    .replace(/([Mm])añgub/g, '$1angub').replace(/([Çç])iñgiz/g, '$1ingiz').replace(/yeñganman/g, 'yenganman')
+    .replace(/ñg/g, 'ngg').replace(/Ñg/g, 'Ngg').replace(/ÑG/g, 'NGG')
+    .replace(/ñ/g, 'ng').replace(/Ñ/g, caps ? 'NG' : 'Ng');
 }
 
 const PROTECTED = /\{[^}]*\}|https?:\/\/\S+|[\w.+-]+@[\w-]+\.[\w.]+|[\w.-]+\.(?:docx?|pptx?|xlsx|csv|json|pdf|mp4|mov|webm|jpe?g|png|webp)\b/gi;
@@ -66,7 +53,7 @@ function convertPlain(text: string): string {
  * Idempotent: converting an already converted text changes nothing.
  */
 export function uzLatin(text: string): string {
-  if (!text || !(AP_RE.test(text) || /sh|ch|ng/i.test(text))) return text;
+  if (!text || !(AP_RE.test(text) || /sh|ch|ñ/i.test(text))) return text;
   let out = '', last = 0;
   for (const m of text.matchAll(PROTECTED)) {
     out += convertPlain(text.slice(last, m.index)) + m[0];
@@ -75,8 +62,37 @@ export function uzLatin(text: string): string {
   return out + convertPlain(text.slice(last));
 }
 
-/** True when a text still has letters of the old spelling (o‘ g‘ sh ch ng). */
+/** True when a text still has letters of the old spelling (o‘ g‘ sh ch) or an ñ. */
 export const hasOldUz = (text: string) => uzLatin(text) !== text;
+
+/** All `uz` strings of a value, in order. */
+export function uzStrings(v: unknown, out: string[] = []): string[] {
+  if (Array.isArray(v)) v.forEach((x) => uzStrings(x, out));
+  else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) { if (k === 'uz' && typeof x === 'string') out.push(x); else uzStrings(x, out); }
+  return out;
+}
+
+/** `target` with its `uz` strings taken from `source` (same shape); null when the shapes differ. */
+export function overlayUz<T>(target: T, source: unknown): T | null {
+  if (Array.isArray(target)) {
+    if (!Array.isArray(source) || source.length !== target.length) return null;
+    const out = target.map((x, i) => overlayUz(x, source[i]));
+    return out.includes(null) ? null : (out as T);
+  }
+  if (target && typeof target === 'object') {
+    if (!source || typeof source !== 'object') return null;
+    const s = source as Record<string, unknown>;
+    const out: Record<string, unknown> = {};
+    for (const [k, x] of Object.entries(target as Record<string, unknown>)) {
+      if (k === 'uz' && typeof x === 'string') { if (typeof s.uz !== 'string') return null; out.uz = s.uz; continue; }
+      const y = overlayUz(x, s[k]);
+      if (y === null && x !== null) return null;
+      out[k] = y;
+    }
+    return out as T;
+  }
+  return target;
+}
 
 /** Deep copy with every `uz` string field converted (built-in L / Text3 objects). */
 export function uzLatinDeep<T>(v: T): T {

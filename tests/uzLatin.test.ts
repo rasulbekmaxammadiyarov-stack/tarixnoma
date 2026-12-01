@@ -20,23 +20,22 @@ const uzTexts = (v: unknown, out: string[] = []): string[] => {
 const OLD = /[OoGg][‘’'ʻʼ`]|sh|ch/i;
 
 describe('uzLatin', () => {
-  it('converts the four letters and ng', () => {
+  it('converts the four letters and keeps ng', () => {
     expect(uzLatin('O‘zbekiston')).toBe('Özbekiston');
     expect(uzLatin('g‘alaba')).toBe('ğalaba');
     expect(uzLatin('shahar')).toBe('şahar');
     expect(uzLatin('tarixchi')).toBe('tarixçi');
-    expect(uzLatin('Sinfni tanlang')).toBe('Sinfni tanlañ');
-    expect(uzLatin('Yangi davra, ming yillik, dengiz')).toBe('Yañi davra, miñ yillik, deñiz');
+    expect(uzLatin('tarixchining')).toBe('tarixçining');
+    expect(uzLatin('Sinfni tanlang')).toBe('Sinfni tanlang');
+    expect(uzLatin('tarixning, davrining, sening, yangi, so‘nggi, ming, dengiz')).toBe('tarixning, davrining, sening, yangi, sönggi, ming, dengiz');
     expect(uzLatin('O‘ZBEKISTON SHAHRI')).toBe('ÖZBEKISTON ŞAHRI');
     expect(uzLatin("o'zbek g`alaba Oʻzbekiston")).toBe('özbek ğalaba Özbekiston');
   });
-  it('keeps n + g where they are two sounds', () => {
-    expect(uzLatin('Saqlanganlar')).toBe('Saqlanganlar');
-    expect(uzLatin('Hindistonga, menga')).toBe('Hindistonga, menga');
-    expect(uzLatin('keyingi, bugungi')).toBe('keyingi, bugungi');
-    expect(uzLatin('Angliya, ingliz, Vengriya')).toBe('Angliya, ingliz, Vengriya');
-    expect(uzLatin('kengash, tenglik')).toBe('keñaş, teñlik');
-    expect(uzLatin('Manguberdi')).toBe('Mañguberdi');
+  it('turns the ñ of an earlier conversion back into ng', () => {
+    expect(uzLatin('Yañi davra, miñ yillik, tanlañ')).toBe('Yangi davra, ming yillik, tanlang');
+    expect(uzLatin('Söñgi qur’a, jañga')).toBe('Sönggi qur’a, jangga');
+    expect(uzLatin('Mañguberdi, Çiñgizxon')).toBe('Manguberdi, Çingizxon');
+    expect(uzLatin('YAÑI')).toBe('YANGI');
   });
   it('leaves separation signs, placeholders, abbreviations and file names alone', () => {
     expect(uzLatin('ma’lumot, san’at, Qur’on')).toBe('ma’lumot, san’at, Qur’on');
@@ -52,7 +51,7 @@ describe('uzLatin', () => {
 describe('built-in Uzbek text is in the updated alphabet', () => {
   it('uz.json (except the other languages’ endonyms)', () => {
     const skip = new Set(['lang.kaa', 'lang.ru', 'files.lang_kaa', 'files.lang_ru', 'topics.placeholder_kaa', 'topics.placeholder_ru']);
-    const bad = flat(uz as Dict).filter(([k, v]) => !skip.has(k) && (OLD.test(v) || hasOldUz(v)));
+    const bad = flat(uz as Dict).filter(([k, v]) => !skip.has(k) && (OLD.test(v) || hasOldUz(v) || /[ñÑ]/.test(v)));
     expect(bad).toEqual([]);
     expect((uz as Dict & { lang: Dict }).lang.uz).toBe('Özbekça');
     expect((kaa as Dict & { lang: Dict }).lang.uz).toBe('Özbekça');
@@ -60,8 +59,10 @@ describe('built-in Uzbek text is in the updated alphabet', () => {
   it('materials, games, grade themes, cities and topic lists', () => {
     const all = uzTexts([builtinResources(), GAME_META, CATEGORY_LABEL, GRADE_THEMES, CITIES, builtinTopics()]);
     expect(all.length).toBeGreaterThan(10000);
-    const bad = all.filter((s) => hasOldUz(s) || /[OoGg][‘’'ʻʼ`]/.test(s)).slice(0, 5);
+    const bad = all.filter((s) => hasOldUz(s) || /[OoGg][‘’'ʻʼ`]|[ñÑ]/.test(s)).slice(0, 5);
     expect(bad).toEqual([]);
+    // ng stays: the shipped texts still use it
+    expect(all.filter((s) => /ng/.test(s)).length).toBeGreaterThan(1000);
   });
   it('Karakalpak and Russian stay as they were; Russian lookup still works', () => {
     const r = builtinResources().find((x) => x.topicId === 'g5-sources' && x.type === 'lesson')!;
@@ -74,7 +75,7 @@ describe('built-in Uzbek text is in the updated alphabet', () => {
   });
   it('search matches old and new spelling', () => {
     expect(normalize('Özbekiston şahri')).toBe(normalize('O‘zbekiston shahri'));
-    expect(normalize('tanlañ')).toBe(normalize('tanlang'));
+    expect(normalize('tarixçining')).toBe(normalize('tarixchining'));
   });
 });
 
@@ -85,10 +86,19 @@ describe('saved copies', () => {
     const saved = [
       { ...old[0], title: { ...old[0].title, uz: 'Tarix fani va tarixiy manbalar' }, description: { ...old[0].description, uz: 'Tarix nimani o‘rganadi, manbalar qanday turlarga bo‘linadi va vaqt qanday hisoblanadi.' } },
       { ...old[1], title: { ...old[1].title, uz: 'Mening o‘z sarlavham' } },
+      // saved by the earlier version (ng written as ñ)
+      { ...old[0], id: old[0].id, title: { ...old[0].title, uz: 'Tarix fani va tarixiy manbalar' }, description: { ...old[0].description, uz: 'Tarix nimani örganadi, manbalar qanday turlarga bölinadi va vaqt qanday hisoblanadi.' } },
     ];
     const { list, changed } = upgradeTopicsUz(saved);
     expect(list[0].description.uz).toBe('Tarix nimani örganadi, manbalar qanday turlarga bölinadi va vaqt qanday hisoblanadi.');
     expect(list[1].title.uz).toBe('Mening o‘z sarlavham');
     expect(changed.map((t) => t.id)).toEqual([saved[0].id]);
+    // an ñ-spelled copy of a shipped topic gets the shipped text back with ng
+    const nTopic = builtinTopics().find((t) => /ng/.test(t.title.uz))!;
+    const prev = { ...nTopic, title: { ...nTopic.title, uz: nTopic.title.uz.replace(/ng/g, 'ñ') } };
+    expect(upgradeTopicsUz([prev]).list[0].title.uz).toBe(nTopic.title.uz);
+    // a teacher's own topic with ñ in it is not touched
+    const own = { ...prev, builtin: false };
+    expect(upgradeTopicsUz([own]).list[0].title.uz).toBe(prev.title.uz);
   });
 });
