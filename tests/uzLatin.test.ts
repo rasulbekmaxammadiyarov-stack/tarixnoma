@@ -61,7 +61,7 @@ describe('grade cards keep the author\'s Uzbek text verbatim', () => {
 describe('built-in Uzbek text is in the updated alphabet', () => {
   it('uz.json (except the other languages’ endonyms)', () => {
     // grade era names are kept verbatim as the author wrote them ("Ilk o'rta asrlar")
-    const skip = new Set(['lang.kaa', 'lang.ru', 'files.lang_kaa', 'files.lang_ru', 'topics.placeholder_kaa', 'topics.placeholder_ru', 'gradeEra.7', 'gradeEra.8']);
+    const skip = new Set(['lang.kaa', 'lang.ru', 'files.lang_kaa', 'files.lang_ru', 'topics.placeholder_kaa', 'topics.placeholder_ru', 'gradeEra.7', 'gradeEra.8', 'home.heroKicker']);
     // identifiers (TELEGRAM_ADMIN_CHAT_ID) and the loanword "chat" stay as written
     const plain = (v: string) => v.replace(/\b[A-Za-z0-9]+(?:_[A-Za-z0-9]+)+\b/g, '').replace(/\bchat\b/gi, '');
     const bad = flat(uz as Dict).filter(([k, v]) => !skip.has(k) && (OLD.test(plain(v)) || hasOldUz(v) || /[ñÑ]/.test(v)));

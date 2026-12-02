@@ -51,10 +51,12 @@ export default function HomePage() {
             <p className="kicker !text-bronze-light">{t('home.heroKicker')}</p>
             <p aria-hidden="true" className="mt-3 bg-gradient-to-b from-[#F7F3EC] via-[#D8D0C2] to-[#B8873F] bg-clip-text font-display text-[3.2rem] font-semibold uppercase leading-[0.95] tracking-[0.03em] text-transparent drop-shadow-[0_2px_18px_rgba(0,0,0,.55)] sm:text-[5.2rem]">TarixNoma</p>
             <h1 className="mt-4 text-balance break-words font-display text-[1.6rem] font-medium italic leading-snug text-parchment/90 sm:text-[2.1rem]">{t('home.heroTitle')}</h1>
-            <p className="mt-5 max-w-xl text-[1.05rem] leading-relaxed text-parchment/75">{t('home.heroText')}</p>
-            <ul className="mt-6 grid max-w-xl gap-2.5 sm:grid-cols-3">
+            <ul className="mt-7 grid max-w-4xl gap-3 sm:grid-cols-3" data-hero-values>
               {[{ i: Layers3, k: 'home.value1' }, { i: MonitorPlay, k: 'home.value2' }, { i: Languages, k: 'home.value3' }].map(({ i: I, k }) => (
-                <li key={k} className="flex items-start gap-2 text-sm text-parchment/85"><I size={18} className="mt-0.5 shrink-0 text-bronze-light" />{t(k)}</li>
+                <li key={k} className="flex items-center gap-3.5 rounded-2xl border border-white/15 bg-black/35 px-4 py-4 text-[1.05rem] font-medium leading-snug text-parchment backdrop-blur-sm sm:px-5 sm:text-[1.1rem]">
+                  <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-bronze/20 ring-1 ring-bronze-light/40"><I size={22} className="text-bronze-light" /></span>
+                  <span className="min-w-0">{t(k)}</span>
+                </li>
               ))}
             </ul>
             <div className="mt-8 flex flex-wrap gap-2.5">
@@ -63,14 +65,14 @@ export default function HomePage() {
               <Link to="/packs" className="btn border border-white/25 !px-5 !py-2.5 text-parchment hover:bg-white/10"><FolderKanban size={16} />{t('packs.title')}</Link>
               {canManage && <button className="btn !px-3 text-parchment/80 hover:bg-white/10 hover:text-parchment" onClick={() => startNew()}><Upload size={16} />{t('nav.addMaterial')}</button>}
             </div>
-            <dl className="mt-8 grid grid-cols-2 gap-px backdrop-blur-sm sm:grid-cols-4 overflow-hidden rounded-xl border border-white/10 bg-white/10 pt-0">
+            <dl className="mt-9 grid max-w-4xl grid-cols-2 gap-px overflow-hidden rounded-2xl border border-white/15 bg-white/10 backdrop-blur-sm sm:grid-cols-4" data-hero-stats>
               {[
                 { k: 'materials', v: resources.length }, { k: 'grades', v: GRADES.length },
                 { k: 'games', v: resources.filter((r) => r.type === 'game').length }, { k: 'langs', v: 3 },
               ].map((s) => (
-                <div key={s.k} className="bg-black/45 px-3 py-3 sm:px-4">
-                  <dt className="text-[10px] uppercase tracking-[0.14em] text-parchment/55 sm:text-[11px]">{t(`home.stats.${s.k}`)}</dt>
-                  <dd className="tnum font-crest text-xl font-bold text-bronze-light sm:text-2xl">{s.v}</dd>
+                <div key={s.k} className="flex flex-col-reverse items-center justify-center gap-1 bg-black/45 px-3 py-4 text-center sm:py-5">
+                  <dt className="text-[11px] font-medium uppercase tracking-[0.14em] text-parchment/65 sm:text-xs">{t(`home.stats.${s.k}`)}</dt>
+                  <dd className="tnum font-crest text-2xl font-bold leading-none text-bronze-light sm:text-3xl">{s.v}</dd>
                 </div>
               ))}
             </dl>

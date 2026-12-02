@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useAuth } from '@/auth/AuthContext';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { Bookmark, ChevronDown, Dices, FolderKanban, Home, Library, Menu, Plus, School, Search, ShieldCheck, Trophy, X } from 'lucide-react';
+import { Bookmark, ChevronDown, Megaphone, Send, Dices, FolderKanban, Home, Library, Menu, Plus, School, Search, ShieldCheck, Trophy, X } from 'lucide-react';
 import { useBooks } from '@/context/books';
 import BrandMark from './BrandMark';
 import { useI18n } from '@/i18n';
@@ -12,6 +12,7 @@ import MaterialEditor from './editor/MaterialEditor';
 import UserMenu from './auth/UserMenu';
 import { Skyline } from './heritage/Monuments';
 import LangMenu from './LangMenu';
+import { ADMIN_TELEGRAM, ADMIN_TELEGRAM_URL, TELEGRAM_CHANNEL_URL } from '@/config/links';
 import SaveStatus from './SaveStatus';
 import PackDialog from './packs/PackDialog';
 import PackRunBar from './packs/PackRunBar';
@@ -182,9 +183,28 @@ export default function Layout({ children }: { children: ReactNode }) {
       <footer className="print-hide relative mt-16 bg-[#0B0907] text-parchment/70">
         <Skyline className="pointer-events-none absolute inset-x-0 bottom-full h-20 w-full opacity-[.18]" fill="#1E293B" light="rgba(30,41,59,.25)" rim="rgba(180,83,9,.6)" />
         <div className="meander-light opacity-60" />
-        <div className="mx-auto flex max-w-[1440px] flex-col gap-2 px-4 py-6 text-sm sm:flex-row sm:items-center sm:justify-between lg:px-6">
-          <p className="flex items-center gap-2.5"><BrandMark size={32} dark /><span><span className="font-crest font-bold text-bronze-light">{t('app.name')}</span> — {t('app.footer')}</span></p>
-          <LangMenu up dark />
+        <div className="mx-auto grid max-w-[1440px] gap-6 px-4 py-8 text-sm sm:px-6 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)] md:items-center lg:px-8">
+          <div className="flex flex-col gap-4">
+            <p className="flex items-center gap-2.5"><BrandMark size={32} dark /><span><span className="font-crest font-bold text-bronze-light">{t('app.name')}</span> — {t('app.footer')}</span></p>
+            <div><LangMenu up dark /></div>
+          </div>
+          <a href={ADMIN_TELEGRAM_URL} target="_blank" rel="noopener noreferrer" data-footer-admin
+            className="group flex items-center gap-3 rounded-2xl border border-white/10 bg-white/5 px-4 py-3.5 transition hover:border-bronze-light/50 hover:bg-white/10">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#229ED9] text-white"><Send size={18} className="-translate-x-px translate-y-px" /></span>
+            <span className="min-w-0">
+              <span className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-parchment/55">{t('footer.admin')}</span>
+              <span className="block truncate font-semibold text-parchment group-hover:text-bronze-light">@{ADMIN_TELEGRAM}</span>
+              <span className="block text-xs text-parchment/55">{t('footer.adminHint')}</span>
+            </span>
+          </a>
+          <a href={TELEGRAM_CHANNEL_URL} target="_blank" rel="noopener noreferrer" data-footer-channel
+            className="group flex items-center gap-3 rounded-2xl border border-white/10 bg-white/5 px-4 py-3.5 transition hover:border-bronze-light/50 hover:bg-white/10">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-bronze text-white"><Megaphone size={18} /></span>
+            <span className="min-w-0">
+              <span className="block font-semibold text-parchment group-hover:text-bronze-light">{t('footer.channel')}</span>
+              <span className="block text-xs text-parchment/55">{t('footer.channelHint')}</span>
+            </span>
+          </a>
         </div>
       </footer>
 

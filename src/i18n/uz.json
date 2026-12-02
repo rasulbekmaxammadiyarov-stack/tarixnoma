@@ -54,9 +54,8 @@
     "game": "Öyin"
   },
   "home": {
-    "heroKicker": "Raqamli tarix arxivi",
+    "heroKicker": "O‘QITUVCHILAR UCHUN QULAY PLATFORMA",
     "heroTitle": "Har bir darsni tarixiy sayohatga aylantiring",
-    "heroText": "5–11-sinflar uçun dars işlanmalari, taqdimotlar, videolar, testlar va interaktiv öyinlar — barçasi bir joyda, qoraqalpoq, özbek va rus tillarida.",
     "chooseGrade": "Sinfni tanlang",
     "chooseGradeText": "Har bir sinf öquv dasturiga mos materiallar töplami",
     "stats": {
@@ -1106,5 +1105,11 @@
     "req_rejected": "Rad etildi",
     "edit": "Profilni tahrirlaş",
     "avatarPreview": "Oldindan köriniş. Rasmni qöyiş uçun «Saqlaş» tugmasini bosing."
+  },
+  "footer": {
+    "admin": "Administrator",
+    "adminHint": "Savol va takliflar uçun yozing",
+    "channel": "Telegram kanalimiz",
+    "channelHint": "Yangiliklar va yangi materiallar"
   }
 }

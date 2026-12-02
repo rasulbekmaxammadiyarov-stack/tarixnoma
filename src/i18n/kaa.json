@@ -54,9 +54,8 @@
     "game": "Oyın"
   },
   "home": {
-    "heroKicker": "Cifrlı tariyx arxivi",
+    "heroKicker": "Muǵallimler ushın qolaylı platforma",
     "heroTitle": "Hár bir sabaqtı tariyxıy sayaxatqa aylandırıń",
-    "heroText": "5–11-klasslar ushın sabaq islenbeleri, prezentaciyalar, videolar, testler hám interaktiv oyınlar — barlıǵı bir jerde, qaraqalpaq, ózbek hám rus tillerinde.",
     "chooseGrade": "Klasstı tańlań",
     "chooseGradeText": "Hár bir klass oqıw baǵdarlamasına sáykes materiallar toplamı",
     "stats": {
@@ -1106,5 +1105,11 @@
     "req_rejected": "Biykarlandı",
     "edit": "Profildi redaktorlaw",
     "avatarPreview": "Aldın ala kóriniw. Súwretti qoyıw ushın «Saqlaw» túymesin basıń."
+  },
+  "footer": {
+    "admin": "Administrator",
+    "adminHint": "Sorawlar hám usınıslar ushın jazıń",
+    "channel": "Telegram kanalımız",
+    "channelHint": "Jańalıqlar hám jańa materiallar"
   }
 }
