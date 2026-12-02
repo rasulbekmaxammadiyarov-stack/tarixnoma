@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useAuth } from '@/auth/AuthContext';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { Bookmark, Check, ChevronDown, Copy, Phone, Send, Dices, FolderKanban, Home, Library, Menu, Plus, School, Search, ShieldCheck, Trophy, X } from 'lucide-react';
+import { ArrowUpRight, Bookmark, Check, ChevronDown, Copy, Phone, Send, Dices, FolderKanban, Home, Library, Menu, Plus, School, Search, ShieldCheck, Trophy, X } from 'lucide-react';
 import { useBooks } from '@/context/books';
 import BrandMark from './BrandMark';
 import { useI18n } from '@/i18n';
@@ -183,30 +183,16 @@ export default function Layout({ children }: { children: ReactNode }) {
       <footer className="print-hide relative mt-16 bg-[#0B0907] text-parchment/70">
         <Skyline className="pointer-events-none absolute inset-x-0 bottom-full h-20 w-full opacity-[.18]" fill="#1E293B" light="rgba(30,41,59,.25)" rim="rgba(180,83,9,.6)" />
         <div className="meander-light opacity-60" />
-        <div className="mx-auto grid max-w-[1440px] gap-6 px-4 py-8 text-sm sm:px-6 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)] md:items-center lg:px-8">
+        <div className="mx-auto grid max-w-[1440px] gap-6 px-4 py-8 text-sm sm:px-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] xl:items-center lg:px-8">
           <div className="flex flex-col gap-4">
             <p className="flex items-center gap-2.5"><BrandMark size={32} dark /><span><span className="font-crest font-bold text-bronze-light">{t('app.name')}</span> — {t('app.footer')}</span></p>
             <div><LangMenu up dark /></div>
           </div>
-          <a href={ADMIN_TELEGRAM_URL} target="_blank" rel="noopener noreferrer" data-footer-admin
-            className="group flex items-center gap-3 rounded-2xl border border-white/10 bg-white/5 px-4 py-3.5 transition hover:border-bronze-light/50 hover:bg-white/10">
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#229ED9] text-white"><Send size={18} className="-translate-x-px translate-y-px" /></span>
-            <span className="min-w-0">
-              <span className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-parchment/55">{t('footer.admin')}</span>
-              <span className="block truncate font-semibold text-parchment group-hover:text-bronze-light">@{ADMIN_TELEGRAM}</span>
-              <span className="block text-xs text-parchment/55">{t('footer.adminHint')}</span>
-            </span>
-          </a>
-          <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/5 px-4 py-3.5" data-footer-phone>
-            <a href={ADMIN_PHONE_URL} className="group flex min-w-0 flex-1 items-center gap-3" aria-label={`${t('footer.phone')}: ${ADMIN_PHONE}`}>
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-emerald-600 text-white"><Phone size={18} /></span>
-              <span className="min-w-0">
-                <span className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-parchment/55">{t('footer.phone')}</span>
-                <span className="tnum block select-all font-semibold tracking-wide text-parchment group-hover:text-bronze-light" data-footer-phone-number>{ADMIN_PHONE}</span>
-                <span className="block text-xs text-parchment/55">{t('footer.phoneHint')}</span>
-              </span>
-            </a>
-            <CopyButton text={ADMIN_PHONE} label={t('footer.copy')} done={t('footer.copied')} />
+          <div className="grid gap-4 md:grid-cols-2" data-footer-contacts>
+            <ContactCard href={ADMIN_TELEGRAM_URL} external data="admin" icon={<Send size={18} className="-translate-x-px translate-y-px" />} iconBg="bg-[#229ED9]"
+              label={t('footer.admin')} value={`@${ADMIN_TELEGRAM}`} hint={t('footer.adminHint')} action={<span className="grid h-8 w-8 place-items-center text-parchment/45" aria-hidden="true"><ArrowUpRight size={16} /></span>} />
+            <ContactCard href={ADMIN_PHONE_URL} data="phone" icon={<Phone size={18} />} iconBg="bg-emerald-600"
+              label={t('footer.phone')} value={ADMIN_PHONE} hint={t('footer.phoneHint')} action={<CopyButton text={ADMIN_PHONE} label={t('footer.copy')} done={t('footer.copied')} />} />
           </div>
         </div>
       </footer>
@@ -240,8 +226,28 @@ function CopyButton({ text, label, done }: { text: string; label: string; done: 
   return (
     <button type="button" title={ok ? done : label} aria-label={ok ? done : label} data-footer-copy
       onClick={() => { void navigator.clipboard?.writeText(text).then(() => setOk(true), () => {}); }}
-      className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-parchment/60 transition hover:bg-white/10 hover:text-parchment">
+      className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-parchment/60 transition hover:bg-white/10 hover:text-parchment">
       {ok ? <Check size={16} className="text-emerald-400" /> : <Copy size={16} />}
     </button>
+  );
+}
+
+/** Footer contact: the Telegram and phone cards share this, so both have exactly the same size and type. */
+function ContactCard({ href, external, data, icon, iconBg, label, value, hint, action }: {
+  href: string; external?: boolean; data: 'admin' | 'phone'; icon: ReactNode; iconBg: string; label: string; value: string; hint: string; action: ReactNode;
+}) {
+  return (
+    <div className="flex h-full min-h-[84px] min-w-0 items-center gap-2.5 rounded-2xl border border-white/10 bg-white/5 px-3.5 py-3.5 transition hover:border-bronze-light/50 hover:bg-white/10 sm:gap-3 sm:px-4" data-footer-card={data}>
+      <a href={href} {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})} className="group flex min-w-0 flex-1 items-center gap-3"
+        aria-label={`${label}: ${value}`} {...{ [`data-footer-${data}`]: '' }}>
+        <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-full text-white ${iconBg}`}>{icon}</span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-[11px] font-semibold uppercase tracking-[0.14em] text-parchment/55">{label}</span>
+          <span className="tnum block truncate text-[13px] font-semibold text-parchment min-[360px]:text-[14px] min-[400px]:text-[15px] group-hover:text-bronze-light" data-footer-value>{value}</span>
+          <span className="block truncate text-xs text-parchment/55">{hint}</span>
+        </span>
+      </a>
+      <span className="hidden shrink-0 min-[360px]:block">{action}</span>
+    </div>
   );
 }
