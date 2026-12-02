@@ -100,8 +100,8 @@ export default function HomePage() {
                 <div className="flex flex-1 flex-col items-center px-3 pb-5 pt-7 text-center">
                   <h3 className="text-xl font-semibold text-navy">{t('grade.label', { n: g })}</h3>
                   <p className="mt-1 min-h-[2.6em] font-display text-[13px] italic leading-snug text-navy-700">{t(`gradeEra.${g}`)}</p>
-                  <p className="tnum mt-1 text-[11px] font-medium uppercase tracking-wider" style={{ color: gt.accent }}>{tr(gt.span)}</p>
-                  <span className="tnum mt-3 rounded-full border border-parchment-300 bg-parchment-100 px-2.5 py-0.5 text-xs font-medium text-navy-700">{t('grade.materials', { n: countFor(g) })}</span>
+                  <p className="tnum mb-3 mt-1 text-[11px] font-medium uppercase leading-snug tracking-wider" style={{ color: gt.accent }} data-grade-span>{tr(gt.span)}</p>
+                  <span className="tnum mt-auto rounded-full border border-parchment-300 bg-parchment-100 px-2.5 py-0.5 text-xs font-medium text-navy-700">{t('grade.materials', { n: countFor(g) })}</span>
                 </div>
               </Link>
             );

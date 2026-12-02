@@ -27,11 +27,11 @@
   "gradeEra": {
     "5": "Tarixdan hikoyalar",
     "6": "Qadimgi dunyo",
-    "7": "Qadimgi va ilk örta asrlar",
-    "8": "Örta asrlar va Temuriylar",
-    "9": "Xonliklar davri va Yangi davr",
-    "10": "XIX–XX asr boşlari",
-    "11": "Eng yangi tarix va mustaqillik"
+    "7": "Ilk o'rta asrlar",
+    "8": "O'rta asrlar",
+    "9": "Yangi davr",
+    "10": "Yangi davr",
+    "11": "Eng yangi davr"
   },
   "track": {
     "all": "Barçasi",

@@ -50,9 +50,18 @@ describe('uzLatin', () => {
   });
 });
 
+describe('grade cards keep the author\'s Uzbek text verbatim', () => {
+  it('spans', () => {
+    expect(GRADE_THEMES[6].span.uz).toBe("ODAM PAYDO BO'LGAN DAVRDAN MILODIY 476-YILGACHA");
+    expect(GRADE_THEMES[11].span.uz).toBe('XX ASR OXIRI - XXI ASR');
+    expect((uz as Dict & { gradeEra: Dict }).gradeEra[7]).toBe("Ilk o'rta asrlar");
+  });
+});
+
 describe('built-in Uzbek text is in the updated alphabet', () => {
   it('uz.json (except the other languages’ endonyms)', () => {
-    const skip = new Set(['lang.kaa', 'lang.ru', 'files.lang_kaa', 'files.lang_ru', 'topics.placeholder_kaa', 'topics.placeholder_ru']);
+    // grade era names are kept verbatim as the author wrote them ("Ilk o'rta asrlar")
+    const skip = new Set(['lang.kaa', 'lang.ru', 'files.lang_kaa', 'files.lang_ru', 'topics.placeholder_kaa', 'topics.placeholder_ru', 'gradeEra.7', 'gradeEra.8']);
     // identifiers (TELEGRAM_ADMIN_CHAT_ID) and the loanword "chat" stay as written
     const plain = (v: string) => v.replace(/\b[A-Za-z0-9]+(?:_[A-Za-z0-9]+)+\b/g, '').replace(/\bchat\b/gi, '');
     const bad = flat(uz as Dict).filter(([k, v]) => !skip.has(k) && (OLD.test(plain(v)) || hasOldUz(v) || /[ñÑ]/.test(v)));
@@ -61,7 +70,8 @@ describe('built-in Uzbek text is in the updated alphabet', () => {
     expect((kaa as Dict & { lang: Dict }).lang.uz).toBe('Özbekça');
   });
   it('materials, games, grade themes, cities and topic lists', () => {
-    const all = uzTexts([builtinResources(), GAME_META, CATEGORY_LABEL, GRADE_THEMES, CITIES, builtinTopics()]);
+    // grade theme spans are shown verbatim as the author wrote them ("ODAM PAYDO BO'LGAN DAVRDAN ...")
+    const all = uzTexts([builtinResources(), GAME_META, CATEGORY_LABEL, CITIES, builtinTopics()]);
     expect(all.length).toBeGreaterThan(10000);
     const bad = all.filter((s) => hasOldUz(s) || /[OoGg][‘’'ʻʼ`]|[ñÑ]/.test(s)).slice(0, 5);
     expect(bad).toEqual([]);
