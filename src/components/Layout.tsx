@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useAuth } from '@/auth/AuthContext';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { Bookmark, ChevronDown, Megaphone, Send, Dices, FolderKanban, Home, Library, Menu, Plus, School, Search, ShieldCheck, Trophy, X } from 'lucide-react';
+import { Bookmark, Check, ChevronDown, Copy, Phone, Send, Dices, FolderKanban, Home, Library, Menu, Plus, School, Search, ShieldCheck, Trophy, X } from 'lucide-react';
 import { useBooks } from '@/context/books';
 import BrandMark from './BrandMark';
 import { useI18n } from '@/i18n';
@@ -12,7 +12,7 @@ import MaterialEditor from './editor/MaterialEditor';
 import UserMenu from './auth/UserMenu';
 import { Skyline } from './heritage/Monuments';
 import LangMenu from './LangMenu';
-import { ADMIN_TELEGRAM, ADMIN_TELEGRAM_URL, TELEGRAM_CHANNEL_URL } from '@/config/links';
+import { ADMIN_PHONE, ADMIN_PHONE_URL, ADMIN_TELEGRAM, ADMIN_TELEGRAM_URL } from '@/config/links';
 import SaveStatus from './SaveStatus';
 import PackDialog from './packs/PackDialog';
 import PackRunBar from './packs/PackRunBar';
@@ -197,14 +197,17 @@ export default function Layout({ children }: { children: ReactNode }) {
               <span className="block text-xs text-parchment/55">{t('footer.adminHint')}</span>
             </span>
           </a>
-          <a href={TELEGRAM_CHANNEL_URL} target="_blank" rel="noopener noreferrer" data-footer-channel
-            className="group flex items-center gap-3 rounded-2xl border border-white/10 bg-white/5 px-4 py-3.5 transition hover:border-bronze-light/50 hover:bg-white/10">
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-bronze text-white"><Megaphone size={18} /></span>
-            <span className="min-w-0">
-              <span className="block font-semibold text-parchment group-hover:text-bronze-light">{t('footer.channel')}</span>
-              <span className="block text-xs text-parchment/55">{t('footer.channelHint')}</span>
-            </span>
-          </a>
+          <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/5 px-4 py-3.5" data-footer-phone>
+            <a href={ADMIN_PHONE_URL} className="group flex min-w-0 flex-1 items-center gap-3" aria-label={`${t('footer.phone')}: ${ADMIN_PHONE}`}>
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-emerald-600 text-white"><Phone size={18} /></span>
+              <span className="min-w-0">
+                <span className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-parchment/55">{t('footer.phone')}</span>
+                <span className="tnum block select-all font-semibold tracking-wide text-parchment group-hover:text-bronze-light" data-footer-phone-number>{ADMIN_PHONE}</span>
+                <span className="block text-xs text-parchment/55">{t('footer.phoneHint')}</span>
+              </span>
+            </a>
+            <CopyButton text={ADMIN_PHONE} label={t('footer.copy')} done={t('footer.copied')} />
+          </div>
         </div>
       </footer>
 
@@ -227,5 +230,18 @@ export default function Layout({ children }: { children: ReactNode }) {
       {score.open && <ScoreboardPanel />}
       {canManage && editing && <MaterialEditor key={editing.mode === 'edit' ? editing.resource.id : 'new'} />}
     </div>
+  );
+}
+
+/** Copies a value (the admin's phone) and shows a tick for a moment. */
+function CopyButton({ text, label, done }: { text: string; label: string; done: string }) {
+  const [ok, setOk] = useState(false);
+  useEffect(() => { if (!ok) return; const id = window.setTimeout(() => setOk(false), 1600); return () => window.clearTimeout(id); }, [ok]);
+  return (
+    <button type="button" title={ok ? done : label} aria-label={ok ? done : label} data-footer-copy
+      onClick={() => { void navigator.clipboard?.writeText(text).then(() => setOk(true), () => {}); }}
+      className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-parchment/60 transition hover:bg-white/10 hover:text-parchment">
+      {ok ? <Check size={16} className="text-emerald-400" /> : <Copy size={16} />}
+    </button>
   );
 }

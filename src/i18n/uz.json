@@ -1109,7 +1109,9 @@
   "footer": {
     "admin": "Administrator",
     "adminHint": "Savol va takliflar uçun yozing",
-    "channel": "Telegram kanalimiz",
-    "channelHint": "Yangiliklar va yangi materiallar"
+    "phone": "Telefon",
+    "phoneHint": "Administrator bilan boğlaniş",
+    "copy": "Raqamni nusxalaş",
+    "copied": "Nusxalandi"
   }
 }

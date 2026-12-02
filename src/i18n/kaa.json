@@ -1109,7 +1109,9 @@
   "footer": {
     "admin": "Administrator",
     "adminHint": "Sorawlar hám usınıslar ushın jazıń",
-    "channel": "Telegram kanalımız",
-    "channelHint": "Jańalıqlar hám jańa materiallar"
+    "phone": "Telefon",
+    "phoneHint": "Administrator menen baylanısıw",
+    "copy": "Nomerdi kóshirip alıw",
+    "copied": "Kóshirildi"
   }
 }
