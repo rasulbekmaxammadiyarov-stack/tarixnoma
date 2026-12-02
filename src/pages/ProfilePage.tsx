@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Camera, Crown, KeyRound, Lock, Loader2, Mail, Phone, Save, Send, Trash2, UserRound } from 'lucide-react';
+import { Camera, Check, Crown, KeyRound, Lock, Loader2, Mail, Phone, Save, Send, Trash2, UserRound, X } from 'lucide-react';
 import { useI18n } from '@/i18n';
 import { useAuth } from '@/auth/AuthContext';
 import { AuthError } from '@/auth/localAdapter';
@@ -25,7 +25,9 @@ export default function ProfilePage() {
   const [avatarErr, setAvatarErr] = useState('');
   const [asking, setAsking] = useState<AccountRequest['kind'] | null>(null);
   const [requests, setRequests] = useState<AccountRequest[]>([]);
+  const [draft, setDraft] = useState<{ blob: Blob; url: string } | null>(null);  // chosen, not saved yet
   const file = useRef<HTMLInputElement>(null);
+  useEffect(() => () => { if (draft) URL.revokeObjectURL(draft.url); }, [draft]);
   const loadRequests = useCallback(async () => { try { setRequests(await myRequests()); } catch { /* ignore */ } }, [myRequests]);
   useEffect(() => { void loadRequests(); }, [loadRequests]);
   if (!user) return null;
@@ -35,12 +37,18 @@ export default function ProfilePage() {
     setAvatarErr('');
     const blob = await prepareAvatar(f);
     if (typeof blob === 'string') { setAvatarErr(t(`profile.avatar_${blob}`, { mb: AVATAR_MAX_MB })); return; }
+    setDraft({ blob, url: URL.createObjectURL(blob) });
+  };
+  const saveAvatar = async () => {
+    if (!draft) return;
+    const { blob } = draft;
     setBusy('avatar');
     try {
       const old = user.avatarPath;
       const path = await uploadAvatar(user.id, blob);
       await updateMyProfile({ phone: user.phone ?? '', avatarPath: path });
       if (old && old !== path) void removeAvatarFile(old);
+      setDraft(null);
       toast(t('profile.avatarSaved'));
     } catch (e) { setAvatarErr(e instanceof Error && e.message === 'upload' ? t('profile.avatar_upload') : err(e)); } finally { setBusy(''); }
   };
@@ -91,14 +99,26 @@ export default function ProfilePage() {
           <div data-avatar-field>
             <p className="label">{t('profile.avatar')}</p>
             <div className="flex items-center gap-3">
-              <Avatar user={user} size={64} />
+              {draft
+                ? <img src={draft.url} alt="" width={64} height={64} className="h-16 w-16 rounded-full object-cover ring-2 ring-bronze" data-avatar-preview />
+                : <Avatar user={user} size={64} />}
+              {draft ? (
+                <div className="flex flex-wrap gap-2">
+                  <button className="btn-primary !py-1.5" disabled={!!busy} onClick={() => void saveAvatar()} data-avatar-save>
+                    {busy === 'avatar' ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />}{t('profile.save')}
+                  </button>
+                  <button className="btn-ghost !py-1.5" disabled={!!busy} onClick={() => setDraft(null)} data-avatar-cancel><X size={15} />{t('common.cancel')}</button>
+                </div>
+              ) : (
               <div className="flex flex-wrap gap-2">
                 <button className="btn-outline !py-1.5" disabled={!!busy} onClick={() => file.current?.click()} data-avatar-pick>
                   {busy === 'avatar' ? <Loader2 size={15} className="animate-spin" /> : <Camera size={15} />}{user.avatarPath ? t('profile.avatarChange') : t('profile.avatarUpload')}
                 </button>
                 {user.avatarPath && <button className="btn-ghost !py-1.5 text-red-800" disabled={!!busy} onClick={() => void removeAvatar()} data-avatar-remove><Trash2 size={15} />{t('common.delete')}</button>}
               </div>
+              )}
             </div>
+            {draft && <p className="mt-2 text-xs font-semibold text-bronze-dark" data-avatar-hint>{t('profile.avatarPreview')}</p>}
             <input ref={file} type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" className="hidden" data-avatar-input
               onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void pickAvatar(f); }} />
             <p className="mt-2 text-xs text-navy-500">{t('profile.avatarRules', { mb: AVATAR_MAX_MB })}</p>

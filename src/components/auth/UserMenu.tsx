@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Crown, LogOut, ShieldCheck, UserRound } from 'lucide-react';
+import { Crown, LogOut, ShieldCheck, UserPen } from 'lucide-react';
 import Avatar from './Avatar';
 import { useI18n } from '@/i18n';
 import { useAuth } from '@/auth/AuthContext';
@@ -38,15 +38,16 @@ export default function UserMenu() {
             </div>
           </div>
           <div className="mx-3 my-1 h-px bg-parchment-300" />
-          <Link role="menuitem" to="/profile" onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-semibold text-navy hover:bg-parchment-200" data-menu-profile>
-            <UserRound size={17} className="text-bronze" />{t('profile.title')}
-          </Link>
           {isAdmin && (
             <Link role="menuitem" to="/admin" onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-semibold text-navy hover:bg-parchment-200">
               <ShieldCheck size={17} className="text-bronze" />{t('admin.title')}
               {pending > 0 && <span className="tnum ml-auto rounded-full bg-amber-500 px-1.5 text-xs text-white">{pending}</span>}
             </Link>
           )}
+          <Link role="menuitem" to="/profile" onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-semibold text-navy hover:bg-parchment-200" data-menu-profile>
+            <UserPen size={17} className="text-bronze" />{t('profile.edit')}
+          </Link>
+          <div className="mx-3 my-1 h-px bg-parchment-300" />
           <button role="menuitem" onClick={() => { setOpen(false); void logout(); }} className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm font-semibold text-red-800 hover:bg-red-50">
             <LogOut size={17} />{t('auth.logout')}
           </button>

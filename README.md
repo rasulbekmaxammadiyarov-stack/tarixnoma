@@ -241,7 +241,7 @@ New project setup:
 ### Profiles: what users change themselves
 
 Run [`supabase/profile.sql`](supabase/profile.sql) after the other SQL files. Users (teachers) change only their
-**profile picture** (JPG/PNG/WEBP up to 5 MB, square-cropped to 512 px, private `avatars` bucket) and **phone**
+**profile picture** (JPG/PNG/WEBP up to 3 MB, square-cropped to 512 px, private `avatars` bucket) and **phone**
 (`+998 XX XXX XX XX`) — through `update_my_profile()`; there is no self-update policy on `profiles`, so role,
 status, tier, name and login stay out of reach. **E-mail / login and password** are changed only by an
 administrator: a trigger on `auth.users` refuses any e-mail or password change that does not come from

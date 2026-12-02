@@ -114,7 +114,7 @@ revoke execute on function public.guard_auth_user_change() from authenticated;
 
 -- avatars: private bucket, "<user id>/avatar-<time>.jpg"; a user writes only in their own folder
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('avatars', 'avatars', false, 5242880, array['image/jpeg', 'image/png', 'image/webp'])
+values ('avatars', 'avatars', false, 3145728, array['image/jpeg', 'image/png', 'image/webp'])
 on conflict (id) do update set public = false, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
 drop policy if exists "avatars read" on storage.objects;
 drop policy if exists "avatars insert" on storage.objects;

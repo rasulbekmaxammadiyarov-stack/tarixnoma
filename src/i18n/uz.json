@@ -1088,7 +1088,7 @@
     "phoneSaved": "Telefon raqami saqlandi",
     "save": "Saqlaş",
     "account": "Hisob ma’lumotlari",
-    "adminOnly": "Ism, e-mail / login va parol faqat administrator ruxsati bilan özgartiriladi. Özgartiriş kerak bölsa, sörov yuboring.",
+    "adminOnly": "E-mail, login va parol faqat administrator ruxsati bilan özgartiriladi (ism ham). Özgartiriş kerak bölsa, sörov yuboring.",
     "requestEmail": "E-mail / loginni özgartiriş sörovi",
     "requestPassword": "Parolni özgartiriş sörovi",
     "requestHint": "Sörov administratorga yuboriladi. U tasdiqlamagunça heç narsa özgarmaydi.",
@@ -1103,6 +1103,8 @@
     "kind_password": "Parol",
     "req_pending": "Kutilmoqda",
     "req_approved": "Tasdiqlandi",
-    "req_rejected": "Rad etildi"
+    "req_rejected": "Rad etildi",
+    "edit": "Profilni tahrirlaş",
+    "avatarPreview": "Oldindan köriniş. Rasmni qöyiş uçun «Saqlaş» tugmasini bosing."
   }
 }

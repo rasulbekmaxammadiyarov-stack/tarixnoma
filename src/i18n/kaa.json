@@ -1088,7 +1088,7 @@
     "phoneSaved": "Telefon nomeri saqlandı",
     "save": "Saqlaw",
     "account": "Esap maǵlıwmatları",
-    "adminOnly": "Atı, e-mail / login hám parol tek administrator ruxsatı menen ózgertiledi. Ózgertiw kerek bolsa, soraw jiberiń.",
+    "adminOnly": "E-mail, login hám parol tek administrator ruxsatı menen ózgertiledi (atı da). Ózgertiw kerek bolsa, soraw jiberiń.",
     "requestEmail": "E-mail / logindi ózgertiw sorawı",
     "requestPassword": "Paroldi ózgertiw sorawı",
     "requestHint": "Soraw administratorǵa jiberiledi. Ol tastıyıqlamaǵansha hesh nárse ózgermeydi.",
@@ -1103,6 +1103,8 @@
     "kind_password": "Parol",
     "req_pending": "Kútilmekte",
     "req_approved": "Tastıyıqlandı",
-    "req_rejected": "Biykarlandı"
+    "req_rejected": "Biykarlandı",
+    "edit": "Profildi redaktorlaw",
+    "avatarPreview": "Aldın ala kóriniw. Súwretti qoyıw ushın «Saqlaw» túymesin basıń."
   }
 }

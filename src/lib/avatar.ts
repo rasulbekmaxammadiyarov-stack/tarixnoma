@@ -6,7 +6,7 @@ import { supabase } from './supabase';
  * browser. Cloud: private bucket "avatars/<user id>/avatar-<time>.jpg" (short signed URLs).
  * Local demo: a small data URL kept with the account.
  */
-export const AVATAR_MAX_MB = 5;
+export const AVATAR_MAX_MB = 3;
 const SIDE = 512;
 export type AvatarError = 'type' | 'size' | 'empty' | 'broken';
 
