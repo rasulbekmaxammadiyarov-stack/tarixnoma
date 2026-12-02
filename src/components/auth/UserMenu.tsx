@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Crown, LogOut, ShieldCheck } from 'lucide-react';
+import { Crown, LogOut, ShieldCheck, UserRound } from 'lucide-react';
+import Avatar from './Avatar';
 import { useI18n } from '@/i18n';
 import { useAuth } from '@/auth/AuthContext';
 
@@ -22,8 +23,8 @@ export default function UserMenu() {
   return (
     <div className="relative" ref={ref}>
       <button onClick={() => setOpen((v) => !v)} aria-haspopup="menu" aria-expanded={open} aria-label={`${t('auth.account')}: ${user.name}`}
-        className="relative grid h-10 w-10 place-items-center rounded-full bg-navy font-crest text-sm font-bold text-bronze-light ring-2 ring-bronze/40 transition hover:ring-bronze">
-        {initials || '?'}
+        className="relative grid h-10 w-10 place-items-center rounded-full ring-2 ring-bronze/40 transition hover:ring-bronze" data-initials={initials}>
+        <Avatar user={user} size={40} />
         {pending > 0 && <span className="tnum absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full border-2 border-parchment bg-amber-500 px-1 text-[10px] text-white">{pending}</span>}
       </button>
       {open && (
@@ -37,6 +38,9 @@ export default function UserMenu() {
             </div>
           </div>
           <div className="mx-3 my-1 h-px bg-parchment-300" />
+          <Link role="menuitem" to="/profile" onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-semibold text-navy hover:bg-parchment-200" data-menu-profile>
+            <UserRound size={17} className="text-bronze" />{t('profile.title')}
+          </Link>
           {isAdmin && (
             <Link role="menuitem" to="/admin" onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-semibold text-navy hover:bg-parchment-200">
               <ShieldCheck size={17} className="text-bronze" />{t('admin.title')}

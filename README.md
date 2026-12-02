@@ -238,6 +238,17 @@ New project setup:
    `supabase functions deploy telegram-notify --no-verify-jwt` and
    `supabase functions deploy telegram-webhook --no-verify-jwt`.
 
+### Profiles: what users change themselves
+
+Run [`supabase/profile.sql`](supabase/profile.sql) after the other SQL files. Users (teachers) change only their
+**profile picture** (JPG/PNG/WEBP up to 5 MB, square-cropped to 512 px, private `avatars` bucket) and **phone**
+(`+998 XX XXX XX XX`) — through `update_my_profile()`; there is no self-update policy on `profiles`, so role,
+status, tier, name and login stay out of reach. **E-mail / login and password** are changed only by an
+administrator: a trigger on `auth.users` refuses any e-mail or password change that does not come from
+`admin_set_email()` / `admin_set_password()`, so Supabase Auth's own *update user* call cannot be used either.
+Users send a request (*Mening profilim* → request), the admin approves or rejects it in the admin panel
+(a password request is approved with a temporary password that is copied for the admin to pass on).
+
 ### Telegram: new sign-ups with an approve button
 
 Two Edge Functions (shared logic in `supabase/functions/_shared/telegram.ts`, unit-tested):

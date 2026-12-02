@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { localAdapter } from './localAdapter';
 import { supabaseAdapter } from './supabaseAdapter';
 import { cloudEnabled } from '@/lib/supabase';
-import type { AuthSettings, Role, User } from './types';
+import type { AccountRequest, AuthSettings, Role, User } from './types';
 import type { EndReason } from '@/lib/security';
 
 /** Supabase (shared cloud accounts) when configured at build time, otherwise the local demo backend. */
@@ -37,6 +37,13 @@ interface AuthValue {
   deleteUser: (id: string) => Promise<void>;
   resetPassword: (id: string, password: string) => Promise<void>;
   saveSettings: (s: AuthSettings) => Promise<void>;
+  /** own phone + picture (what users may change themselves) */
+  updateMyProfile: (p: { phone: string; avatarPath: string }) => Promise<void>;
+  requestChange: (kind: AccountRequest['kind'], value: string, note: string) => Promise<void>;
+  myRequests: () => Promise<AccountRequest[]>;
+  listRequests: () => Promise<AccountRequest[]>;
+  resolveRequest: (id: string, approve: boolean, tempPassword?: string) => Promise<void>;
+  adminUpdateProfile: (id: string, p: { name: string; phone: string; email: string }) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthValue | null>(null);
@@ -102,6 +109,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     deleteUser: async (id) => { await adapter.deleteUser(id); await refreshUsers(); },
     resetPassword: (id, password) => adapter.resetPassword(id, password),
     // optimistic: the switch moves at once and rolls back if the server refuses
+    updateMyProfile: async (p) => { setUser(await adapter.updateMyProfile(p)); },
+    requestChange: (kind, value, note) => adapter.requestChange(kind, value, note),
+    myRequests: () => adapter.myRequests(),
+    listRequests: () => adapter.listRequests(),
+    resolveRequest: async (id, approve, tempPassword) => { await adapter.resolveRequest(id, approve, tempPassword); await refreshUsers(); },
+    adminUpdateProfile: async (id, p) => {
+      await adapter.adminUpdateProfile(id, p);
+      await refreshUsers();
+      if (id === user?.id) setUser(await adapter.current());
+    },
     saveSettings: async (s) => { const prev = settings; setSettings(s); try { await adapter.saveSettings(s); } catch (e) { setSettings(prev); throw e; } },
   }), [ready, user, needsSetup, settings, isAdmin, users, refreshUsers, endNotice]);
 

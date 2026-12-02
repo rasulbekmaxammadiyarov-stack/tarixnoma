@@ -1,4 +1,4 @@
-import type { AuthAdapter, AuthSettings, LoginResult, StoredUser, User } from './types';
+import type { AccountRequest, AuthAdapter, AuthSettings, LoginResult, StoredUser, User } from './types';
 
 /*
  * Local (single-browser) auth backend for demos and offline use.
@@ -9,6 +9,8 @@ import type { AuthAdapter, AuthSettings, LoginResult, StoredUser, User } from '.
 const USERS = 'tarixnoma.users';
 const SESSION = 'tarixnoma.session';
 const SETTINGS = 'tarixnoma.authSettings';
+const REQUESTS = 'tarixnoma.accountRequests';
+const PHONE = /^\+998[0-9]{9}$/;
 
 const read = <T,>(k: string, fb: T): T => { try { const r = localStorage.getItem(k); return r ? (JSON.parse(r) as T) : fb; } catch { return fb; } };
 const write = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* ignore */ } };
@@ -28,7 +30,7 @@ function newSalt() {
   return [...a].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-export type AuthErrorCode = 'exists' | 'weak' | 'notfound' | 'lastAdmin' | 'email' | 'confirm' | 'rate' | 'badCode' | 'unknown';
+export type AuthErrorCode = 'exists' | 'weak' | 'notfound' | 'lastAdmin' | 'email' | 'confirm' | 'rate' | 'badCode' | 'phone' | 'tooMany' | 'forbidden' | 'unknown';
 export class AuthError extends Error { constructor(public code: AuthErrorCode) { super(code); } }
 
 export const localAdapter: AuthAdapter = {
@@ -103,4 +105,48 @@ export const localAdapter: AuthAdapter = {
 
   async getSettings() { return read<AuthSettings>(SETTINGS, { paidMode: false }); },
   async saveSettings(s) { write(SETTINGS, s); },
+
+  async updateMyProfile({ phone, avatarPath }) {
+    const me = await this.current();
+    if (!me) throw new AuthError('forbidden');
+    if (phone && !PHONE.test(phone)) throw new AuthError('phone');
+    const list = users();
+    const u = list.find((x) => x.id === me.id)!;
+    u.phone = phone || undefined; u.avatarPath = avatarPath || undefined;
+    saveUsers(list);
+    return strip(u);
+  },
+  async requestChange(kind, value, note) {
+    const me = await this.current();
+    if (!me) throw new AuthError('forbidden');
+    const v = value.trim().toLowerCase();
+    if (kind === 'email' && !v) throw new AuthError('email');
+    const all = read<AccountRequest[]>(REQUESTS, []);
+    if (all.filter((r) => r.userId === me.id && r.status === 'pending').length >= 3) throw new AuthError('tooMany');
+    write(REQUESTS, [{ id: uid(), userId: me.id, kind, newValue: kind === 'email' ? v : undefined, note: note.slice(0, 300), status: 'pending', createdAt: Date.now() }, ...all]);
+  },
+  async myRequests() { const me = await this.current(); return read<AccountRequest[]>(REQUESTS, []).filter((r) => r.userId === me?.id); },
+  async listRequests() { return read<AccountRequest[]>(REQUESTS, []); },
+  async resolveRequest(id, approve, tempPassword) {
+    const all = read<AccountRequest[]>(REQUESTS, []);
+    const r = all.find((x) => x.id === id);
+    if (!r || r.status !== 'pending') throw new AuthError('unknown');
+    if (approve) {
+      if (r.kind === 'email') await this.adminUpdateProfile(r.userId, { ...(() => { const u = users().find((x) => x.id === r.userId)!; return { name: u.name, phone: u.phone ?? '' }; })(), email: r.newValue! });
+      else await this.resetPassword(r.userId, tempPassword ?? '');
+    }
+    r.status = approve ? 'approved' : 'rejected'; r.resolvedAt = Date.now();
+    write(REQUESTS, all);
+  },
+  async adminUpdateProfile(id, { name, phone, email }) {
+    if (phone && !PHONE.test(phone)) throw new AuthError('phone');
+    const list = users();
+    const login = norm(email);
+    if (!login) throw new AuthError('email');
+    if (list.some((x) => x.id !== id && x.login === login)) throw new AuthError('exists');
+    const u = list.find((x) => x.id === id);
+    if (!u) throw new AuthError('notfound');
+    u.name = name.trim() || u.name; u.phone = phone || undefined; u.login = login;
+    saveUsers(list);
+  },
 };

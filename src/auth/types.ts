@@ -12,6 +12,21 @@ export interface User {
   tier: Tier;
   createdAt: number;
   approvedAt?: number;
+  /** +998XXXXXXXXX — set by the user */
+  phone?: string;
+  /** profile picture: storage path (cloud) or data URL (local demo) — set by the user */
+  avatarPath?: string;
+}
+/** A user's request to change e-mail/login or password; an administrator approves or rejects it. */
+export interface AccountRequest {
+  id: string;
+  userId: string;
+  kind: 'email' | 'password';
+  newValue?: string;
+  note: string;
+  status: 'pending' | 'approved' | 'rejected';
+  createdAt: number;
+  resolvedAt?: number;
 }
 /** Stored record (local adapter only): never exported or shown. */
 export interface StoredUser extends User { salt: string; hash: string }
@@ -49,6 +64,15 @@ export interface AuthAdapter {
   resetPassword(id: string, password: string): Promise<void>;
   getSettings(): Promise<AuthSettings>;
   saveSettings(s: AuthSettings): Promise<void>;
+  /** own phone + profile picture (the only fields users change themselves) */
+  updateMyProfile(p: { phone: string; avatarPath: string }): Promise<User>;
+  /** ask an administrator to change e-mail/login or password */
+  requestChange(kind: AccountRequest['kind'], value: string, note: string): Promise<void>;
+  myRequests(): Promise<AccountRequest[]>;
+  /** admin */
+  listRequests(): Promise<AccountRequest[]>;
+  resolveRequest(id: string, approve: boolean, tempPassword?: string): Promise<void>;
+  adminUpdateProfile(id: string, p: { name: string; phone: string; email: string }): Promise<void>;
   /** why the last check found this device signed out by the system (once), if it did */
   takeEnded?(): import('@/lib/security').EndReason | null;
 }

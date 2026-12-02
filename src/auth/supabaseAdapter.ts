@@ -1,7 +1,7 @@
 import type { AuthError as SbAuthError, PostgrestError } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
-import { AuthError } from './localAdapter';
-import type { AuthAdapter, LoginResult, Role, Status, Tier, User } from './types';
+import { AuthError, type AuthErrorCode } from './localAdapter';
+import type { AccountRequest, AuthAdapter, LoginResult, Role, Status, Tier, User } from './types';
 import { sessionApi, type EndReason } from '@/lib/security';
 
 /** set when the start-up check finds this device was replaced / reset by an admin */
@@ -18,11 +18,17 @@ const sb = () => {
   return supabase;
 };
 
-interface ProfileRow { id: string; name: string; login: string; role: Role; status: Status; tier: Tier; created_at: string; approved_at: string | null }
+interface ProfileRow { id: string; name: string; login: string; role: Role; status: Status; tier: Tier; created_at: string; approved_at: string | null; phone?: string | null; avatar_path?: string | null }
 const toUser = (p: ProfileRow): User => ({
   id: p.id, name: p.name, login: p.login, role: p.role, status: p.status, tier: p.tier,
   createdAt: Date.parse(p.created_at), approvedAt: p.approved_at ? Date.parse(p.approved_at) : undefined,
+  phone: p.phone ?? undefined, avatarPath: p.avatar_path ?? undefined,
 });
+interface RequestRow { id: number; user_id: string; kind: AccountRequest['kind']; new_value: string | null; note: string; status: AccountRequest['status']; created_at: string; resolved_at: string | null }
+const toRequest = (r: RequestRow): AccountRequest => ({ id: String(r.id), userId: r.user_id, kind: r.kind, newValue: r.new_value ?? undefined, note: r.note, status: r.status, createdAt: Date.parse(r.created_at), resolvedAt: r.resolved_at ? Date.parse(r.resolved_at) : undefined });
+/** database function errors → app error codes */
+const RPC_ERRORS: Record<string, AuthErrorCode> = { phone: 'phone', email: 'email', exists: 'exists', too_many: 'tooMany', forbidden: 'forbidden', weak: 'weak' };
+const rpcError = (e: { message?: string }) => new AuthError(RPC_ERRORS[e.message ?? ''] ?? 'unknown');
 const email = (login: string) => login.trim().toLowerCase();
 
 /** Translate Supabase errors into the app's error codes. */
@@ -175,5 +181,45 @@ export const supabaseAdapter: AuthAdapter = {
       ...(s.maxSwitchesDay ? { max_switches_day: s.maxSwitchesDay } : {}), ...(s.maxSwitchesHour ? { max_switches_hour: s.maxSwitchesHour } : {}),
     }).eq('id', 1);
     if (error) throw mapAuthError(error);
+  },
+
+  async updateMyProfile({ phone, avatarPath }) {
+    const client = sb();
+    const { error } = await client.rpc('update_my_profile', { p_phone: phone || null, p_avatar_path: avatarPath || null });
+    if (error) throw rpcError(error);
+    const me = (await client.auth.getUser()).data.user;
+    const u = me ? await profile(me.id) : null;
+    if (!u) throw new AuthError('unknown');
+    return u;
+  },
+  async requestChange(kind, value, note) {
+    const { error } = await sb().rpc('request_account_change', { p_kind: kind, p_value: value || null, p_note: note });
+    if (error) throw rpcError(error);
+  },
+  async myRequests() {
+    const me = (await sb().auth.getUser()).data.user;
+    if (!me) return [];
+    const { data, error } = await sb().from('account_requests').select('*').eq('user_id', me.id).order('created_at', { ascending: false }).limit(20);
+    if (error) throw rpcError(error);
+    return (data as RequestRow[]).map(toRequest);
+  },
+  async listRequests() {
+    const { data, error } = await sb().from('account_requests').select('*').order('created_at', { ascending: false }).limit(100);
+    if (error) throw rpcError(error);
+    return (data as RequestRow[]).map(toRequest);
+  },
+  async resolveRequest(id, approve, tempPassword) {
+    const { error } = await sb().rpc('admin_resolve_request', { p_id: Number(id), p_approve: approve, p_temp_password: tempPassword ?? null });
+    if (error) throw rpcError(error);
+  },
+  async adminUpdateProfile(id, { name, phone, email: newEmail }) {
+    const client = sb();
+    const { data: cur } = await client.from('profiles').select('login').eq('id', id).maybeSingle<{ login: string }>();
+    const { error } = await client.from('profiles').update({ name: name.trim(), phone: phone || null }).eq('id', id);
+    if (error) throw rpcError(error.code === '23514' ? { message: 'phone' } : error);
+    if (cur && email(newEmail) !== cur.login) {
+      const { error: e2 } = await client.rpc('admin_set_email', { target: id, new_email: email(newEmail) });
+      if (e2) throw rpcError(e2);
+    }
   },
 };
