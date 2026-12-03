@@ -11,8 +11,9 @@ export const BUCKET = 'materials';
 
 /** Allowed extensions and maximum size per kind (the bucket enforces 50 MB as well). */
 export const FILE_RULES: Record<FileKind, { exts: string[]; maxMB: number }> = {
+  lesson: { exts: ['docx', 'doc'], maxMB: 30 },
   video: { exts: ['mp4', 'webm', 'mov'], maxMB: 50 },
-  slides: { exts: ['pdf', 'pptx', 'ppt'], maxMB: 50 },
+  slides: { exts: ['pptx', 'ppt'], maxMB: 50 },
   quiz: { exts: ['json', 'csv', 'xlsx', 'docx', 'doc'], maxMB: 10 },
 };
 const MIME: Record<string, string> = {
@@ -158,4 +159,14 @@ export function useFileUrl(ref?: FileRef | null) {
     return () => { live = false; };
   }, [ref?.key, ref?.store]); // eslint-disable-line react-hooks/exhaustive-deps
   return state;
+}
+
+/** Save a material file on the device under its original name (lesson plans only — see LessonViewer). */
+export async function downloadFile(ref: FileRef): Promise<void> {
+  const blob = new Blob([await fileBytes(ref)], { type: ref.mime || 'application/octet-stream' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = ref.name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }

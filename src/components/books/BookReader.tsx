@@ -3,7 +3,6 @@ import { useProtectedView } from '@/lib/security';
 import { ChevronLeft, ChevronRight, Download, Loader2, Maximize2, Minimize2, MoveHorizontal, StretchVertical, ZoomIn, ZoomOut } from 'lucide-react';
 import type { BookEntry } from '@/data/types';
 import { useI18n } from '@/i18n';
-import { useAuth } from '@/auth/AuthContext';
 import { bookBlob, bookSource } from '@/lib/bookFiles';
 import { openRange, type PdfDoc } from '@/lib/pdfRange';
 import { formatSize } from '@/lib/files';
@@ -12,11 +11,10 @@ import FileProblem from '../viewers/FileProblem';
 
 /**
  * In-site book reader: one page at a time on a canvas, loaded by byte ranges. No text layer (no
- * copying), no browser PDF toolbar (no save / print), right-click blocked; only admins can download.
+ * copying), no browser PDF toolbar (no print), right-click blocked. Everyone who may open a textbook can save it.
  */
 export default function BookReader({ book, onClose }: { book: BookEntry; onClose: () => void }) {
   const { t } = useI18n();
-  const { isAdmin } = useAuth();
   useProtectedView();
   const [doc, setDoc] = useState<PdfDoc | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -84,7 +82,8 @@ export default function BookReader({ book, onClose }: { book: BookEntry; onClose
     setDl('working');
     try {
       const blob = await bookBlob(book.file);
-      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = book.file.name; a.click();
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = book.file.name;
+      document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     } finally { setDl('idle'); }
   };
@@ -107,7 +106,7 @@ export default function BookReader({ book, onClose }: { book: BookEntry; onClose
             {fit === 'page' ? <MoveHorizontal size={16} /> : <StretchVertical size={16} />}<span className="hidden sm:inline">{t(fit === 'page' ? 'books.fitWidth' : 'books.fitPage')}</span>
           </button>
           <span className="flex-1" />
-          {isAdmin && <button className="btn-ghost !py-1.5" onClick={download} disabled={dl === 'working'} data-book-download>{dl === 'working' ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}{t('files.download')}</button>}
+          <button className="btn-outline !py-1.5" onClick={download} disabled={dl === 'working'} data-book-download>{dl === 'working' ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}{t('files.download')}</button>
           <button className="btn-outline !py-1.5" onClick={fs.toggle}>{fs.isFs ? <Minimize2 size={16} /> : <Maximize2 size={16} />}<span className="hidden sm:inline">{t('common.fullscreen')}</span></button>
         </div>
         {err ? <FileProblem code={err} /> : (

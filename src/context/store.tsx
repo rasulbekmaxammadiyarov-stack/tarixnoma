@@ -26,7 +26,7 @@ const ARCHIVE_KEY = 'tarixnoma.rosterArchive';
 /** cloud mode: last copy of the Supabase curriculum (never mixed with local defaults) */
 export const CLOUD_CACHE_KEY = 'tarixnoma.cloud.cache';
 const ARCHIVE_MAX = 60;
-const DB_VERSION = 6;
+const DB_VERSION = 7;
 const builtinCount = builtinResources().length;
 
 interface DbFile { app: 'tarixnoma'; version: number; savedAt: number; resources: Resource[]; bookmarks?: string[]; classes?: ClassGroup[]; packs?: LessonPack[]; rosterArchive?: RosterSnapshot[]; topics?: TopicEntry[] }
@@ -51,9 +51,17 @@ function loadInitial(): Resource[] {
   return [...legacy.map((r) => ({ ...r, custom: true })), ...builtinResources()];
 }
 
+/**
+ * Lesson plans and slides are uploaded files now (Word / PowerPoint). The old in-site samples — built-in
+ * lesson plans and slide decks without a file — are removed; materials somebody created stay.
+ */
+export const isOldSample = (r: Resource) => (r.type === 'lesson' || r.type === 'slides') && !!r.builtin && !r.file;
+
 /** Bring an older saved database up to date without touching the teacher's edits. */
 function migrate(list: Resource[], version = 2): Resource[] {
   if (version >= DB_VERSION) return list;
+  // v7: built-in lesson / slide samples go (files only from now on)
+  if (version < 7) list = list.filter((r) => !isOldSample(r));
   // v5/v6: untouched built-in materials get the Uzbek texts in the updated alphabet (v6: ng kept as ng)
   if (version < 6) list = upgradeUz(list).list;
   const have = new Set(list.map((r) => r.id));
@@ -190,7 +198,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const { confirm, toast } = useDialog();
   const { isAdmin } = useAuth();
   const { topics, replaceTopics } = useTopics();
-  const [resources, setResources] = useState<Resource[]>(() => (remoteMaterials ? upgradeUz(readJSON<Resource[]>(CLOUD_CACHE_KEY) ?? []).list : loadInitial()));
+  const [resources, setResources] = useState<Resource[]>(() => (remoteMaterials ? upgradeUz((readJSON<Resource[]>(CLOUD_CACHE_KEY) ?? []).filter((r) => !isOldSample(r))).list : loadInitial()));
   /** 'local' (no cloud), 'loading', 'synced' or 'error' — state of the Supabase materials table */
   const [cloud, setCloud] = useState<'local' | 'loading' | 'synced' | 'error'>(remoteMaterials ? 'loading' : 'local');
   /** run a cloud write; failures are reported (RLS refuses writes from non-admins) */
@@ -205,7 +213,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     let cancelled = false;
     (async () => {
       try {
-        const rows = await remoteMaterials.fetchAll();
+        let rows = await remoteMaterials.fetchAll();
         if (cancelled) return;
         if (rows.length) {
           // v4 games: the first admin login after the update adds them (once — never re-adds deleted ones)
@@ -216,6 +224,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             if (cancelled) return;
             setResources([...up.list, ...add]); setCloud('synced'); toast(t('remote.seeded', { n: add.length }));
             return;
+          }
+          // old built-in lesson / slide samples: hidden for everyone, the first admin visit deletes them
+          const old = rows.filter(isOldSample);
+          if (old.length) {
+            rows = rows.filter((r) => !isOldSample(r));
+            if (isAdmin) await remoteMaterials.removeMany(old.map((r) => r.id));
+            if (cancelled) return;
           }
           // untouched built-ins → updated Uzbek alphabet; the first admin visit saves it for everyone
           const up = upgradeUz(rows);

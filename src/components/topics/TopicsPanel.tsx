@@ -256,7 +256,8 @@ function TopicView({ topic, materials, subjectGames, nav, onEdit }: { topic: Top
       <div className="mt-4 space-y-7">
         {types.map((ty) => {
           const items = shown.filter((r) => r.type === ty);
-          if (nav.type === 'all' && items.length === 0 && !(ty === 'game' && subjectGames.length)) return null;
+          // admins always see the lesson-plan and slides sections, so ready files can be uploaded right into the topic
+          if (nav.type === 'all' && items.length === 0 && !(ty === 'game' && subjectGames.length) && !(canManage && (ty === 'lesson' || ty === 'slides'))) return null;
           return (
             <section key={ty} data-topic-section={ty}>
               <div className="mb-3 flex items-center gap-2">

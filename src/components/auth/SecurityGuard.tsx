@@ -12,8 +12,11 @@ import { deviceLabel, sessionApi, useProtectedCount, type EndReason } from '@/li
  *  - one active device: a replaced device is signed out within seconds (Realtime + 15 s check + on focus);
  *    the database refuses its data anyway (supabase/security.sql)
  *  - no copy / context menu / dragging / print / save / view-source / DevTools / capture shortcuts
- *  - protected content (materials, books) is hidden while the window is in the background, while DevTools
- *    seem open and right after a capture shortcut
+ *  - no text selection, no long-press menu (phones), no dragging of pictures / video / slides
+ *  - protected content (materials, books) is hidden while the window is in the background or being left
+ *    (blur, tab switch, app switcher, page hide / freeze), while DevTools seem open and right after a
+ *    capture shortcut; slides, videos and tests also carry the viewer's name as a faint watermark
+ * Downloads that are allowed (lesson plans, textbooks) are plain button clicks and are not affected.
  * A browser cannot stop operating-system screenshots or a phone camera.
  */
 export default function SecurityGuard() {
@@ -92,6 +95,8 @@ function CaptureGuard() {
       }
     };
     const stop = (e: Event) => { if (!editable(e.target)) e.preventDefault(); };
+    // phones: a long press selects text or opens "save image" — neither outside form fields
+    const select = (e: Event) => { if (!editable(e.target)) e.preventDefault(); };
     const drag = (e: DragEvent) => { const n = e.target as HTMLElement; if (n?.closest?.('img,video,svg,a,picture,canvas,iframe')) e.preventDefault(); };
     const keys = (e: KeyboardEvent) => {
       const k = e.key.toLowerCase(), code = e.code, mod = e.ctrlKey || e.metaKey;
@@ -107,6 +112,7 @@ function CaptureGuard() {
     document.addEventListener('copy', stop, true);
     document.addEventListener('cut', stop, true);
     document.addEventListener('contextmenu', stop, true);
+    document.addEventListener('selectstart', select, true);
     document.addEventListener('dragstart', drag, true);
     window.addEventListener('keydown', keys, true);
     window.addEventListener('keyup', keys, true);
@@ -116,6 +122,7 @@ function CaptureGuard() {
       document.removeEventListener('copy', stop, true);
       document.removeEventListener('cut', stop, true);
       document.removeEventListener('contextmenu', stop, true);
+      document.removeEventListener('selectstart', select, true);
       document.removeEventListener('dragstart', drag, true);
       window.removeEventListener('keydown', keys, true);
       window.removeEventListener('keyup', keys, true);
@@ -135,10 +142,18 @@ function CaptureGuard() {
     };
     const show = () => setShield((s) => (s === 'blur' ? null : s));
     const vis = () => (document.visibilityState === 'hidden' ? hide() : show());
+    // leaving at once (app switcher, page hide / freeze on phones): hide synchronously, before the snapshot
+    const leave = () => { if (countRef.current > 0) setShield((s) => (s === 'devtools' ? s : 'blur')); };
     window.addEventListener('blur', hide);
     window.addEventListener('focus', show);
     document.addEventListener('visibilitychange', vis);
-    return () => { window.removeEventListener('blur', hide); window.removeEventListener('focus', show); document.removeEventListener('visibilitychange', vis); };
+    window.addEventListener('pagehide', leave);
+    window.addEventListener('pageshow', show);
+    document.addEventListener('freeze', leave);
+    return () => {
+      window.removeEventListener('blur', hide); window.removeEventListener('focus', show); document.removeEventListener('visibilitychange', vis);
+      window.removeEventListener('pagehide', leave); window.removeEventListener('pageshow', show); document.removeEventListener('freeze', leave);
+    };
   }, []);
 
   // DevTools docked in the window: the page area shrinks while the window, zoom and full screen stay the same
@@ -163,6 +178,11 @@ function CaptureGuard() {
   }, []);
 
   const visible = shield === 'devtools' || (shield && count > 0);
+  // the media themselves are blurred too (not only covered), so a snapshot taken under the shield shows nothing
+  useEffect(() => {
+    document.documentElement.classList.toggle('shielded', !!visible);
+    return () => document.documentElement.classList.remove('shielded');
+  }, [visible]);
   return (
     <>
       {visible && createPortal(

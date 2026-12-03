@@ -5,7 +5,7 @@ import { ERAS, MAP_QUESTIONS } from './games';
 import { personSets, quoteSets, type SetKey } from './classroomGames';
 import { ruOf } from '@/i18n/ruContent';
 import {
-  GRADES, hasTracks, l, type Grade, type Lang, type HistEvent, type L, type LessonStage, type MCQ, type Resource, type Statement, type Topic, type Track, type WordItem,
+  GRADES, hasTracks, l, type Grade, type Lang, type HistEvent, type L, type MCQ, type Resource, type Statement, type Topic, type Track, type WordItem,
 } from './types';
 
 const tagFor: Record<Track, L> = {
@@ -19,39 +19,6 @@ export function yearLabel(year: number, lang: Lang) {
   return String(year);
 }
 export const eraOf = (e?: HistEvent): L | undefined => (e ? l(yearLabel(e.year, 'uz'), yearLabel(e.year, 'kaa'), yearLabel(e.year, 'ru')) : undefined);
-
-/* ── Default lesson-plan texts (also used as a template for new lesson plans) ── */
-export const DEFAULT_NOTES = uzLatinDeep(l(
-  'Darsni xarita va vaqt chizig‘i bilan boshlang. Asosiy sanalarni doskaga yozib, mavzu oxirida «Vaqt chizig‘i» o‘yini orqali mustahkamlang. Guruh ishida har bir guruhga bitta tayanch tushunchani tushuntirib berish vazifasini bering.',
-  'Sabaqtı karta hám waqıt sızıǵı menen baslań. Tiykarǵı sánelerdi taxtaǵa jazıp, tema aqırında «Waqıt sızıǵı» oyını arqalı bekkemleń. Topar jumısında hár bir toparǵa bir tayanısh túsinikti túsindirip beriw tapsırmasın beriń.',
-  'Начните урок с карты и ленты времени. Запишите основные даты на доске и закрепите тему игрой «Лента времени». В групповой работе дайте каждой группе задание объяснить одно ключевое понятие.',
-));
-export const DEFAULT_HOMEWORK = uzLatinDeep(l(
-  'Mavzuni o‘qish, 3 ta muhim sanani vaqt chizig‘iga joylashtirish va qisqa esse (5–7 gap) yozish.',
-  'Temanı oqıw, 3 áhmiyetli sáneni waqıt sızıǵına jaylastırıw hám qısqa esse (5–7 gáp) jazıw.',
-  'Прочитать тему, расположить 3 важные даты на ленте времени и написать короткое эссе (5–7 предложений).',
-));
-export const DEFAULT_EQUIPMENT = uzLatinDeep(l(
-  'Tarixiy xarita, proyektor, taqdimot, tarqatma kartochkalar',
-  'Tariyxıy karta, proektor, prezentaciya, tarqatpa kartochkalar',
-  'Историческая карта, проектор, презентация, раздаточные карточки',
-));
-const join = (items: L[], sep: string): L => l(items.map((x) => x.uz).join(sep), items.map((x) => x.kaa).join(sep), items.map(ruOf).join(sep));
-
-export function defaultStages(t?: Topic): LessonStage[] {
-  return uzLatinDeep(stagesOf(t));
-}
-function stagesOf(t?: Topic): LessonStage[] {
-  const blank = l('', '');
-  return [
-    { title: l('Tashkiliy qism', 'Shólkemlestiriw bólimi', 'Организационный момент'), min: 2, text: l('Salomlashish, davomatni aniqlash, darsga tayyorgarlik', 'Sálemlesiw, qatnasıwdı anıqlaw, sabaqqa tayarlıq', 'Приветствие, проверка посещаемости, подготовка к уроку') },
-    { title: l('Uy vazifasini tekshirish', 'Úy tapsırmasın tekseriw', 'Проверка домашнего задания'), min: 5, text: l('Savol-javob, o‘tgan mavzu bo‘yicha qisqa so‘rov', 'Soraw-juwap, ótken tema boyınsha qısqa soraw', 'Вопросы и ответы, краткий опрос по прошлой теме') },
-    { title: l('Yangi mavzu bayoni', 'Jańa temanı túsindiriw', 'Изложение новой темы'), min: 18, text: t ? join(t.points, ' · ') : blank },
-    { title: l('Mustahkamlash (guruhlarda ishlash)', 'Bekkemlew (toparlarda islew)', 'Закрепление (работа в группах)'), min: 12, text: t ? join(t.terms.map((x) => x.term), ', ') : blank },
-    { title: l('Baholash va yakun', 'Bahalaw hám juwmaq', 'Оценивание и итоги'), min: 5, text: t ? join(t.questions.map((x) => x.q), ' ') : blank },
-    { title: l('Uyga vazifa', 'Úyge tapsırma', 'Домашнее задание'), min: 3, text: DEFAULT_HOMEWORK },
-  ];
-}
 
 /** Build "which definition matches this term" questions from a topic's glossary. */
 function termQuestions(topic: Topic, pool: Topic[]): MCQ[] {
@@ -70,38 +37,11 @@ function termQuestions(topic: Topic, pool: Topic[]): MCQ[] {
   });
 }
 
-function slidesFor(t: Topic): Resource['slides'] {
-  return [
-    { title: t.title, bullets: [t.summary] },
-    { title: l('Dars rejasi', 'Sabaq rejesi', 'План урока'), bullets: t.points },
-    { title: l('Muhim sanalar', 'Áhmiyetli sáneler', 'Важные даты'), bullets: t.events.map((e) => l(`${yearLabel(e.year, 'uz')} — ${e.text.uz}`, `${yearLabel(e.year, 'kaa')} — ${e.text.kaa}`, `${yearLabel(e.year, 'ru')} — ${ruOf(e.text)}`)) },
-    { title: l('Tayanch tushunchalar', 'Tayanısh túsinikler', 'Ключевые понятия'), bullets: t.terms.map((x) => l(`${x.term.uz} — ${x.def.uz}`, `${x.term.kaa} — ${x.def.kaa}`, `${ruOf(x.term)} — ${ruOf(x.def)}`)) },
-    ...t.points.slice(0, 2).map((pt, i) => ({
-      title: l(`Asosiy g‘oya ${i + 1}`, `Tiykarǵı ideya ${i + 1}`, `Главная мысль ${i + 1}`),
-      bullets: [pt, l('Manba bilan ishlash: matndan dalil toping', 'Derek penen islew: tekstten dálil tabıń', 'Работа с источником: найдите доказательство в тексте')],
-    })),
-    { title: l('Muhokama uchun savollar', 'Talqılaw ushın sorawlar', 'Вопросы для обсуждения'), bullets: t.questions.map((x) => x.q) },
-    { title: l('Xulosa', 'Juwmaq', 'Итоги'), bullets: [t.summary, l('Uyga vazifa: mavzu bo‘yicha vaqt chizig‘i tuzing', 'Úyge tapsırma: tema boyınsha waqıt sızıǵın dúziń', 'Домашнее задание: составьте ленту времени по теме')] },
-  ];
-}
-
 function buildTopicResources(t: Topic): Resource[] {
   const pool = TOPICS.filter((x) => x.grade === t.grade);
   const base = { grade: t.grade, track: t.track, topicId: t.id, builtin: true, era: eraOf(t.events[0]) };
   const tags = [tagFor[t.track], ...t.terms.slice(0, 2).map((x) => x.term)];
   return [
-    {
-      ...base, id: `lesson-${t.id}`, type: 'lesson', title: t.title, description: t.summary, tags,
-      objectives: [
-        l(`O‘quvchilar «${t.title.uz}» mavzusidagi asosiy voqea va sanalarni biladi`, `Oqıwshılar «${t.title.kaa}» temasındaǵı tiykarǵı waqıyalar hám sánelerdi biledi`, `Ученики знают основные события и даты темы «${ruOf(t.title)}»`),
-        l('Tarixiy manbalar asosida sabab-oqibat bog‘liqliklarini tahlil qiladi', 'Tariyxıy deregler tiykarında sebep-aqıbet baylanısların analizleydi', 'Анализируют причинно-следственные связи на основе исторических источников'),
-        l('Tayanch tushunchalarni o‘z so‘zlari bilan izohlaydi', 'Tayanısh túsiniklerdi óz sózleri menen túsindiredi', 'Объясняют ключевые понятия своими словами'),
-        l('Milliy va umuminsoniy merosga hurmat tuyg‘usi shakllanadi', 'Milliy hám ulıwma insaniy mieraske húrmet sezimi qáliplesedi', 'Формируется уважение к национальному и общечеловеческому наследию'),
-      ],
-      stages: defaultStages(t), notes: DEFAULT_NOTES, homework: DEFAULT_HOMEWORK, equipment: DEFAULT_EQUIPMENT,
-      events: t.events, terms: t.terms,
-    },
-    { ...base, id: `slides-${t.id}`, type: 'slides', title: t.title, description: t.summary, tags, slides: slidesFor(t) },
     {
       ...base, id: `video-${t.id}`, type: 'video', title: t.title, durationMin: t.videoMin, tags, events: t.events,
       description: l(`Videodars: ${t.summary.uz}`, `Videosabaq: ${t.summary.kaa}`, `Видеоурок: ${ruOf(t.summary)}`),
@@ -271,10 +211,8 @@ export function haystack(r: Resource) {
   const add = (x?: L) => { if (x) parts.push(x.uz, x.kaa, ruOf(x)); };
   add(r.title); add(r.description); add(r.era); r.tags.forEach(add);
   if (r.file) parts.push(r.file.name, r.file.ext);
-  r.objectives?.forEach(add);
   r.events?.forEach((e) => { parts.push(String(Math.abs(e.year))); add(e.text); });
   r.terms?.forEach((x) => { add(x.term); add(x.def); });
-  r.slides?.forEach((s) => { add(s.title); s.bullets.forEach(add); });
   r.quiz?.mcq.forEach((q) => add(q.q));
   r.eras?.forEach((e) => add(e.name));
   r.persons?.forEach((p) => { add(p.answer); p.facts.forEach(add); });

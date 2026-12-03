@@ -18,8 +18,6 @@ interface AuthValue {
   isAdmin: boolean;
   /** create/edit/delete materials, export/import/reset, user management */
   canManage: boolean;
-  /** print, download, copy materials to the device */
-  canSave: boolean;
   /** access to a material of the given tier */
   canAccess: (tier?: 'free' | 'pro') => boolean;
   createAdmin: typeof adapter.createAdmin;
@@ -86,7 +84,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value = useMemo<AuthValue>(() => ({
     ready, backend: adapter.kind, user, needsSetup, settings, isAdmin,
     canManage: isAdmin,
-    canSave: isAdmin,
     canAccess: (tier) => isAdmin || !settings.paidMode || tier !== 'pro' || user?.tier === 'pro',
     createAdmin: async (input) => { const u = await adapter.createAdmin(input); setUser(u); setNeedsSetup(false); return u; },
     register: (input) => adapter.register(input),

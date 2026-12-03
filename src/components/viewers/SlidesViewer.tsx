@@ -1,19 +1,19 @@
 import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from 'react';
 import { useAuth } from '@/auth/AuthContext';
-import { ChevronLeft, ChevronRight, Download, ExternalLink, FileWarning, Grid3x3, Loader2, Maximize2, Minimize2, MonitorPlay, Play, Printer, ShieldCheck, X } from 'lucide-react';
-import type { Resource } from '@/data/types';
+import { useStore } from '@/context/store';
+import { ChevronLeft, ChevronRight, ExternalLink, FileWarning, Grid3x3, Loader2, Maximize2, Minimize2, MonitorPlay, Pencil, Play, ShieldCheck, X } from 'lucide-react';
+import type { Resource, Slide } from '@/data/types';
 import { useI18n } from '@/i18n';
-import { openPrint, slidesHtml } from '@/lib/export';
 import Modal, { useFullscreen } from '../Modal';
 import ResourceActions from '../ResourceActions';
 import FileProblem from './FileProblem';
+import Watermark from './Watermark';
 import { fileBytes, formatSize, useFileUrl } from '@/lib/files';
 import { readPptx } from '@/lib/pptx';
 import { cloudEnabled } from '@/lib/supabase';
 
 const PdfDeck = lazy(() => import('./PdfDeck'));
 
-type Slide = NonNullable<Resource['slides']>[number];
 
 function SlideFace({ s, i, total, big = false, thumb = false }: { s: Slide; i: number; total: number; big?: boolean; thumb?: boolean }) {
   const { tr } = useI18n();
@@ -42,19 +42,38 @@ function SlideFace({ s, i, total, big = false, thumb = false }: { s: Slide; i: n
   );
 }
 
+/** Slides = an uploaded PowerPoint file, shown only inside the site (no download, no print). */
 export default function SlidesViewer({ r, onClose }: { r: Resource; onClose: () => void }) {
   if (r.file?.kind === 'slides') return <FileSlides r={r} onClose={onClose} />;
-  return <DeckViewer r={r} slides={r.slides ?? []} onClose={onClose} />;
+  return <NoFile r={r} onClose={onClose} />;
+}
+
+function NoFile({ r, onClose }: { r: Resource; onClose: () => void }) {
+  const { t, tr } = useI18n();
+  const { canManage } = useAuth();
+  const { startEdit } = useStore();
+  return (
+    <Modal title={tr(r.title)} subtitle={`${t('grade.label', { n: r.grade })} · ${t('typeSingle.slides')}`} onClose={onClose} actions={<ResourceActions r={r} />}>
+      <div className="p-4 sm:p-6">
+        <div className="rounded-2xl border-2 border-dashed border-bronze/40 bg-bronze-pale/40 px-5 py-8 text-center" data-slides-nofile>
+          <FileWarning className="mx-auto text-bronze" size={32} />
+          <p className="mt-2 font-display text-lg text-navy">{t('files.slidesNoFile')}</p>
+          <p className="mt-1 text-sm text-navy-500">{t(canManage ? 'files.slidesNoFileAdmin' : 'lesson.noFileUser')}</p>
+          {canManage && <button className="btn-primary mt-4" onClick={() => startEdit(r)}><Pencil size={16} />{t('lesson.attach')}</button>}
+        </div>
+      </div>
+    </Modal>
+  );
 }
 
 /** Uploaded presentation: PDF → page viewer; PPTX → safe text view (+ optional Office Online); PPT → notice. */
 function FileSlides({ r, onClose }: { r: Resource; onClose: () => void }) {
   const { t, tr } = useI18n();
-  const { canSave } = useAuth();
   const file = r.file!;
   const [office, setOffice] = useState(false);
   const [text, setText] = useState<{ slides: Slide[] | null; err: string | null }>({ slides: null, err: null });
-  const dl = useFileUrl(canSave || office ? file : null);
+  // the file's address is only resolved for the Office viewer (there is no download link)
+  const dl = useFileUrl(office ? file : null);
 
   useEffect(() => {
     if (file.ext !== 'pptx') return;
@@ -68,13 +87,13 @@ function FileSlides({ r, onClose }: { r: Resource; onClose: () => void }) {
   }, [file.key]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const info = <span className="chip tnum">{file.ext.toUpperCase()} · {formatSize(file.size)}</span>;
-  const download = canSave && dl.url ? <a className="btn-ghost" href={dl.url} download={file.name}><Download size={16} />{t('files.download')}</a> : null;
   const officeBtn = cloudEnabled && file.store === 'cloud'
     ? <button className="btn-outline" onClick={() => setOffice((v) => !v)} aria-pressed={office}><MonitorPlay size={16} />{office ? t('files.safeView') : t('files.officeView')}</button> : null;
   const officeFrame = office && dl.url ? (
     <div className="p-4 sm:p-6">
       <p className="mb-2 flex items-start gap-2 text-xs text-navy-500"><ExternalLink size={14} className="mt-0.5 shrink-0" />{t('files.officeNote')}</p>
       <div className="relative aspect-video w-full overflow-hidden rounded-xl border border-parchment-300 bg-white">
+        <Watermark />
         <iframe className="absolute inset-0 h-full w-full" title={tr(r.title)} referrerPolicy="no-referrer" allowFullScreen
           src={`https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(dl.url)}`} />
       </div>
@@ -96,13 +115,13 @@ function FileSlides({ r, onClose }: { r: Resource; onClose: () => void }) {
   if (file.ext === 'pptx' && text.slides && !office) {
     return (
       <DeckViewer r={r} slides={text.slides} onClose={onClose}
-        tools={<>{officeBtn}{download}</>}
+        tools={officeBtn}
         banner={<p className="flex items-start gap-2 rounded-lg bg-bronze-pale px-3 py-2 text-sm text-bronze-dark" data-pptx-safe><ShieldCheck size={16} className="mt-0.5 shrink-0" />{t('files.pptxSafe')}</p>} />
     );
   }
   return (
     <Modal title={tr(r.title)} subtitle={`${t('grade.label', { n: r.grade })} · ${file.ext.toUpperCase()}`} onClose={onClose} size="xl" actions={<ResourceActions r={r} />}>
-      <div className="flex flex-wrap items-center gap-2 border-b border-parchment-300 bg-parchment-100/95 px-4 py-2.5 sm:px-6">{info}{officeBtn}{download}</div>
+      <div className="flex flex-wrap items-center gap-2 border-b border-parchment-300 bg-parchment-100/95 px-4 py-2.5 sm:px-6">{info}{officeBtn}</div>
       {officeFrame ?? (
         <div className="p-4 sm:p-6">
           {file.ext === 'pptx' && !text.err ? <div className="grid min-h-[30vh] place-items-center"><Loader2 className="animate-spin text-bronze" size={32} /></div>
@@ -121,8 +140,7 @@ function FileSlides({ r, onClose }: { r: Resource; onClose: () => void }) {
 }
 
 function DeckViewer({ r, slides, onClose, tools, banner }: { r: Resource; slides: Slide[]; onClose: () => void; tools?: ReactNode; banner?: ReactNode }) {
-  const { t, tr, lang } = useI18n();
-  const { canSave } = useAuth();
+  const { t, tr } = useI18n();
   const [cur, setCur] = useState(0);
   const [presenting, setPresenting] = useState(false);
   const fs = useFullscreen<HTMLDivElement>();
@@ -147,7 +165,7 @@ function DeckViewer({ r, slides, onClose, tools, banner }: { r: Resource; slides
     return (
       <div ref={fs.ref} className="fixed inset-0 z-[60] flex flex-col bg-navy-900">
         <div className="flex flex-1 items-center justify-center p-2 sm:p-6" onClick={() => go(1)}>
-          <div className="w-full max-w-[min(100%,calc((100vh-90px)*16/9))]"><SlideFace s={slides[cur]} i={cur} total={slides.length} big /></div>
+          <div className="relative w-full max-w-[min(100%,calc((100vh-90px)*16/9))]"><SlideFace s={slides[cur]} i={cur} total={slides.length} big /><Watermark /></div>
         </div>
         <div className="flex items-center justify-between gap-2 px-4 pb-3 text-parchment">
           <button className="rounded-lg p-2 hover:bg-white/10" onClick={() => go(-1)} aria-label={t('common.prev')}><ChevronLeft /></button>
@@ -168,7 +186,6 @@ function DeckViewer({ r, slides, onClose, tools, banner }: { r: Resource; slides
     <Modal title={tr(r.title)} subtitle={`${t('grade.label', { n: r.grade })} · ${t('common.slidesCount', { n: slides.length })}`} onClose={onClose} size="xl" actions={<ResourceActions r={r} />}>
       <div className="sticky top-0 z-10 flex flex-wrap gap-2 border-b border-parchment-300 bg-parchment-100/95 px-4 py-2.5 backdrop-blur sm:px-6">
         {slides.length > 0 && <button className="btn-gold" onClick={startPresenting}><Play size={16} />{t('slides.present')}</button>}
-        {canSave && slides.length > 0 && !r.file && <button className="btn-outline" onClick={() => openPrint(slidesHtml(r, tr, lang))}><Printer size={16} />{t('slides.printDeck')}</button>}
         {tools}
         {r.url && <a className="btn-outline" href={r.url} target="_blank" rel="noopener noreferrer"><ExternalLink size={16} />{t('common.open')}</a>}
       </div>
@@ -178,7 +195,7 @@ function DeckViewer({ r, slides, onClose, tools, banner }: { r: Resource; slides
       ) : (
         <div className="grid gap-4 p-4 sm:p-6 lg:grid-cols-[1fr_220px]">
           <div>
-            <div className="overflow-hidden rounded-lg border border-parchment-300 shadow-card"><SlideFace s={slides[cur]} i={cur} total={slides.length} /></div>
+            <div className="relative overflow-hidden rounded-lg border border-parchment-300 shadow-card"><SlideFace s={slides[cur]} i={cur} total={slides.length} /><Watermark /></div>
             <div className="mt-3 flex items-center justify-between">
               <button className="btn-outline" onClick={() => go(-1)} disabled={cur === 0}><ChevronLeft size={16} />{t('common.prev')}</button>
               <span className="font-crest text-sm text-navy-500">{t('slides.slide')} {cur + 1} / {slides.length}</span>

@@ -26,6 +26,12 @@ function make(db: SupabaseClient) { return {
       if (error) throw error;
     }
   },
+  async removeMany(ids: string[]) {
+    for (let i = 0; i < ids.length; i += 100) {
+      const { error } = await db.from('materials').delete().in('id', ids.slice(i, i + 100));
+      if (error) throw error;
+    }
+  },
   async remove(id: string) {
     const { error } = await db.from('materials').delete().eq('id', id);
     if (error) throw error;

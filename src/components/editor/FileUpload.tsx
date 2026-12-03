@@ -5,7 +5,7 @@ import { useI18n } from '@/i18n';
 import { FILE_RULES, acceptFor, formatSize, uploadFile, validateFile } from '@/lib/files';
 import { CSV_TEMPLATE, JSON_TEMPLATE, parseQuizFile, type ImportResult } from '@/lib/quizImport';
 
-const ICON = { video: Film, slides: Presentation, quiz: FileSpreadsheet } as const;
+const ICON = { lesson: FileText, video: Film, slides: Presentation, quiz: FileSpreadsheet } as const;
 
 /** Read a video's length (minutes) from the local file before uploading. */
 function videoMinutes(file: File): Promise<number | null> {

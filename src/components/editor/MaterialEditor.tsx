@@ -5,7 +5,6 @@ import { useStore } from '@/context/store';
 import { useDialog } from '@/context/dialog';
 import { CITIES } from '@/data/games';
 import { ruText } from '@/i18n/ruContent';
-import { DEFAULT_EQUIPMENT, DEFAULT_HOMEWORK, DEFAULT_NOTES, defaultStages } from '@/data/resources';
 import { GRADES, RESOURCE_TYPES, hasTracks, l, type ChoiceItem, type FileRef, type GameKind, type Grade, type L, type MCQ, type Resource, type ResourceType, type Track } from '@/data/types';
 import { CATEGORY_LABEL, GAME_CATEGORIES, GAME_META, META } from '@/data/gameMeta';
 import Modal from '../Modal';
@@ -27,13 +26,6 @@ const emptyChoice = (): ChoiceItem => ({ q: blank(), options: [blank(), blank()]
 
 function withTypeDefaults(d: Resource): Resource {
   const r = { ...d };
-  if (r.type === 'lesson') {
-    r.objectives ??= [];
-    r.stages ??= defaultStages();
-    r.notes ??= clone(DEFAULT_NOTES); r.homework ??= clone(DEFAULT_HOMEWORK); r.equipment ??= clone(DEFAULT_EQUIPMENT);
-    r.events ??= []; r.terms ??= [];
-  }
-  if (r.type === 'slides') r.slides ??= [{ title: blank(), bullets: [] }];
   if (r.type === 'video') { r.events ??= []; r.durationMin ??= 10; }
   if (r.type === 'quiz') r.quiz ??= { mcq: [emptyQ()], chrono: [] };
   if (r.type === 'game') {
@@ -86,11 +78,8 @@ const hasText = (v?: L) => !!v && !!(v.uz.trim() || v.kaa.trim() || v.ru?.trim()
 /** Drop empty rows so a half-filled form never produces broken materials. */
 function clean(r: Resource): Resource {
   const out = { ...r };
-  if (out.objectives) out.objectives = out.objectives.filter(hasText);
   if (out.events) out.events = out.events.filter((e) => hasText(e.text));
   if (out.terms) out.terms = out.terms.filter((x) => hasText(x.term));
-  if (out.stages) out.stages = out.stages.filter((s) => hasText(s.title) || hasText(s.text));
-  if (out.slides) out.slides = out.slides.filter((s) => hasText(s.title) || s.bullets.some(hasText));
   if (out.quiz) {
     out.quiz = {
       mcq: out.quiz.mcq.filter((q) => hasText(q.q) && q.options.filter(hasText).length >= 2).map((q) => {
@@ -131,7 +120,7 @@ export default function MaterialEditor() {
   const materialId = isEdit ? draft.id : newId;
   // files uploaded in this editing session (removed again if not kept)
   const sessionFiles = useRef<FileRef[]>([]);
-  const setFile = (ref: FileRef | undefined) => { if (ref) sessionFiles.current.push(ref); set({ file: ref }); };
+  const setFile = (ref: FileRef | undefined) => { if (ref) sessionFiles.current.push(ref); set({ file: ref }); setFileError(''); };
   /** after saving / cancelling: delete uploads that are not the material's file any more */
   const cleanupFiles = (kept?: FileRef) => {
     for (const f of sessionFiles.current) if (f.key !== kept?.key) void deleteFile(f);
@@ -139,6 +128,7 @@ export default function MaterialEditor() {
     sessionFiles.current = [];
   };
   const [error, setError] = useState('');
+  const [fileError, setFileError] = useState('');
   const set = (patch: Partial<Resource>) => setDraft((d) => ({ ...d, ...patch }));
   const dirty = JSON.stringify(draft) !== JSON.stringify(initial);
 
@@ -168,6 +158,11 @@ export default function MaterialEditor() {
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!hasText(draft.title)) { setError(t('upload.required')); document.getElementById('editor-title')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+    // lesson plans and slides are ready-made files (Word / PowerPoint) — there is no in-site builder
+    if ((draft.type === 'lesson' || draft.type === 'slides') && draft.file?.kind !== draft.type) {
+      setFileError(t(draft.type === 'lesson' ? 'files.needLessonFile' : 'files.needSlidesFile'));
+      document.querySelector('[data-file-field]')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); return;
+    }
     const now = Date.now();
     let r = clean(finalizeText(draft));
     r = {
@@ -203,7 +198,6 @@ export default function MaterialEditor() {
       </button>
     );
   };
-  const stagesTotal = (draft.stages ?? []).reduce((a, s) => a + (Number(s.min) || 0), 0);
 
   return (
     <Modal
@@ -315,42 +309,13 @@ export default function MaterialEditor() {
 
         {/* ── type-specific ── */}
         <Section title={`${t('editor.content')}: ${t(`tabs.${draft.type}`)}`}>
-          {draft.type === 'lesson' && (
+          {(draft.type === 'lesson' || draft.type === 'slides') && (
             <>
-              <BiLines label={t('editor.objectives')} value={draft.objectives ?? []} onChange={(objectives) => set({ objectives })} />
-              <ListEditor label={`${t('editor.stages')} · ${t('editor.totalMinutes', { n: stagesTotal })}`} items={draft.stages ?? []} onChange={(stages) => set({ stages })}
-                make={() => ({ title: blank(), min: 5, text: blank() })}
-                render={(s, setS) => (
-                  <div className="space-y-2">
-                    <div className="grid gap-2 sm:grid-cols-[1fr_96px]">
-                      <BiInput value={s.title} onChange={(title) => setS({ ...s, title })} placeholder={t('editor.stageTitle')} />
-                      <input type="number" min={0} className="input font-crest" value={s.min} onChange={(e) => setS({ ...s, min: Number(e.target.value) || 0 })} aria-label={t('editor.minutes')} title={t('editor.minutes')} />
-                    </div>
-                    <BiInput value={s.text} onChange={(text) => setS({ ...s, text })} placeholder={t('editor.stageText')} multiline rows={2} />
-                  </div>
-                )} />
-              <BiInput label={t('editor.notes')} value={draft.notes} onChange={(notes) => set({ notes })} multiline rows={3} />
-              <BiInput label={t('editor.equipment')} value={draft.equipment} onChange={(equipment) => set({ equipment })} />
-              <BiInput label={t('editor.homework')} value={draft.homework} onChange={(homework) => set({ homework })} multiline rows={2} />
-              <EventsEditor label={t('editor.events')} items={draft.events ?? []} onChange={(events) => set({ events })} />
-              <TermsEditor label={t('editor.terms')} items={draft.terms ?? []} onChange={(terms) => set({ terms })} />
+              <FileField kind={draft.type} value={draft.file?.kind === draft.type ? draft.file : undefined} materialId={materialId}
+                onUploaded={(ref) => setFile(ref)} onRemove={() => set({ file: undefined })} />
+              {fileError && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-red-700" role="alert" data-file-required>{fileError}</p>}
+              <p className="text-xs text-navy-500">{t(draft.type === 'lesson' ? 'files.lessonNote' : 'files.slidesNote')}</p>
             </>
-          )}
-
-          {draft.type === 'slides' && (
-            <FileField kind="slides" value={draft.file?.kind === 'slides' ? draft.file : undefined} materialId={materialId}
-              onUploaded={(ref) => setFile(ref)} onRemove={() => set({ file: undefined })} />
-          )}
-          {draft.type === 'slides' && <p className="text-xs text-navy-500">{t('files.orManualSlides')}</p>}
-          {draft.type === 'slides' && (
-            <ListEditor label={t('editor.slides')} addLabel={`${t('common.add')}: ${t('editor.slide')}`} items={draft.slides ?? []} onChange={(slides) => set({ slides })}
-              make={() => ({ title: blank(), bullets: [] })}
-              render={(s, setS, i) => (
-                <div className="space-y-2">
-                  <BiInput value={s.title} onChange={(title) => setS({ ...s, title })} placeholder={`${t('editor.slideTitle')} ${i + 1}`} />
-                  <BiLines label={t('editor.bullets')} value={s.bullets} onChange={(bullets) => setS({ ...s, bullets })} rows={3} />
-                </div>
-              )} />
           )}
 
           {draft.type === 'video' && (

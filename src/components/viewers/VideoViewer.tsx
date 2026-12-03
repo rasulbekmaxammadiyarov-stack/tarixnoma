@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { Download, ExternalLink, Film, Loader2, Search } from 'lucide-react';
+import { ExternalLink, Film, Loader2, Search } from 'lucide-react';
 import type { FileRef } from '@/data/types';
-import { useAuth } from '@/auth/AuthContext';
 import { formatSize, useFileUrl } from '@/lib/files';
 import FileProblem from './FileProblem';
+import Watermark from './Watermark';
 import type { Resource } from '@/data/types';
 import { useI18n } from '@/i18n';
 import { yearLabel } from '@/data/resources';
@@ -23,7 +23,6 @@ const isDirectVideo = (url?: string) => !!url && /\.(mp4|webm|ogg)(\?|$)/i.test(
  */
 function FileVideo({ file, title }: { file: FileRef; title: string }) {
   const { t } = useI18n();
-  const { canSave } = useAuth();
   const { url, error, loading } = useFileUrl(file);
   const [bad, setBad] = useState(false);
   if (loading) return <div className="absolute inset-0 grid place-items-center"><Loader2 className="animate-spin text-bronze-light" size={36} aria-label={t('files.loading')} /></div>;
@@ -31,11 +30,10 @@ function FileVideo({ file, title }: { file: FileRef; title: string }) {
   return (
     <>
       <video className="absolute inset-0 h-full w-full bg-black object-contain" src={url} controls playsInline preload="metadata" title={title} data-file-video
-        // non-admins: no download / speed / cast / picture-in-picture, no context menu, no dragging
-        controlsList={canSave ? undefined : 'nodownload noplaybackrate noremoteplayback'} disablePictureInPicture={!canSave} disableRemotePlayback={!canSave}
-        draggable={false} onContextMenu={(e) => { if (!canSave) e.preventDefault(); }} onError={() => setBad(true)} />
+        // view only, for everyone: no download / speed / cast / picture-in-picture, no context menu, no dragging
+        controlsList="nodownload noplaybackrate noremoteplayback" disablePictureInPicture disableRemotePlayback
+        draggable={false} onContextMenu={(e) => e.preventDefault()} onError={() => setBad(true)} />
       <span className="pointer-events-none absolute left-3 top-3 rounded bg-black/55 px-2 py-0.5 font-crest text-[11px] text-parchment/90">{file.ext.toUpperCase()} · {formatSize(file.size)}</span>
-      {canSave && <a className="absolute right-3 top-3 rounded-lg bg-black/55 p-2 text-parchment hover:bg-black/75" href={url} download={file.name} title={t('files.download')} aria-label={t('files.download')}><Download size={16} /></a>}
     </>
   );
 }
@@ -49,7 +47,8 @@ export default function VideoViewer({ r, onClose }: { r: Resource; onClose: () =
   return (
     <Modal title={tr(r.title)} subtitle={`${t('grade.label', { n: r.grade })} · ${r.durationMin ? `${r.durationMin} ${t('common.minutes')}` : t('typeSingle.video')}`} onClose={onClose} size="xl" dark allowFullscreen actions={<ResourceActions r={r} dark />}>
       <div className="p-3 sm:p-5">
-        <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-black">
+        <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-black" data-protected-media>
+          <Watermark dark />
           {r.file?.kind === 'video' ? <FileVideo file={r.file} title={tr(r.title)} /> : yt ? (
             <iframe className="absolute inset-0 h-full w-full" src={`https://www.youtube-nocookie.com/embed/${yt}?rel=0`} title={tr(r.title)}
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen />

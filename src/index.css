@@ -93,19 +93,20 @@
 /* ── Content protection for non-admin users (see components/auth/Protection.tsx) ── */
 html.protected body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 html.protected input, html.protected textarea, html.protected [contenteditable="true"] { -webkit-user-select: text; user-select: text; }
-html.protected img, html.protected svg, html.protected video { -webkit-user-drag: none; }
+html.protected img, html.protected svg, html.protected video, html.protected canvas { -webkit-user-drag: none; user-drag: none; }
+/* phones: no long-press callout ("save image", "copy", link preview) anywhere */
+html.protected, html.protected * { -webkit-touch-callout: none; }
+html.protected [data-protected-media], html.protected canvas, html.protected video { -webkit-user-select: none; user-select: none; }
+/* window being left / DevTools: protected media are blurred under the shield */
+html.protected.shielded [role="dialog"], html.protected.shielded [data-protected-media], html.protected.shielded canvas, html.protected.shielded video { filter: blur(24px) !important; }
 @media print {
   html.protected body > * { display: none !important; }
   html.protected body::before { content: attr(data-print-block); display: block; padding: 40mm 10mm; font: 600 16pt Georgia, serif; text-align: center; color: #1E293B; }
 }
 
-/* ── Print: dedicated hand-out sheets (lesson plan / quiz) ── */
-@media screen { .print-portal { display: none; } }
+/* ── Print (admins only — printing is blocked for everyone else above) ── */
 @media print {
-  @page { margin: 14mm 14mm 16mm; }
   html, body { background: #fff !important; }
-  body:has(> .print-portal) > *:not(.print-portal) { display: none !important; }
-  .print-portal { display: block !important; color: #1b1510; font-family: Georgia, 'Times New Roman', serif; }
   .print-hide { display: none !important; }
   .card, .frame { box-shadow: none !important; background-image: none !important; }
 }

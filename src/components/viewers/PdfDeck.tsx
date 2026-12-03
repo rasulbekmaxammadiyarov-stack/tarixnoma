@@ -1,24 +1,23 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Download, Loader2, Maximize2, Minimize2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Loader2, Maximize2, Minimize2 } from 'lucide-react';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url';
 import type { FileRef } from '@/data/types';
 import { useI18n } from '@/i18n';
-import { useAuth } from '@/auth/AuthContext';
-import { fileBytes, useFileUrl } from '@/lib/files';
+import { fileBytes } from '@/lib/files';
 import { useFullscreen } from '../Modal';
 import FileProblem from './FileProblem';
+import Watermark from './Watermark';
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
 type Doc = Awaited<ReturnType<typeof pdfjs.getDocument>['promise']>;
 
 /**
  * Uploaded PDF shown as a slide deck: one page at a time on a canvas (crisp at any size and in
- * full screen), arrows / keys to turn pages. No browser PDF toolbar, so no download for viewers.
+ * full screen), arrows / keys to turn pages. No browser PDF toolbar and no download (view only).
  */
 export default function PdfDeck({ file, title }: { file: FileRef; title: string }) {
   const { t } = useI18n();
-  const { canSave } = useAuth();
   const [doc, setDoc] = useState<Doc | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [page, setPage] = useState(1);
@@ -27,7 +26,6 @@ export default function PdfDeck({ file, title }: { file: FileRef; title: string 
   const box = useRef<HTMLDivElement>(null);
   const fs = useFullscreen<HTMLDivElement>();
   const [size, setSize] = useState({ w: 0, h: 0 });
-  const dl = useFileUrl(canSave ? file : null);
 
   useEffect(() => {
     let live = true; let loaded: Doc | null = null;
@@ -88,6 +86,7 @@ export default function PdfDeck({ file, title }: { file: FileRef; title: string 
     <div ref={fs.ref} className={`flex flex-col ${fs.isFs ? 'h-screen bg-[#0B0907] p-3' : ''}`} data-pdf-deck>
       <div ref={box} className={`relative flex items-center justify-center overflow-hidden rounded-xl bg-[#1A1612] ${fs.isFs ? 'flex-1' : 'min-h-[40vh]'}`}
         onContextMenu={(e) => e.preventDefault()}>
+        <Watermark dark />
         {!doc && <Loader2 className="animate-spin text-bronze-light" size={36} aria-label={t('files.loading')} />}
         <canvas ref={canvas} data-rendered={!rendering && doc ? page : undefined} className={`max-w-full select-none shadow-2xl transition-opacity ${rendering ? 'opacity-80' : 'opacity-100'}`} aria-label={`${title} — ${page} / ${pages}`} role="img" />
         {doc && (
@@ -101,7 +100,6 @@ export default function PdfDeck({ file, title }: { file: FileRef; title: string 
         <button className="btn-outline" onClick={() => go(-1)} disabled={page <= 1}><ChevronLeft size={16} />{t('common.prev')}</button>
         <span className="tnum font-crest text-sm" data-page>{t('files.page')} {page} / {pages || '…'}</span>
         <div className="flex items-center gap-2">
-          {canSave && dl.url && <a className="btn-ghost" href={dl.url} download={file.name}><Download size={16} />{t('files.download')}</a>}
           <button className="btn-outline" onClick={fs.toggle} aria-label={t('common.fullscreen')}>{fs.isFs ? <Minimize2 size={16} /> : <Maximize2 size={16} />}{t('common.fullscreen')}</button>
           <button className="btn-outline" onClick={() => go(1)} disabled={page >= pages}>{t('common.next')}<ChevronRight size={16} /></button>
         </div>

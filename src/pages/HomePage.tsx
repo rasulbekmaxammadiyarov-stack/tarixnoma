@@ -15,7 +15,7 @@ import { OPEN_GRADES_EVENT } from '@/components/Layout';
 import { MapTexture, Skyline, SunStone } from '@/components/heritage/Monuments';
 import { useDataActions } from '@/components/DataMenu';
 
-const FEATURED = ['lesson-g8-timurids', 'game-whoami-8-uzbekistan', 'quiz-g11-karakalpakstan', 'slides-g7-kushan-silk'];
+const FEATURED = ['video-g8-timurids', 'game-whoami-8-uzbekistan', 'quiz-g11-karakalpakstan', 'quiz-g7-kushan-silk'];
 
 export default function HomePage() {
   const { t, tr } = useI18n();

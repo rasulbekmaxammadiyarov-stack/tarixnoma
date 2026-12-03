@@ -79,7 +79,7 @@ describe('built-in Uzbek text is in the updated alphabet', () => {
     expect(all.filter((s) => /ng/.test(s)).length).toBeGreaterThan(1000);
   });
   it('Karakalpak and Russian stay as they were; Russian lookup still works', () => {
-    const r = builtinResources().find((x) => x.topicId === 'g5-sources' && x.type === 'lesson')!;
+    const r = builtinResources().find((x) => x.topicId === 'g5-sources' && x.type === 'video')!;
     expect(r.title.kaa).toContain('Tariyx');
     expect(r.title.uz).toBe('Tarix fani va tarixiy manbalar');
     const topic = builtinTopics().find((t) => t.id === 'g5-sources')!;

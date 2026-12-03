@@ -1,4 +1,4 @@
-import { Clock, Crown, Languages, Layers, ListChecks, Paperclip, PenLine, Sparkles, UserRound } from 'lucide-react';
+import { Clock, Crown, Languages, ListChecks, Paperclip, PenLine, Sparkles, UserRound } from 'lucide-react';
 import type { Resource } from '@/data/types';
 import { useI18n } from '@/i18n';
 import { useStore } from '@/context/store';
@@ -34,7 +34,6 @@ function Thumb({ r }: { r: Resource }) {
           : <span className="font-crest text-sm font-bold uppercase tracking-[0.2em] text-parchment/85">{t('grade.label', { n: r.grade })}</span>}
         <span className="flex gap-1">
           {r.file && <span className="chip tnum border-white/20 bg-black/40 text-parchment" data-file-badge><Paperclip size={12} />{r.file.ext.toUpperCase()}</span>}
-          {r.type === 'slides' && r.slides && !r.file && <span className="chip tnum border-white/20 bg-black/30 text-parchment"><Layers size={12} />{r.slides.length}</span>}
           {r.type === 'video' && r.durationMin && <span className="chip tnum border-white/20 bg-black/40 text-parchment"><Clock size={12} />{r.durationMin}:00</span>}
           {r.type === 'quiz' && r.quiz && <span className="chip tnum border-white/20 bg-black/30 text-parchment"><ListChecks size={12} />{r.quiz.mcq.length + (r.quiz.chrono?.length ? 1 : 0)}</span>}
         </span>

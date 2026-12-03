@@ -72,8 +72,8 @@ export const GAME_KINDS = [
 export type GameKind = (typeof GAME_KINDS)[number];
 
 export interface QuizData { mcq: MCQ[]; chrono?: HistEvent[] }
+/** Text of one slide (read from an uploaded .pptx for the safe in-site view). */
 export interface Slide { title: L; bullets: L[] }
-export interface LessonStage { title: L; min: number; text: L }
 export interface EraItem { id: string; name: L; period: string; clues: L[] }
 export interface MapQuestion { city: string; prompt: L }
 /** "Kim menman?" — facts are revealed one by one (most vague first). */
@@ -136,7 +136,7 @@ export interface BookEntry {
 }
 
 /** Kind of an uploaded material file. */
-export type FileKind = 'video' | 'slides' | 'quiz';
+export type FileKind = 'lesson' | 'video' | 'slides' | 'quiz';
 /**
  * An uploaded file attached to a material. The bytes live in Supabase Storage (cloud mode, private
  * bucket "materials", key "<material id>/<file>") or in this browser's IndexedDB (local mode);
@@ -147,7 +147,7 @@ export interface FileRef {
   name: string;
   size: number;
   mime: string;
-  /** lower-case extension without the dot: mp4, webm, mov, pdf, pptx, ppt, json, csv, xlsx */
+  /** lower-case extension without the dot: docx, doc, mp4, webm, mov, pptx, ppt (older: pdf), json, csv, xlsx */
   ext: string;
   kind: FileKind;
   store: 'cloud' | 'local';
@@ -215,7 +215,7 @@ export interface Resource {
   /** created by the teacher via the add form */
   custom?: boolean;
   url?: string;
-  /** uploaded file (video / slides / original test file) */
+  /** uploaded file: lesson plan (Word), slides (PowerPoint), video or the original test file */
   file?: FileRef;
   /** language of the material itself; undefined = all three languages */
   lang?: Lang;
@@ -224,14 +224,6 @@ export interface Resource {
   events?: HistEvent[];
   /** glossary (lesson) or matching game pairs */
   terms?: Term[];
-  /* lesson plan */
-  objectives?: L[];
-  stages?: LessonStage[];
-  notes?: L;
-  homework?: L;
-  equipment?: L;
-  /* slides */
-  slides?: Slide[];
   /* quiz */
   quiz?: QuizData;
   /* games */
