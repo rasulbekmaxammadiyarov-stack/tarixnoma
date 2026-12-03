@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Languages, ListPlus, Pencil, Save } from 'lucide-react';
+import { BookOpen, Languages, ListPlus, Pencil, Save } from 'lucide-react';
 import { booksFor, GRADES, type Book, type Grade, type Lang, type Text3, type TopicEntry } from '@/data/types';
 import { missingLangs } from '@/data/topicList';
 import { useI18n } from '@/i18n';
@@ -24,6 +24,7 @@ export default function TopicEditor({ initial, defaults, onClose }: { initial?: 
   const [book, setBook] = useState<Book>(initial?.book ?? defaults.book);
   const [title, setTitle] = useState<Text3>(initial ? { ...initial.title } : empty());
   const [desc, setDesc] = useState<Text3>(initial ? { ...initial.description } : empty());
+  const [page, setPage] = useState(initial?.bookPage ? String(initial.bookPage) : '');
   const [error, setError] = useState(false);
   const books = booksFor(grade);
   const missing = missingLangs(title);
@@ -32,7 +33,7 @@ export default function TopicEditor({ initial, defaults, onClose }: { initial?: 
     e.preventDefault();
     if (missing.length === 3) { setError(true); return; }
     const trim = (v: Text3): Text3 => ({ uz: v.uz.trim(), kaa: v.kaa.trim(), ru: v.ru.trim() });
-    saveTopic({ id: initial?.id, grade, book: books.includes(book) ? book : books[0], title: trim(title), description: trim(desc), ...(initial?.builtin ? { builtin: true } : {}) });
+    saveTopic({ id: initial?.id, grade, book: books.includes(book) ? book : books[0], title: trim(title), description: trim(desc), bookPage: Number(page) >= 1 ? Number(page) : undefined, ...(initial?.builtin ? { builtin: true } : {}) });
     toast(t(initial ? 'topics.saved' : 'topics.added'));
     onClose();
   };
@@ -55,6 +56,12 @@ export default function TopicEditor({ initial, defaults, onClose }: { initial?: 
             </select>
           </label>
         </div>
+
+        <label className="block">
+          <span className="label flex items-center gap-1.5"><BookOpen size={14} className="text-bronze" />{t('topics.bookPage')}</span>
+          <input className="input tnum !w-32" inputMode="numeric" placeholder="14" value={page} onChange={(e) => setPage(e.target.value.replace(/\D/g, '').slice(0, 4))} data-topic-page />
+          <span className="mt-1 block text-xs text-navy-500">{t('topics.bookPageHint')}</span>
+        </label>
 
         <fieldset>
           <legend className="label">{t('topics.titleField')} *</legend>

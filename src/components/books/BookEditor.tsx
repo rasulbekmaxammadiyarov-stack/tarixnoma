@@ -21,6 +21,8 @@ export default function BookEditor({ initial, defaults, onClose, onSaved }: { in
   const [author, setAuthor] = useState(initial?.author ?? '');
   const [year, setYear] = useState(initial?.year ?? '');
   const [desc, setDesc] = useState(initial?.description ?? '');
+  // which PDF page is the book's printed page 1 (stored as an offset); topic page badges open the right page with it
+  const [firstPage, setFirstPage] = useState(String((initial?.pageOffset ?? 0) + 1));
   const [file, setFile] = useState<File | null>(null);
   const [pages, setPages] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -86,7 +88,7 @@ export default function BookEditor({ initial, defaults, onClose, onSaved }: { in
     }
     const target = books.includes(book) ? book : books[0];
     const finalCover = cover.kind === 'new' ? newCover : cover.kind === 'removed' ? undefined : initial?.cover;
-    const saved = save({ id, grade, book: target, lang, title: title.trim(), author: author.trim() || undefined, year: year.trim() || undefined, description: desc.trim() || undefined, file: stored!, ...(finalCover ? { cover: finalCover } : {}) });
+    const saved = save({ id, grade, book: target, lang, title: title.trim(), author: author.trim() || undefined, year: year.trim() || undefined, description: desc.trim() || undefined, pageOffset: Math.max(-50, Math.min(500, (Number(firstPage) || 1) - 1)) || undefined, file: stored!, ...(finalCover ? { cover: finalCover } : {}) });
     // the old cover goes once the new state is saved
     if (initial?.cover && cover.kind !== 'keep') void deleteCover(initial.cover);
     // the replaced file is removed only after the new one is saved
@@ -126,6 +128,11 @@ export default function BookEditor({ initial, defaults, onClose, onSaved }: { in
           <label className="block"><span className="label">{t('books.author')}</span><input className="input" value={author} onChange={(e) => setAuthor(e.target.value)} disabled={!!progress} /></label>
           <label className="block"><span className="label">{t('books.year')}</span><input className="input tnum" value={year} onChange={(e) => setYear(e.target.value.slice(0, 20))} disabled={!!progress} /></label>
         </div>
+        <label className="block">
+          <span className="label">{t('books.firstPage')}</span>
+          <input className="input tnum !w-28" inputMode="numeric" value={firstPage} onChange={(e) => setFirstPage(e.target.value.replace(/\D/g, '').slice(0, 3))} disabled={!!progress} data-book-first-page />
+          <span className="mt-1 block text-xs text-navy-500">{t('books.firstPageHint')}</span>
+        </label>
         <label className="block"><span className="label">{t('books.description')}</span>
           <textarea className="input resize-y" rows={2} value={desc} onChange={(e) => setDesc(e.target.value)} disabled={!!progress} />
         </label>

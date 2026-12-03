@@ -48,7 +48,7 @@ export function validTopics(data: unknown): TopicEntry[] | null {
     const grade = Number(o.grade) as Grade;
     const book = o.book as Book;
     if (typeof o.id !== 'string' || !(grade >= 5 && grade <= 11) || !booksFor(grade).includes(book)) continue;
-    out.push({ id: o.id.slice(0, 80), grade, book, position: Number(o.position) || 0, title: t3(o.title), description: t3(o.description), ...(o.builtin ? { builtin: true } : {}), ...(o.updatedAt ? { updatedAt: Number(o.updatedAt) } : {}) });
+    out.push({ id: o.id.slice(0, 80), grade, book, position: Number(o.position) || 0, title: t3(o.title), description: t3(o.description), ...(Number(o.bookPage) >= 1 ? { bookPage: Math.min(9999, Math.floor(Number(o.bookPage))) } : {}), ...(o.builtin ? { builtin: true } : {}), ...(o.updatedAt ? { updatedAt: Number(o.updatedAt) } : {}) });
   }
   return out;
 }

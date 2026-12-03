@@ -20,6 +20,7 @@ export function validBooks(data: unknown): BookEntry[] {
     return [{
       id: o.id, grade, book: o.book as BookEntry['book'], lang: o.lang as BookEntry['lang'], position: Number(o.position) || 0,
       title: s(o.title) ?? '', author: s(o.author), year: s(o.year, 20), description: s(o.description, 1000),
+      ...(Number(o.pageOffset) ? { pageOffset: Math.max(-50, Math.min(500, Math.trunc(Number(o.pageOffset)))) } : {}),
       file: { name: s(f.name) ?? 'book.pdf', size: Number(f.size) || 0, pages: Number(f.pages) || undefined, store: f.store === 'local' ? 'local' : 'cloud', parts: (f.parts as unknown[]).map(String), partSize: Number(f.partSize) || Number(f.size) || 1, uploadedAt: Number(f.uploadedAt) || 0 },
       ...(cover(o.cover) ? { cover: cover(o.cover)! } : {}),
       createdAt: Number(o.createdAt) || 0, updatedAt: Number(o.updatedAt) || 0,

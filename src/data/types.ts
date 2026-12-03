@@ -28,6 +28,8 @@ export interface TopicEntry {
   position: number;
   title: Text3;
   description: Text3;
+  /** printed page number in the textbook where the topic starts (shown as a badge; opens the book there) */
+  bookPage?: number;
   /** shipped with the app (seeded from the curriculum) */
   builtin?: boolean;
   updatedAt?: number;
@@ -128,6 +130,8 @@ export interface BookEntry {
   author?: string;
   year?: string;
   description?: string;
+  /** PDF pages before the book's printed page 1 (cover, contents…): PDF page = printed page + pageOffset */
+  pageOffset?: number;
   file: BookFile;
   /** front cover picture; the default cover is drawn when missing */
   cover?: BookCover;

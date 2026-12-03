@@ -899,7 +899,12 @@
     "attachTitle": "«{name}» qaysi mavzuga tegişli?",
     "attachSave": "Biriktiriş",
     "attachDone": "Material mavzuga biriktirildi",
-    "chooseTopic": "Mavzu"
+    "chooseTopic": "Mavzu",
+    "pageBadge": "{n}-b.",
+    "openPage": "Darslikning {n}-betini oçiş",
+    "bookPage": "Darslikdagi bet",
+    "bookPageHint": "Mavzu darslikning qaysi betidan boşlanadi (kitobdagi bosma raqam). Böş qoldirilsa, belgi körsatilmaydi.",
+    "noBook": "Bu fan uçun darslik hali yuklanmagan"
   },
   "books": {
     "tab": "Darsliklar",
@@ -966,7 +971,10 @@
     "pageTitle": "Darsliklar",
     "pageIntro": "5–11-sinflar uçun PDF darsliklar: sinfni, darslikni va tilni tanlang. Kitoblar sayt içida öqiladi.",
     "chooseGrade": "Sinfni tanlang",
-    "toGrade": "{n}-sinf sahifasiga ötiş"
+    "toGrade": "{n}-sinf sahifasiga ötiş",
+    "firstPage": "Kitobning 1-beti PDF faylda neçançi sahifa",
+    "firstPageHint": "Muqova va kiriş sahifalari raqamlanmagan bölsa, mavzu betlari toğri oçilişi uçun kiriting. Odatda 1.",
+    "openedAt": "{n}-bet"
   },
   "security": {
     "captureBlocked": "Skrinşot va yozib oliş taqiqlangan. Uriniş qayd etildi.",

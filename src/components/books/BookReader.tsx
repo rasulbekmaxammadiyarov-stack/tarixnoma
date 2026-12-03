@@ -13,16 +13,18 @@ import FileProblem from '../viewers/FileProblem';
  * In-site book reader: one page at a time on a canvas, loaded by byte ranges. No text layer (no
  * copying), no browser PDF toolbar (no print), right-click blocked. Everyone who may open a textbook can save it.
  */
-export default function BookReader({ book, onClose }: { book: BookEntry; onClose: () => void }) {
+export default function BookReader({ book, onClose, initialPage }: { book: BookEntry; onClose: () => void; initialPage?: number }) {
   const { t } = useI18n();
   useProtectedView();
   const [doc, setDoc] = useState<PdfDoc | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  const [page, setPage] = useState(1);
+  // opened from a topic's page badge: straight to that page (pages load by byte ranges, so a big PDF is not read up to it)
+  const start = Math.max(1, Math.floor(initialPage ?? 1));
+  const [page, setPage] = useState(start);
   const [fit, setFit] = useState<'width' | 'page'>('page');
   const [zoom, setZoom] = useState(1);
   const [busy, setBusy] = useState(false);
-  const [pageInput, setPageInput] = useState('1');
+  const [pageInput, setPageInput] = useState(String(start));
   const [dl, setDl] = useState<'idle' | 'working'>('idle');
   const canvas = useRef<HTMLCanvasElement>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -44,7 +46,7 @@ export default function BookReader({ book, onClose }: { book: BookEntry; onClose
   }, [doc]);
 
   useEffect(() => {
-    if (!doc || !canvas.current || !size.w) return;
+    if (!doc || !canvas.current || !size.w || page > doc.numPages) return;
     let cancelled = false; let task: { cancel: () => void; promise: Promise<unknown> } | null = null;
     setBusy(true);
     void doc.getPage(page).then((p) => {
@@ -65,6 +67,8 @@ export default function BookReader({ book, onClose }: { book: BookEntry; onClose
   }, [doc, page, size, fit, zoom, fs.isFs]);
 
   const pages = doc?.numPages ?? book.file.pages ?? 0;
+  // a page past the end of the file (wrong number typed for the topic) → the last page
+  useEffect(() => { if (doc && page > doc.numPages) { setPage(doc.numPages); setPageInput(String(doc.numPages)); } }, [doc]); // eslint-disable-line react-hooks/exhaustive-deps
   const go = useCallback((p: number) => { const n = Math.min(Math.max(1, p), pages || 1); setPage(n); setPageInput(String(n)); stage.current?.scrollTo({ top: 0 }); }, [pages]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

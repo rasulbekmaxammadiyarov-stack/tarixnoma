@@ -899,7 +899,12 @@
     "attachTitle": "«{name}» qaysı temaǵa tiyisli?",
     "attachSave": "Biriktiriw",
     "attachDone": "Material temaǵa biriktirildi",
-    "chooseTopic": "Tema"
+    "chooseTopic": "Tema",
+    "pageBadge": "{n}-b.",
+    "openPage": "Sabaqlıqtıń {n}-betin ashıw",
+    "bookPage": "Sabaqlıqtaǵı bet",
+    "bookPageHint": "Tema sabaqlıqtıń qaysı betinen baslanadı (kitaptaǵı baspa nomeri). Bos qaldırılsa, belgi kórsetilmeydi.",
+    "noBook": "Bul pán ushın sabaqlıq ele júklenbegen"
   },
   "books": {
     "tab": "Sabaqlıqlar",
@@ -966,7 +971,10 @@
     "pageTitle": "Sabaqlıqlar",
     "pageIntro": "5–11-klasslar ushın PDF sabaqlıqlar: klassti, sabaqlıqtı hám tildi tańlań. Kitaplar sayt ishinde oqıladı.",
     "chooseGrade": "Klassti tańlań",
-    "toGrade": "{n}-klass betine ótiw"
+    "toGrade": "{n}-klass betine ótiw",
+    "firstPage": "Kitaptıń 1-beti PDF faylda neshinshi bet",
+    "firstPageHint": "Muqaba hám kirisiw betleri nomerlenbegen bolsa, tema betleri durıs ashılıwı ushın kiritiń. Ádette 1.",
+    "openedAt": "{n}-bet"
   },
   "security": {
     "captureBlocked": "Skrinshot hám jazıp alıw qadaǵan. Urınıs dizimge alındı.",
