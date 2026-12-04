@@ -974,7 +974,8 @@
     "toGrade": "{n}-sinf sahifasiga ötiş",
     "firstPage": "Kitobning 1-beti PDF faylda neçançi sahifa",
     "firstPageHint": "Muqova va kiriş sahifalari raqamlanmagan bölsa, mavzu betlari toğri oçilişi uçun kiriting. Odatda 1.",
-    "openedAt": "{n}-bet"
+    "openedAt": "{n}-bet",
+    "scrollHint": "Betlarni siçqonça ğildiragi yoki barmoq bilan surib varaqlang"
   },
   "security": {
     "captureBlocked": "Skrinşot va yozib oliş taqiqlangan. Uriniş qayd etildi.",

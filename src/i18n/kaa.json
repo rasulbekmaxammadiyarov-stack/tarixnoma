@@ -974,7 +974,8 @@
     "toGrade": "{n}-klass betine ótiw",
     "firstPage": "Kitaptıń 1-beti PDF faylda neshinshi bet",
     "firstPageHint": "Muqaba hám kirisiw betleri nomerlenbegen bolsa, tema betleri durıs ashılıwı ushın kiritiń. Ádette 1.",
-    "openedAt": "{n}-bet"
+    "openedAt": "{n}-bet",
+    "scrollHint": "Betlerdi tıshqanshanıń dóńgelegi yamasa barmaq penen súrip aylandırıń"
   },
   "security": {
     "captureBlocked": "Skrinshot hám jazıp alıw qadaǵan. Urınıs dizimge alındı.",
