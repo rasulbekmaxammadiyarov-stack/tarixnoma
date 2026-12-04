@@ -13,6 +13,9 @@ import Avatar from '@/components/auth/Avatar';
 import { AccountRequestsPanel, AdminUserDialog } from '@/components/auth/AccountAdmin';
 import { formatPhone } from '@/lib/phone';
 import TelegramPanel from '@/components/auth/TelegramPanel';
+import { PaymentsAdmin, SubscriptionSettingsPanel } from '@/components/subscription/PaymentsAdmin';
+import { fmtDate } from '@/components/subscription/subUi';
+import { subState } from '@/lib/subscription';
 
 type Filter = 'pending' | 'approved' | 'blocked' | 'all';
 const STATUS_STYLE: Record<Status, string> = {
@@ -55,7 +58,7 @@ export default function AdminPage() {
       </header>
 
       <section className="grid gap-4 sm:grid-cols-4">
-        {[{ k: 'admin.statUsers', v: users.length, i: Users }, { k: 'admin.statPending', v: pendingCount, i: UserCheck }, { k: 'admin.statPro', v: users.filter((u) => u.tier === 'pro').length, i: Crown }, { k: 'admin.statProMaterials', v: proMaterials, i: Crown }].map(({ k, v, i: I }) => (
+        {[{ k: 'admin.statUsers', v: users.length, i: Users }, { k: 'admin.statPending', v: pendingCount, i: UserCheck }, { k: 'admin.statPro', v: users.filter((u) => u.role !== 'admin' && subState(u).pro).length, i: Crown }, { k: 'admin.statProMaterials', v: proMaterials, i: Crown }].map(({ k, v, i: I }) => (
           <div key={k} className="card flex items-center gap-3 p-4">
             <span className="grid h-10 w-10 place-items-center rounded-lg bg-bronze-pale text-bronze-dark"><I size={18} /></span>
             <div><p className="eyebrow">{t(k)}</p><p className="tnum font-crest text-2xl font-bold text-navy">{v}</p></div>
@@ -78,6 +81,9 @@ export default function AdminPage() {
         <p className="mt-3 text-xs text-navy-500">{t('admin.tiersHint')}</p>
       </section>
 
+      <PaymentsAdmin />
+      <SubscriptionSettingsPanel />
+
       {editing && <AdminUserDialog u={editing} onClose={() => setEditing(null)} />}
       <AccountRequestsPanel />
       <SecurityPanel />
@@ -97,7 +103,7 @@ export default function AdminPage() {
           <div className="card overflow-x-auto">
             <table className="w-full min-w-[760px] text-sm">
               <thead><tr className="border-b border-parchment-300 text-left text-[11px] uppercase tracking-wider text-navy-500">
-                <th className="px-4 py-3">{t('auth.name')}</th><th className="px-3 py-3">{t('auth.role')}</th><th className="px-3 py-3">{t('admin.status')}</th><th className="px-3 py-3">{t('tier.label')}</th><th className="px-3 py-3">{t('admin.registered')}</th><th className="px-3 py-3 text-right">{t('admin.actions')}</th>
+                <th className="px-4 py-3">{t('auth.name')}</th><th className="px-3 py-3">{t('auth.role')}</th><th className="px-3 py-3">{t('admin.status')}</th><th className="px-3 py-3">{t('sub.userCol')}</th><th className="px-3 py-3">{t('admin.registered')}</th><th className="px-3 py-3 text-right">{t('admin.actions')}</th>
               </tr></thead>
               <tbody className="divide-y divide-parchment-300">
                 {list.map((u) => {
@@ -112,9 +118,20 @@ export default function AdminPage() {
                       </td>
                       <td className="px-3 py-3"><span className={`whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-semibold ${STATUS_STYLE[u.status]}`}>{t(`admin.statuses.${u.status}`)}</span></td>
                       <td className="px-3 py-3">
-                        <select className="input !w-auto !py-1" value={u.tier} onChange={(e) => run(() => updateUser(u.id, { tier: e.target.value as Tier }), t('data.saved'))} aria-label={t('tier.label')}>
-                          <option value="free">{t('tier.free')}</option><option value="pro">{t('tier.pro')}</option>
-                        </select>
+                        {u.role === 'admin' ? <span className="text-xs text-navy-500">{t('sub.status_admin')}</span> : (() => {
+                          const s = subState(u);
+                          return (
+                            <div className="space-y-1" data-user-sub={s.kind}>
+                              <span className={`inline-flex whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-semibold ${s.pro ? 'border-bronze/40 bg-bronze-pale text-bronze-dark' : 'border-red-300 bg-red-50 text-red-800'}`}>
+                                {t(`sub.status_${s.kind}`)}{(s.kind === 'trial' || s.kind === 'active') && ` · ${t('sub.daysLeft', { n: s.daysLeft })}`}
+                              </span>
+                              {s.expiresAt && s.kind !== 'lifetime' && <p className="tnum text-[11px] text-navy-500">{fmtDate(s.expiresAt)}</p>}
+                              <select className="input !w-auto !py-0.5 text-xs" value={u.tier} onChange={(e) => run(() => updateUser(u.id, { tier: e.target.value as Tier }), t('data.saved'))} aria-label={t('sub.userCol')}>
+                                <option value="free">{t('sub.tierBySub')}</option><option value="pro">{t('sub.tierLifetime')}</option>
+                              </select>
+                            </div>
+                          );
+                        })()}
                       </td>
                       <td className="tnum px-3 py-3 text-xs text-navy-500">{formatWhen(u.createdAt, t)}</td>
                       <td className="px-3 py-3">

@@ -196,7 +196,8 @@ const StoreContext = createContext<StoreValue | null>(null);
 export function StoreProvider({ children }: { children: ReactNode }) {
   const { t } = useI18n();
   const { confirm, toast } = useDialog();
-  const { isAdmin } = useAuth();
+  const { isAdmin, sub } = useAuth();
+  const hasPro = sub.pro;
   const { topics, replaceTopics } = useTopics();
   const [resources, setResources] = useState<Resource[]>(() => (remoteMaterials ? upgradeUz((readJSON<Resource[]>(CLOUD_CACHE_KEY) ?? []).filter((r) => !isOldSample(r))).list : loadInitial()));
   /** 'local' (no cloud), 'loading', 'synced' or 'error' — state of the Supabase materials table */
@@ -215,6 +216,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       try {
         let rows = await remoteMaterials.fetchAll();
         if (cancelled) return;
+        // without Pro the PRO rows are hidden by the database: show their names as locked cards
+        if (!isAdmin) {
+          const have = new Set(rows.map((r) => r.id));
+          rows = [...rows, ...(await remoteMaterials.catalog()).filter((r) => !have.has(r.id))];
+          if (cancelled) return;
+        }
         if (rows.length) {
           // v4 games: the first admin login after the update adds them (once — never re-adds deleted ones)
           if (isAdmin && !rows.some((r) => isV4Game(r.id))) {
@@ -246,7 +253,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       } catch { if (!cancelled) { setCloud('error'); toast(t('remote.loadError'), 'error'); } }
     })();
     return () => { cancelled = true; };
-  }, [isAdmin]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [isAdmin, hasPro]); // eslint-disable-line react-hooks/exhaustive-deps
   const [bookmarks, setBookmarks] = useState<string[]>(() => readJSON<string[]>(BM_KEY) ?? []);
   const [active, setActive] = useState<Resource | null>(null);
   const [editing, setEditing] = useState<EditTarget | null>(null);

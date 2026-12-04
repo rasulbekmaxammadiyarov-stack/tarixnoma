@@ -1,7 +1,7 @@
 import type { AuthError as SbAuthError, PostgrestError } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import { AuthError, type AuthErrorCode } from './localAdapter';
-import type { AccountRequest, AuthAdapter, LoginResult, Role, Status, Tier, User } from './types';
+import type { AccountRequest, AuthAdapter, LoginResult, Role, Status, SubStatus, Tier, User } from './types';
 import { sessionApi, type EndReason } from '@/lib/security';
 
 /** set when the start-up check finds this device was replaced / reset by an admin */
@@ -18,11 +18,14 @@ const sb = () => {
   return supabase;
 };
 
-interface ProfileRow { id: string; name: string; login: string; role: Role; status: Status; tier: Tier; created_at: string; approved_at: string | null; phone?: string | null; avatar_path?: string | null }
+interface ProfileRow { id: string; name: string; login: string; role: Role; status: Status; tier: Tier; created_at: string; approved_at: string | null; phone?: string | null; avatar_path?: string | null; trial_started_at?: string | null; pro_expires_at?: string | null; subscription_status?: SubStatus | null }
 const toUser = (p: ProfileRow): User => ({
   id: p.id, name: p.name, login: p.login, role: p.role, status: p.status, tier: p.tier,
   createdAt: Date.parse(p.created_at), approvedAt: p.approved_at ? Date.parse(p.approved_at) : undefined,
   phone: p.phone ?? undefined, avatarPath: p.avatar_path ?? undefined,
+  trialStartedAt: p.trial_started_at ? Date.parse(p.trial_started_at) : undefined,
+  proExpiresAt: p.pro_expires_at ? Date.parse(p.pro_expires_at) : undefined,
+  subscriptionStatus: p.subscription_status ?? undefined,
 });
 interface RequestRow { id: number; user_id: string; kind: AccountRequest['kind']; new_value: string | null; note: string; status: AccountRequest['status']; created_at: string; resolved_at: string | null }
 const toRequest = (r: RequestRow): AccountRequest => ({ id: String(r.id), userId: r.user_id, kind: r.kind, newValue: r.new_value ?? undefined, note: r.note, status: r.status, createdAt: Date.parse(r.created_at), resolvedAt: r.resolved_at ? Date.parse(r.resolved_at) : undefined });

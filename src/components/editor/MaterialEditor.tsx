@@ -255,8 +255,8 @@ export default function MaterialEditor() {
             <span className="label !mb-0">{t('tier.label')}</span>
             <div className="inline-flex rounded-lg border border-parchment-300 bg-parchment-50 p-0.5" role="radiogroup" aria-label={t('tier.label')}>
               {(['free', 'pro'] as const).map((x) => (
-                <button type="button" key={x} role="radio" aria-checked={(draft.tier ?? 'free') === x} onClick={() => set({ tier: x === 'free' ? undefined : 'pro' })}
-                  className={`rounded-md px-3 py-1 text-xs font-bold ${(draft.tier ?? 'free') === x ? (x === 'pro' ? 'bg-bronze text-white' : 'bg-navy text-parchment') : 'text-navy-500'}`}>{t(`tier.${x}`)}</button>
+                <button type="button" key={x} role="radio" aria-checked={(draft.tier ?? 'pro') === x} onClick={() => set({ tier: x })}
+                  className={`rounded-md px-3 py-1 text-xs font-bold ${(draft.tier ?? 'pro') === x ? (x === 'pro' ? 'bg-bronze text-white' : 'bg-navy text-parchment') : 'text-navy-500'}`}>{t(`tier.${x}`)}</button>
               ))}
             </div>
             <span className="text-[11px] text-navy-500">{t('tier.editorHint')}</span>

@@ -1,4 +1,5 @@
 import type { AccountRequest, AuthAdapter, AuthSettings, LoginResult, StoredUser, User } from './types';
+import { cleanSettings } from '@/lib/subscription';
 
 /*
  * Local (single-browser) auth backend for demos and offline use.
@@ -11,6 +12,7 @@ const SESSION = 'tarixnoma.session';
 const SETTINGS = 'tarixnoma.authSettings';
 const REQUESTS = 'tarixnoma.accountRequests';
 const PHONE = /^\+998[0-9]{9}$/;
+export const SUB_SETTINGS = 'tarixnoma.subscription';
 
 const read = <T,>(k: string, fb: T): T => { try { const r = localStorage.getItem(k); return r ? (JSON.parse(r) as T) : fb; } catch { return fb; } };
 const write = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* ignore */ } };
@@ -83,6 +85,13 @@ export const localAdapter: AuthAdapter = {
     const admins = list.filter((u) => u.role === 'admin' && u.status === 'approved');
     if (list[i].role === 'admin' && admins.length === 1 && (next.role !== 'admin' || next.status !== 'approved')) throw new AuthError('lastAdmin');
     if (patch.status === 'approved' && !list[i].approvedAt) next.approvedAt = Date.now();
+    // approval starts the free trial once (same rule as the database trigger)
+    if (patch.status === 'approved' && list[i].status !== 'approved' && next.role !== 'admin' && !next.trialStartedAt) {
+      const days = cleanSettings(read(SUB_SETTINGS, null)).trialDays;
+      next.trialStartedAt = Date.now();
+      next.proExpiresAt = Math.max(next.proExpiresAt ?? 0, Date.now() + days * 86_400_000);
+      if (next.subscriptionStatus !== 'active') next.subscriptionStatus = 'trial';
+    }
     list[i] = next; saveUsers(list);
     return strip(next);
   },

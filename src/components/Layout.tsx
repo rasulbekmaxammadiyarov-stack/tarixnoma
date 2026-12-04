@@ -10,6 +10,7 @@ import { GRADES, type Grade } from '@/data/types';
 import Crest from './Crest';
 import MaterialEditor from './editor/MaterialEditor';
 import UserMenu from './auth/UserMenu';
+import { ProBadge, SubscriptionBanner } from './subscription/subUi';
 import { Skyline } from './heritage/Monuments';
 import LangMenu from './LangMenu';
 import { ADMIN_PHONE, ADMIN_PHONE_URL, ADMIN_TELEGRAM, ADMIN_TELEGRAM_URL } from '@/config/links';
@@ -159,6 +160,7 @@ export default function Layout({ children }: { children: ReactNode }) {
             {canManage && <button className="btn-gold shrink-0 whitespace-nowrap !px-3" onClick={() => startNew(gradeMatch ? { grade: Number(gradeMatch[1]) as Grade } : undefined)} title={t('nav.addMaterial')}>
               <Plus size={18} /><span className="hidden xl:inline">{t('nav.addMaterial')}</span>
             </button>}
+            <ProBadge />
             <UserMenu />
           </div>
         </div>
@@ -176,7 +178,7 @@ export default function Layout({ children }: { children: ReactNode }) {
               <span className="h-10 w-10 animate-spin rounded-full border-4 border-bronze/30 border-t-bronze" />
               <p className="mt-4 font-display text-lg text-navy">{t('remote.loading')}</p>
             </div>
-          ) : children}
+          ) : <><SubscriptionBanner />{children}</>}
         </main>
       </div>
 

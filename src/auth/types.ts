@@ -1,6 +1,8 @@
 export type Role = 'admin' | 'teacher' | 'user';
 export type Status = 'pending' | 'approved' | 'rejected' | 'blocked';
+/** 'pro' on an account = lifetime Pro given by an administrator; everyone else has the trial / paid period */
 export type Tier = 'free' | 'pro';
+export type SubStatus = 'none' | 'trial' | 'active' | 'expired';
 
 export interface User {
   id: string;
@@ -16,6 +18,11 @@ export interface User {
   phone?: string;
   /** profile picture: storage path (cloud) or data URL (local demo) — set by the user */
   avatarPath?: string;
+  /** free trial started (set once, when the account is approved) */
+  trialStartedAt?: number;
+  /** Pro is open until this moment (trial or paid period) */
+  proExpiresAt?: number;
+  subscriptionStatus?: SubStatus;
 }
 /** A user's request to change e-mail/login or password; an administrator approves or rejects it. */
 export interface AccountRequest {

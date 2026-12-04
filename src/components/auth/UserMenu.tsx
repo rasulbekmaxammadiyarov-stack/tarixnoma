@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Crown, LogOut, ShieldCheck, UserPen } from 'lucide-react';
+import { Crown, Lock, LogOut, ShieldCheck, UserPen } from 'lucide-react';
 import Avatar from './Avatar';
 import { useI18n } from '@/i18n';
 import { useAuth } from '@/auth/AuthContext';
 
 export default function UserMenu() {
   const { t } = useI18n();
-  const { user, isAdmin, users, logout } = useAuth();
+  const { user, isAdmin, users, logout, sub } = useAuth();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -34,7 +34,9 @@ export default function UserMenu() {
             <p className="text-xs text-navy-500">{user.login}</p>
             <div className="mt-2 flex flex-wrap gap-1.5">
               <span className="chip">{t(`auth.roles.${user.role}`)}</span>
-              <span className={`chip ${user.tier === 'pro' ? 'border-bronze bg-bronze-pale text-bronze-dark' : ''}`}>{user.tier === 'pro' && <Crown size={11} />}{t(`tier.${user.tier}`)}</span>
+              <span className={`chip ${sub.pro ? 'border-bronze bg-bronze-pale text-bronze-dark' : 'border-red-300 bg-red-50 text-red-800'}`} data-menu-sub={sub.kind}>
+                {sub.pro ? <Crown size={11} /> : <Lock size={11} />}{sub.kind === 'trial' ? t('sub.badge_trial', { n: sub.daysLeft }) : sub.kind === 'active' ? t('sub.badge_active', { n: sub.daysLeft }) : t(`sub.status_${sub.kind}`)}
+              </span>
             </div>
           </div>
           <div className="mx-3 my-1 h-px bg-parchment-300" />
@@ -42,6 +44,11 @@ export default function UserMenu() {
             <Link role="menuitem" to="/admin" onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-semibold text-navy hover:bg-parchment-200">
               <ShieldCheck size={17} className="text-bronze" />{t('admin.title')}
               {pending > 0 && <span className="tnum ml-auto rounded-full bg-amber-500 px-1.5 text-xs text-white">{pending}</span>}
+            </Link>
+          )}
+          {!isAdmin && (
+            <Link role="menuitem" to="/subscription" onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-semibold text-navy hover:bg-parchment-200" data-menu-subscription>
+              <Crown size={17} className="text-bronze" />{t('sub.nav')}
             </Link>
           )}
           <Link role="menuitem" to="/profile" onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-semibold text-navy hover:bg-parchment-200" data-menu-profile>

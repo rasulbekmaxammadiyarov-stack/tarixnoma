@@ -212,6 +212,8 @@ export interface Resource {
   era?: L;
   /** access tier — PRO materials are locked for free users only when paid mode is on */
   tier?: 'free' | 'pro';
+  /** only the name of a PRO material the user may not open yet (no Pro subscription); never has content */
+  locked?: boolean;
   /** shipped with the app (restorable via "reset to defaults") */
   builtin?: boolean;
   /** a built-in material that the teacher has modified */

@@ -4,6 +4,7 @@ import { supabaseAdapter } from './supabaseAdapter';
 import { cloudEnabled } from '@/lib/supabase';
 import type { AccountRequest, AuthSettings, Role, User } from './types';
 import type { EndReason } from '@/lib/security';
+import { subState, type SubState } from '@/lib/subscription';
 
 /** Supabase (shared cloud accounts) when configured at build time, otherwise the local demo backend. */
 const adapter = cloudEnabled ? supabaseAdapter : localAdapter;
@@ -18,8 +19,14 @@ interface AuthValue {
   isAdmin: boolean;
   /** create/edit/delete materials, export/import/reset, user management */
   canManage: boolean;
-  /** access to a material of the given tier */
-  canAccess: (tier?: 'free' | 'pro') => boolean;
+  /** Pro subscription right now (trial / paid / lifetime / expired), by the clock */
+  sub: SubState;
+  /** subscriptions are enforced (admin: paid mode on) */
+  paidMode: boolean;
+  /** access to a material: everything is PRO unless marked free; locked = a card without content (no Pro) */
+  canAccess: (tier?: 'free' | 'pro', locked?: boolean) => boolean;
+  /** re-read the signed-in account (e.g. after a payment was approved) */
+  refreshMe: () => Promise<void>;
   createAdmin: typeof adapter.createAdmin;
   register: typeof adapter.register;
   login: typeof adapter.login;
@@ -81,10 +88,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const isAdmin = user?.role === 'admin';
+  // the clock moves on: re-check the subscription every minute (a trial ends while the page is open)
+  const [tick, setTick] = useState(0);
+  useEffect(() => { const iv = window.setInterval(() => setTick((n) => n + 1), 60_000); return () => window.clearInterval(iv); }, []);
+  const sub = useMemo(() => subState(user), [user, tick]); // eslint-disable-line react-hooks/exhaustive-deps
   const value = useMemo<AuthValue>(() => ({
     ready, backend: adapter.kind, user, needsSetup, settings, isAdmin,
     canManage: isAdmin,
-    canAccess: (tier) => isAdmin || !settings.paidMode || tier !== 'pro' || user?.tier === 'pro',
+    sub, paidMode: settings.paidMode,
+    canAccess: (tier, locked) => isAdmin || (!locked && (!settings.paidMode || tier === 'free' || sub.pro)),
+    refreshMe: async () => { const u = await adapter.current(); if (u) setUser(u); },
     createAdmin: async (input) => { const u = await adapter.createAdmin(input); setUser(u); setNeedsSetup(false); return u; },
     register: (input) => adapter.register(input),
     login: async (login, password) => { const r = await adapter.login(login, password); if (r.ok) setUser(r.user); return r; },
@@ -117,7 +130,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (id === user?.id) setUser(await adapter.current());
     },
     saveSettings: async (s) => { const prev = settings; setSettings(s); try { await adapter.saveSettings(s); } catch (e) { setSettings(prev); throw e; } },
-  }), [ready, user, needsSetup, settings, isAdmin, users, refreshUsers, endNotice]);
+  }), [ready, user, needsSetup, settings, isAdmin, users, refreshUsers, endNotice, sub]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

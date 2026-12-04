@@ -32,6 +32,20 @@ export const db: Db = {
     const { data } = await admin.from('profiles').update(patch).eq('id', id).eq('status', 'pending').select('id');
     return !!data?.length;
   },
+  async payment(id) {
+    const { data: r } = await admin.from('payment_requests').select('id,user_id,plan_months,amount,note,status,created_at,receipt_path,receipt_mime').eq('id', id).maybeSingle();
+    if (!r) return null;
+    const { data: p } = await admin.from('profiles').select('name,login,phone').eq('id', r.user_id).maybeSingle();
+    const { data: link } = await admin.storage.from('receipts').createSignedUrl(r.receipt_path, 7 * 24 * 3600);
+    return {
+      id: r.id, name: p?.name ?? '', login: p?.login ?? '', phone: p?.phone ?? undefined, months: r.plan_months, amount: r.amount, note: r.note ?? undefined,
+      status: r.status, createdAt: r.created_at, receiptMime: r.receipt_mime ?? '', receiptUrl: link?.signedUrl,
+    };
+  },
+  async markPaymentNotified(id) {
+    const { data } = await admin.from('payment_requests').update({ telegram_notified_at: new Date().toISOString() }).eq('id', id).is('telegram_notified_at', null).select('id');
+    return !!data?.length;
+  },
   async isAdmin(token) {
     const { data } = await admin.auth.getUser(token);
     if (!data?.user) return false;

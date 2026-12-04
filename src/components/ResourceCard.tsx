@@ -1,4 +1,5 @@
-import { Clock, Crown, Languages, ListChecks, Paperclip, PenLine, Sparkles, UserRound } from 'lucide-react';
+import { Clock, Gift, Languages, ListChecks, Lock, Paperclip, PenLine, Sparkles, UserRound } from 'lucide-react';
+import { useAuth } from '@/auth/AuthContext';
 import type { Resource } from '@/data/types';
 import { useI18n } from '@/i18n';
 import { useStore } from '@/context/store';
@@ -51,6 +52,7 @@ function Thumb({ r }: { r: Resource }) {
 export default function ResourceCard({ r, showGrade = false }: { r: Resource; showGrade?: boolean }) {
   const { t, tr } = useI18n();
   const { open } = useStore();
+  const { canAccess, paidMode } = useAuth();
   return (
     <article className="group card flex min-w-0 cursor-pointer flex-col transition duration-200 hover:-translate-y-0.5 hover:shadow-lift" onClick={() => open(r)}
       onKeyDown={(e) => { if (e.key === 'Enter' && e.target === e.currentTarget) open(r); }} tabIndex={0} aria-label={tr(r.title)}>
@@ -64,7 +66,9 @@ export default function ResourceCard({ r, showGrade = false }: { r: Resource; sh
           {r.custom && <span className="chip border-bronze/30 bg-bronze-pale text-bronze-dark"><UserRound size={11} />{t('common.custom')}</span>}
           {r.edited && <span className="chip border-navy-300 bg-navy-50 text-navy-700"><PenLine size={11} />{t('common.edited')}</span>}
           {r.lang && <span className="chip"><Languages size={11} />{r.lang === 'kaa' ? 'QQ' : r.lang.toUpperCase()}</span>}
-          {r.tier === 'pro' && <span className="chip border-bronze bg-gradient-to-r from-bronze-pale to-amber-100 font-bold text-bronze-dark"><Crown size={11} />PRO</span>}
+          {/* every material is Pro: the card says so only when it is locked for this user, or when it is a free sample */}
+          {!canAccess(r.tier, r.locked) && <span className="chip border-bronze bg-gradient-to-r from-bronze-pale to-amber-100 font-bold text-bronze-dark" data-card-locked><Lock size={11} />PRO</span>}
+          {paidMode && r.tier === 'free' && <span className="chip border-emerald-300 bg-emerald-50 font-bold text-emerald-800"><Gift size={11} />{t('tier.free')}</span>}
         </div>
         <h3 className="line-clamp-2 font-display text-[1.05rem] font-semibold leading-snug text-navy transition group-hover:text-bronze-dark">{tr(r.title)}</h3>
         <p className="mb-3 mt-1.5 line-clamp-2 text-[13px] leading-relaxed text-navy-500">{tr(r.description)}</p>

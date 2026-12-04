@@ -22,7 +22,16 @@ export interface Db {
   markNotified(id: string): Promise<boolean>;
   setStatus(id: string, status: 'approved' | 'rejected'): Promise<boolean>;
   isAdmin(accessToken: string): Promise<boolean>;
+  /** Pro payment request with its user and a signed link to the receipt */
+  payment(id: string): Promise<Payment | null>;
+  /** mark the payment as announced; false if it already was */
+  markPaymentNotified(id: string): Promise<boolean>;
 }
+export interface Payment {
+  id: string; name: string; login: string; phone?: string; months: number; amount: number; note?: string;
+  status: string; createdAt: string; receiptMime: string; receiptUrl?: string;
+}
+export const ADMIN_URL = 'https://rasulbekmaxammadiyarov-stack.github.io/tarixnoma/#/admin';
 export type TgCall = (method: string, body: Record<string, unknown>) => Promise<{ ok: boolean; result?: unknown; description?: string }>;
 export interface Req { method: string; header: (name: string) => string | null; body: unknown }
 export interface Res { status: number; body: Record<string, unknown> }
@@ -60,6 +69,25 @@ export const keyboard = (id: string) => ({ inline_keyboard: [[{ text: '✅ Tasdi
 const STATUS_LINE: Record<string, string> = { approved: '✅ Tasdiqlandi', rejected: '❌ Rad etildi', blocked: '⛔ Bloklangan', pending: '⏳ Tasdiqlaş kutilmoqda' };
 const DONE_TOAST: Record<string, string> = { approve: 'Öqituvçi hisobi tasdiqlandi!', reject: 'Öqituvçi hisobi rad etildi.' };
 
+const sum = (n: number) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+export function paymentText(p: Payment): string {
+  const note = (p.note ?? '').trim();
+  return [
+    '💳 <b>Yangi Pro tölovi (chek)</b>',
+    '',
+    `👤 <b>Ism-familiya:</b> ${esc(p.name || '—')}`,
+    `📞 <b>Telefon:</b> ${esc(p.phone || '—')}`,
+    `📧 <b>Login:</b> ${esc(p.login || '—')}`,
+    `📦 <b>Tarif:</b> ${p.months} oy`,
+    `💰 <b>Summa:</b> ${sum(p.amount)} söm`,
+    ...(note ? [`📝 <b>Izoh:</b> ${esc(note.length > 300 ? note.slice(0, 300) + '…' : note)}`] : []),
+    `🕒 <b>Yuborilgan:</b> ${when(p.createdAt)} (Toşkent)`,
+    ...(p.receiptUrl ? [`🧾 <a href="${esc(p.receiptUrl)}">Chekni oçiş</a> (7 kun amal qiladi)`] : []),
+    '',
+    `⏳ Tekşiriş: <a href="${ADMIN_URL}">Admin panel → Tölovlar / Cheklar</a>`,
+  ].join('\n');
+}
+
 /* ───────────── telegram-notify ───────────── */
 export async function handleNotify(req: Req, env: Env, db: Db, tg: TgCall): Promise<Res> {
   if (req.method !== 'POST') return { status: 405, body: { error: 'method' } };
@@ -73,6 +101,23 @@ export async function handleNotify(req: Req, env: Env, db: Db, tg: TgCall): Prom
     if (!p || p.status !== 'pending') return { status: 200, body: { skipped: 'not_pending' } };
     if (!(await db.markNotified(p.id))) return { status: 200, body: { skipped: 'already_sent' } };
     const r = await tg('sendMessage', { chat_id: env.adminChatId, text: signupText(p), parse_mode: 'HTML', reply_markup: keyboard(p.id), disable_web_page_preview: true });
+    return { status: 200, body: { sent: r.ok, error: r.ok ? undefined : r.description } };
+  }
+
+  // new Pro payment receipt (database trigger)
+  if (body.type === 'payment' && typeof body.id === 'string') {
+    if (!UUID.test(body.id)) return { status: 400, body: { error: 'id' } };
+    if (!configured(env)) return { status: 200, body: { skipped: 'not_configured' } };
+    const p = await db.payment(body.id);
+    if (!p || p.status !== 'pending') return { status: 200, body: { skipped: 'not_pending' } };
+    if (!(await db.markPaymentNotified(p.id))) return { status: 200, body: { skipped: 'already_sent' } };
+    const text = paymentText(p);
+    let r: Awaited<ReturnType<TgCall>> = { ok: false };
+    if (p.receiptUrl) {
+      const method = p.receiptMime.startsWith('image/') ? 'sendPhoto' : 'sendDocument';
+      r = await tg(method, { chat_id: env.adminChatId, [method === 'sendPhoto' ? 'photo' : 'document']: p.receiptUrl, caption: text, parse_mode: 'HTML' });
+    }
+    if (!r.ok) r = await tg('sendMessage', { chat_id: env.adminChatId, text, parse_mode: 'HTML', disable_web_page_preview: true });
     return { status: 200, body: { sent: r.ok, error: r.ok ? undefined : r.description } };
   }
 

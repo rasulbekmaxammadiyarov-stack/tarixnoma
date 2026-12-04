@@ -1,17 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_ADMIN_CHAT_ID, handleNotify, handleWebhook, signupText, when, type Db, type Env, type Person, type Req, type TgCall } from '../supabase/functions/_shared/telegram';
+import { DEFAULT_ADMIN_CHAT_ID, handleNotify, handleWebhook, signupText, when, type Db, type Env, type Payment, type Person, type Req, type TgCall } from '../supabase/functions/_shared/telegram';
 
 const ID = '1d9bcfdb-c538-4bc9-bf3e-5e201951f45b';
 const ENV: Env = { botToken: '123:abc', adminChatId: DEFAULT_ADMIN_CHAT_ID, webhookSecret: 's3cret', webhookUrl: 'https://x.supabase.co/functions/v1/telegram-webhook' };
 
 function setup(person: Partial<Person> = {}, tgOk = (_m: string) => true) {
   const p: Person = { id: ID, name: 'Madina <Karimova>', login: 'madina@school.uz', role: 'teacher', status: 'pending', createdAt: '2026-12-01T13:05:00Z', lang: 'kaa', ...person };
-  const state = { notified: false, status: p.status, calls: [] as { method: string; body: Record<string, unknown> }[] };
+  const pay: Payment = { id: ID, name: 'Madina', login: 'madina', phone: '+998 90 123 45 67', months: 6, amount: 135000, note: 'Click <orqali>', status: 'pending', createdAt: '2026-12-01T13:05:00Z', receiptMime: 'image/png', receiptUrl: 'https://x.supabase.co/storage/v1/object/sign/receipts/a.png?token=t' };
+  const state = { notified: false, payNotified: false, pay, status: p.status, calls: [] as { method: string; body: Record<string, unknown> }[] };
   const db: Db = {
     person: async (id) => (id === ID ? { ...p, status: state.status } : null),
     markNotified: async () => { if (state.notified) return false; state.notified = true; return true; },
     setStatus: async (_id, s) => { if (state.status !== 'pending') return false; state.status = s; return true; },
     isAdmin: async (t) => t === 'admin-jwt',
+    payment: async (id) => (id === ID ? { ...state.pay } : null),
+    markPaymentNotified: async () => { if (state.payNotified) return false; state.payNotified = true; return true; },
   };
   const tg: TgCall = async (method, body) => {
     state.calls.push({ method, body });
@@ -109,5 +112,36 @@ describe('telegram-webhook', () => {
     const { db, tg, state } = setup();
     await handleWebhook(req({ message: { chat: { id: 4242 }, text: '/start' } }, { 'x-telegram-bot-api-secret-token': 's3cret' }), ENV, db, tg);
     expect(String(state.calls[0].body.text)).toContain('4242');
+  });
+});
+
+describe('telegram-notify: payments', () => {
+  it('sends the receipt photo with name, phone, login, plan and amount once', async () => {
+    const { db, tg, state } = setup();
+    const r = await handleNotify(req({ type: 'payment', id: ID }), ENV, db, tg);
+    expect(r.body.sent).toBe(true);
+    expect(state.calls).toHaveLength(1);
+    const c = state.calls[0];
+    expect(c.method).toBe('sendPhoto');
+    expect(c.body.photo).toBe(state.pay.receiptUrl);
+    const cap = String(c.body.caption);
+    for (const s of ['Madina', '+998 90 123 45 67', 'madina', '6 oy', '135 000 söm', 'Click &lt;orqali&gt;', '#/admin']) expect(cap).toContain(s);
+    expect((await handleNotify(req({ type: 'payment', id: ID }), ENV, db, tg)).body.skipped).toBe('already_sent');
+  });
+  it('PDF goes as a document; falls back to a text message with the link', async () => {
+    const { db, tg, state } = setup({}, (m) => m !== 'sendDocument');
+    state.pay.receiptMime = 'application/pdf';
+    const r = await handleNotify(req({ type: 'payment', id: ID }), ENV, db, tg);
+    expect(state.calls.map((c) => c.method)).toEqual(['sendDocument', 'sendMessage']);
+    expect(String(state.calls[1].body.text)).toContain('Chekni oçiş');
+    expect(r.body.sent).toBe(true);
+  });
+  it('skips resolved payments, bad ids and a missing token', async () => {
+    const { db, tg, state } = setup();
+    state.pay.status = 'approved';
+    expect((await handleNotify(req({ type: 'payment', id: ID }), ENV, db, tg)).body.skipped).toBe('not_pending');
+    expect((await handleNotify(req({ type: 'payment', id: 'nope' }), ENV, db, tg)).status).toBe(400);
+    expect((await handleNotify(req({ type: 'payment', id: ID }), { ...ENV, botToken: undefined }, db, tg)).body.skipped).toBe('not_configured');
+    expect(state.calls).toHaveLength(0);
   });
 });

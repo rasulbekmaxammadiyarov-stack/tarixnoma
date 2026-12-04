@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { fmtDate } from '@/components/subscription/subUi';
 import { Camera, Check, Crown, KeyRound, Lock, Loader2, Mail, Phone, Save, Send, Trash2, UserRound, X } from 'lucide-react';
 import { useI18n } from '@/i18n';
 import { useAuth } from '@/auth/AuthContext';
@@ -17,7 +19,7 @@ import Modal from '@/components/Modal';
  */
 export default function ProfilePage() {
   const { t } = useI18n();
-  const { user, backend, updateMyProfile, myRequests } = useAuth();
+  const { user, backend, updateMyProfile, myRequests, sub, isAdmin } = useAuth();
   const { toast } = useDialog();
   const [phone, setPhone] = useState(() => formatPhone(user?.phone ?? ''));
   const [phoneErr, setPhoneErr] = useState('');
@@ -87,10 +89,27 @@ export default function ProfilePage() {
           <h1 className="mt-1 truncate text-3xl font-semibold text-navy">{user.name}</h1>
           <div className="mt-2 flex flex-wrap justify-center gap-1.5 sm:justify-start">
             <span className="chip">{t(`auth.roles.${user.role}`)}</span>
-            <span className={`chip ${user.tier === 'pro' ? 'border-bronze bg-bronze-pale text-bronze-dark' : ''}`}>{user.tier === 'pro' && <Crown size={11} />}{t(`tier.${user.tier}`)}</span>
+            <span className={`chip ${sub.pro ? 'border-bronze bg-bronze-pale text-bronze-dark' : 'border-red-300 bg-red-50 text-red-800'}`}>{sub.pro ? <Crown size={11} /> : <Lock size={11} />}{t(`sub.status_${sub.kind}`)}</span>
           </div>
         </div>
       </header>
+
+      {/* Pro subscription: how long it lasts, and the way to extend it */}
+      {!isAdmin && (
+        <section className={`flex flex-col gap-4 rounded-2xl border p-5 sm:flex-row sm:items-center ${sub.pro ? 'border-bronze/30 bg-gradient-to-r from-bronze-pale/70 to-parchment-50' : 'border-red-200 bg-red-50'}`} data-profile-sub={sub.kind}>
+          <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-xl text-white ${sub.pro ? 'bg-bronze' : 'bg-red-600'}`}>{sub.pro ? <Crown size={22} /> : <Lock size={22} />}</span>
+          <div className="min-w-0 flex-1">
+            <p className="font-display text-lg font-semibold text-navy">
+              {sub.kind === 'trial' ? t('sub.trialTitle', { n: sub.daysLeft }) : sub.kind === 'active' ? t('sub.badgeTitle', { n: sub.daysLeft }) : t(`sub.status_${sub.kind}`)}
+            </p>
+            <p className="tnum text-sm text-navy-700">
+              {(sub.kind === 'trial' || sub.kind === 'active') && <>{t('sub.daysLeft', { n: sub.daysLeft })} · </>}
+              {sub.expiresAt && sub.kind !== 'lifetime' ? t(sub.kind === 'expired' ? 'sub.endedOn' : 'sub.until', { date: fmtDate(sub.expiresAt) }) : ''}
+            </p>
+          </div>
+          {sub.kind !== 'lifetime' && <Link to="/subscription" className="btn-gold shrink-0 justify-center" data-profile-sub-link><Crown size={16} />{t('sub.activate')}</Link>}
+        </section>
+      )}
 
       {/* editable by the user */}
       <section className="frame p-5 sm:p-6">

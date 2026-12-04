@@ -7,7 +7,25 @@ import type { Resource } from '@/data/types';
  * (RLS hides PRO rows from free users while paid mode is on); only admins can write.
  */
 const CHUNK = 40;
-const row = (r: Resource) => ({ id: r.id, grade: r.grade, type: r.type, tier: r.tier ?? 'free', data: r, updated_at: new Date().toISOString() });
+// every material is PRO unless an admin marks it free (a sample)
+const row = (r: Resource) => ({ id: r.id, grade: r.grade, type: r.type, tier: r.tier === 'free' ? 'free' : 'pro', data: r, updated_at: new Date().toISOString() });
+const L3 = (v: unknown) => { const o = (v ?? {}) as Record<string, unknown>; return { uz: String(o.uz ?? ''), kaa: String(o.kaa ?? ''), ...(o.ru ? { ru: String(o.ru) } : {}) }; };
+/** a locked card: the name of a PRO material without its content (material_catalog() for users without Pro) */
+export function lockedStub(m: Record<string, unknown>): Resource | null {
+  const grade = Number(m.grade);
+  if (typeof m.id !== 'string' || !(grade >= 5 && grade <= 11) || typeof m.type !== 'string') return null;
+  return {
+    id: m.id, type: m.type as Resource['type'], grade: grade as Resource['grade'], track: (m.track ?? 'uzbekistan') as Resource['track'],
+    ...(typeof m.topicId === 'string' ? { topicId: m.topicId } : {}),
+    title: L3(m.title) as Resource['title'], description: L3(m.description) as Resource['description'], tags: [],
+    ...(m.era ? { era: L3(m.era) as Resource['era'] } : {}),
+    ...(typeof m.game === 'string' ? { game: m.game as Resource['game'] } : {}),
+    ...(typeof m.lang === 'string' ? { lang: m.lang as Resource['lang'] } : {}),
+    ...(m.builtin ? { builtin: true } : {}),
+    ...(Number(m.durationMin) ? { durationMin: Number(m.durationMin) } : {}),
+    tier: 'pro', locked: true,
+  };
+}
 
 function make(db: SupabaseClient) { return {
   async fetchAll(): Promise<Resource[]> {
@@ -19,6 +37,12 @@ function make(db: SupabaseClient) { return {
       if (data.length < 1000) break;
     }
     return out;
+  },
+  /** names of the PRO materials this user cannot open (empty with Pro / for admins / while paid mode is off) */
+  async catalog(): Promise<Resource[]> {
+    const { data, error } = await db.rpc('material_catalog');
+    if (error) return [];
+    return ((data ?? []) as { meta: Record<string, unknown> }[]).flatMap((x) => { const r = lockedStub(x.meta ?? {}); return r ? [r] : []; });
   },
   async upsert(list: Resource[]) {
     for (let i = 0; i < list.length; i += CHUNK) {
