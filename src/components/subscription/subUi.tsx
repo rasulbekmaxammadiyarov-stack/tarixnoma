@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { AlertTriangle, Check, Copy, Crown, Lock, X } from 'lucide-react';
+import { AlertTriangle, Copy, Crown, Lock, X } from 'lucide-react';
 import { useAuth } from '@/auth/AuthContext';
 import { useI18n } from '@/i18n';
 import { WARN_DAYS } from '@/config/subscriptionConfig';
@@ -107,8 +107,8 @@ export function CopyBtn({ text, disabled, className = '' }: { text: string; disa
   };
   return (
     <button type="button" onClick={() => void copy()} disabled={disabled} data-copy-card={done ? 'done' : 'idle'} aria-live="polite"
-      className={`inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 rounded-xl px-4 text-sm font-bold transition disabled:opacity-40 ${done ? 'bg-emerald-600 text-white' : 'bg-white/15 text-white hover:bg-white/25'} ${className}`}>
-      {done ? <Check size={16} /> : <Copy size={16} />}{done ? t('sub.copied') : t('sub.copy')}
+      className={`inline-flex min-h-[38px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-sm font-semibold ring-1 ring-white/15 transition disabled:opacity-40 ${done ? 'bg-emerald-600 text-white' : 'bg-white/15 text-white hover:bg-white/25'} ${className}`}>
+      {!done && <Copy size={16} />}{done ? t('sub.copied') : t('sub.copy')}
     </button>
   );
 }

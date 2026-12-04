@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type DragEvent } from 'react'
 import { BadgeCheck, CalendarClock, Check, CheckCircle2, Clock3, CreditCard, Crown, FileText, Hourglass, Loader2, Send, ShieldCheck, Sparkles, Trash2, Upload, XCircle } from 'lucide-react';
 import { useAuth } from '@/auth/AuthContext';
 import { useI18n } from '@/i18n';
-import { PLAN_BADGE, RECEIPT_RULES, SUBSCRIPTION_DEFAULTS, type Plan, type PlanMonths, type SubscriptionSettings } from '@/config/subscriptionConfig';
+import { CARD_BRAND, PLAN_BADGE, RECEIPT_RULES, SUBSCRIPTION_DEFAULTS, type Plan, type PlanMonths, type SubscriptionSettings } from '@/config/subscriptionConfig';
 import { cardDigits, cardIsSet, formatCard, formatSum, monthly, validateReceipt } from '@/lib/subscription';
 import { payments, PayError, type PaymentRequest } from '@/lib/payments';
 import { formatSize } from '@/lib/files';
@@ -171,17 +171,16 @@ function PayBlock({ plan, settings, blocked, onSent }: { plan: Plan; settings: S
           <div><dt className="text-navy-500">{t('sub.duration')}</dt><dd className="font-semibold text-navy">{t('sub.months', { n: plan.months })}</dd></div>
           <div><dt className="text-navy-500">{t('sub.amount')}</dt><dd className="tnum font-crest text-lg font-bold text-bronze-dark" data-pay-amount>{t('sub.sum', { sum: formatSum(plan.amount) })}</dd></div>
         </dl>
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#1E3A5F] via-[#16273F] to-[#0B1220] p-5 text-white shadow-lift sm:p-6" data-pay-card>
-          <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/10" />
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-[0.2em] text-white/60">{t('sub.card')}</span>
-            <CreditCard size={22} className="text-white/70" />
+        <div className="rounded-2xl bg-gradient-to-br from-[#1E3A5F] via-[#16273F] to-[#0B1220] p-4 text-white shadow-lift ring-1 ring-white/10 sm:p-5" data-pay-card>
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/60">{t('sub.card')}</span>
+            <span className="select-none rounded-md bg-white px-2 py-0.5 font-sans text-sm font-black italic leading-5 tracking-wider text-[#0B1F3A] shadow-sm" aria-label={CARD_BRAND} data-card-brand>{CARD_BRAND}</span>
           </div>
-          <p className="tnum mt-4 break-all font-mono text-2xl font-bold tracking-wider sm:text-[1.7rem]" data-card-number={cardDigits(settings.cardNumber)}>{formatCard(settings.cardNumber)}</p>
-          <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
+          <p className="tnum mt-3 whitespace-nowrap font-mono text-[clamp(1.05rem,5.4vw,1.6rem)] font-bold tracking-wide sm:tracking-wider" data-card-number={cardDigits(settings.cardNumber)}>{formatCard(settings.cardNumber)}</p>
+          <div className="mt-3 flex items-end justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-[11px] uppercase tracking-wider text-white/55">{t('sub.holder')}</p>
-              <p className="truncate font-semibold" data-card-holder>{settings.cardHolder}</p>
+              <p className="text-[10px] uppercase tracking-wider text-white/55">{t('sub.holder')}</p>
+              <p className="truncate text-sm font-semibold sm:text-base" data-card-holder>{settings.cardHolder}</p>
             </div>
             <CopyBtn text={cardDigits(settings.cardNumber)} disabled={!cardOk} />
           </div>

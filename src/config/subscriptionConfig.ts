@@ -45,3 +45,6 @@ export const RECEIPT_RULES = {
 
 /** a warning banner shows when this many days (or fewer) are left */
 export const WARN_DAYS = 3;
+
+/** payment system of the admin's card, shown on the card block (a brand name: the same in every language) */
+export const CARD_BRAND = 'HUMO';
