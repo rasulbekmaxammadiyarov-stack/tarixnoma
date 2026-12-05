@@ -161,9 +161,9 @@ export interface FileRef {
    * fonts and layout kept), stored next to the file. `src` = the file key it was made from (a replaced file
    * gets a new one).
    */
-  preview?: { key: string; src: string; pages: number; size: number; at: number };
+  preview?: { key: string; src: string; pages: number; size: number; at: number; v?: number };
   /** the PDF could not be made from this file (src = file key) */
-  previewError?: { src: string; error?: string; at?: number };
+  previewError?: { src: string; error?: string; at?: number; v?: number };
 }
 
 /** A class or group (e.g. "7-A") with its students, for the random draw. */

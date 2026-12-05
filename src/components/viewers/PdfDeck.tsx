@@ -20,7 +20,8 @@ const stop = (e: { preventDefault: () => void }) => e.preventDefault();
  * A slide deck from a PDF — an uploaded PDF, or the PDF made from a PowerPoint file (exactly as designed:
  * pictures, backgrounds, fonts, layout). One slide at a time on a canvas, rendered at the screen's real pixel
  * density (sharp on Retina screens and projectors), neighbours rendered ahead. Arrows / PageUp / PageDown /
- * Space / Home / End, swipe on phones, tap the left or right edge, full screen with a "3 / 18" counter.
+ * Space / Home / End, mouse wheel (one slide per turn), drag with the mouse or swipe with a finger in any
+ * direction, tap the left or right edge, full screen with a "3 / 18" counter.
  * View only: no PDF toolbar, no file link, no image to save or drag.
  */
 export default function PdfDeck({ file, title }: { file: FileRef; title: string }) {
@@ -123,24 +124,66 @@ export default function PdfDeck({ file, title }: { file: FileRef; title: string 
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      const mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
+      if (mod && (k === 's' || k === 'p')) { e.preventDefault(); return; } // no "save page" / "print" of the deck
+      if (mod || e.altKey) return;
       if (['ArrowRight', 'ArrowDown', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); go(1); }
       if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) { e.preventDefault(); go(-1); }
       if (e.key === 'Home') { e.preventDefault(); setPage(1); }
       if (e.key === 'End') { e.preventDefault(); setPage(pages || 1); }
-      if (e.key === 'f' || e.key === 'F') fs.toggle();
+      if (k === 'f') fs.toggle();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [go, pages, fs]);
 
-  // swipe (phones / tablets); a tap on the left / right quarter turns the page too
-  const swipe = useRef<{ x: number; y: number; id: number } | null>(null);
-  const down = (e: RPointerEvent) => { swipe.current = { x: e.clientX, y: e.clientY, id: e.pointerId }; };
-  const up = (e: RPointerEvent) => {
-    const s = swipe.current; swipe.current = null;
-    if (!s || s.id !== e.pointerId) return;
+  // mouse wheel / trackpad: one slide per gesture. A step locks until the wheel is quiet for a moment (trackpad
+  // inertia keeps firing for a second or two); a mouse wheel turned on and on steps again every 700 ms.
+  const goRef = useRef(go); goRef.current = go;
+  useEffect(() => {
+    const el = stage.current; if (!el) return;
+    // times come from the events themselves (e.timeStamp), not timers: while a slide is being drawn the page is
+    // busy and a timer could fire before the queued wheel events are handled
+    const w = { acc: 0, lock: false, at: 0, last: -1e9 };
+    const onWheel = (e: WheelEvent) => {
+      if (e.ctrlKey) return; // pinch-zoom / browser zoom
+      e.preventDefault();
+      const raw = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+      const d = e.deltaMode === 1 ? raw * 32 : e.deltaMode === 2 ? raw * 400 : raw;
+      const now = e.timeStamp, gap = now - w.last; w.last = now;
+      if (gap > 250) { w.lock = false; w.acc = 0; } // a pause: a new gesture
+      // still locked: only a full mouse-wheel notch after 700 ms steps again (a trackpad's inertia tail is small)
+      if (w.lock && (now - w.at < 700 || Math.abs(d) < 50)) return;
+      if (w.lock) { w.lock = false; w.acc = 0; }
+      w.acc += d;
+      if (Math.abs(w.acc) >= 25) { goRef.current(w.acc > 0 ? 1 : -1); w.lock = true; w.at = now; w.acc = 0; }
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, [doc, fs.isFs]);
+
+  // drag with the mouse or swipe with a finger, left / right or up / down; the slide follows the pointer.
+  // A plain tap / click on the left or right quarter turns the page too.
+  const swipe = useRef<{ x: number; y: number; id: number; t: number } | null>(null);
+  const [dragX, setDragX] = useState(0);
+  const down = (e: RPointerEvent) => {
+    if (e.button !== 0 || (e.target as HTMLElement).closest('button')) return;
+    swipe.current = { x: e.clientX, y: e.clientY, id: e.pointerId, t: performance.now() };
+    try { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); } catch { /* old browsers */ }
+  };
+  const move = (e: RPointerEvent) => {
+    const s = swipe.current; if (!s || s.id !== e.pointerId) return;
     const dx = e.clientX - s.x, dy = e.clientY - s.y;
-    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.3) { go(dx < 0 ? 1 : -1); return; }
+    const edge = (dx > 0 && page <= 1) || (dx < 0 && page >= pages);
+    setDragX(Math.abs(dx) > Math.abs(dy) ? dx * (edge ? 0.25 : 0.6) : 0);
+  };
+  const up = (e: RPointerEvent) => {
+    const s = swipe.current; swipe.current = null; setDragX(0);
+    if (!s || s.id !== e.pointerId) return;
+    const dx = e.clientX - s.x, dy = e.clientY - s.y, ms = performance.now() - s.t;
+    const fast = ms < 300 ? 25 : 45; // a quick flick needs less distance
+    if (Math.abs(dx) >= Math.abs(dy) && Math.abs(dx) > fast) { go(dx < 0 ? 1 : -1); return; }
+    if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > fast) { go(dy < 0 ? 1 : -1); return; }
     if (Math.abs(dx) < 8 && Math.abs(dy) < 8) {
       const r = stage.current!.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width;
       if (x < 0.25) go(-1); else if (x > 0.75) go(1);
@@ -153,12 +196,13 @@ export default function PdfDeck({ file, title }: { file: FileRef; title: string 
   return (
     <div ref={fs.ref} className={`flex select-none flex-col ${fs.isFs ? 'h-screen bg-black' : ''}`} data-pdf-deck
       onContextMenu={stop} onDragStart={stop} style={{ WebkitTouchCallout: 'none', WebkitUserSelect: 'none' }}>
-      <div ref={stage} className={`relative flex touch-pan-y items-center justify-center overflow-hidden ${fs.isFs ? 'flex-1' : 'aspect-video max-h-[72vh] w-full rounded-xl bg-[#14110E]'}`}
-        onPointerDown={down} onPointerUp={up} onPointerCancel={() => { swipe.current = null; }} data-slide-stage>
+      <div ref={stage} className={`relative flex cursor-grab touch-none items-center active:cursor-grabbing justify-center overflow-hidden ${fs.isFs ? 'flex-1' : 'aspect-video max-h-[72vh] w-full rounded-xl bg-[#14110E]'}`}
+        onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { swipe.current = null; setDragX(0); }} data-slide-stage>
         <Watermark dark />
         {(!doc || !shown) && <Loader2 className="absolute animate-spin text-bronze-light" size={36} aria-label={t('files.loading')} />}
         <canvas ref={canvas} draggable={false} data-rendered={shown || undefined} role="img" aria-label={`${title} — ${page} / ${pages}`}
-          className={`pointer-events-none block bg-white shadow-2xl transition-opacity duration-150 ${shown ? 'opacity-100' : 'opacity-0'}`} />
+          style={{ transform: dragX ? `translateX(${dragX}px)` : undefined, transition: dragX ? 'opacity 150ms' : 'transform 200ms ease-out, opacity 150ms' }}
+          className={`pointer-events-none block bg-white shadow-2xl ${shown ? 'opacity-100' : 'opacity-0'}`} />
         {doc && (
           <span className={`pointer-events-none absolute bottom-2 right-2 z-10 rounded-lg bg-black/55 px-2.5 py-1 text-white backdrop-blur-sm ${fs.isFs ? 'text-lg' : 'text-xs sm:text-sm'}`} data-slide-counter>{counter}</span>
         )}

@@ -7,7 +7,7 @@ and reports the page count. Needs SLIDES_CONVERT_URL; the workflow's own GitHub 
 id-token: write) is the proof of identity, so no secret is stored.
 Only the standard library is used.
 """
-import json, os, subprocess, sys, tempfile, urllib.request
+import json, os, re, subprocess, sys, tempfile, urllib.parse, urllib.request, zipfile
 
 URL = os.environ["SLIDES_CONVERT_URL"]
 
@@ -21,6 +21,65 @@ def oidc():
 FILTER = 'pdf:impress_pdf_Export:{"ReduceImageResolution":{"type":"boolean","value":"false"},' \
          '"UseLosslessCompression":{"type":"boolean","value":"false"},"Quality":{"type":"long","value":"95"},' \
          '"EmbedStandardFonts":{"type":"boolean","value":"true"},"ExportNotesPages":{"type":"boolean","value":"false"}}'
+
+
+FONT_DIR = os.path.expanduser("~/.local/share/fonts/slides")
+_tried = set()
+
+
+def installed_families():
+    out = subprocess.run(["fc-list", ":", "family"], capture_output=True, text=True).stdout
+    return {f.strip().lower() for line in out.splitlines() for f in line.split(",")}
+
+
+def fonts_used(pptx):
+    """font families named in the deck (slides, layouts, masters, theme)"""
+    names = set()
+    try:
+        with zipfile.ZipFile(pptx) as z:
+            for n in z.namelist():
+                if n.startswith("ppt/") and n.endswith(".xml"):
+                    names.update(re.findall(r'typeface="([^"+][^"]*)"', z.read(n).decode("utf-8", "ignore")))
+    except zipfile.BadZipFile:
+        pass
+    return {n.strip() for n in names if n.strip()}
+
+
+def fetch_google_font(family):
+    """download a family from Google Fonts (TTF) if it is published there; False when it is not"""
+    fam = urllib.parse.quote_plus(family)
+    for q in (f"{fam}:ital,wght@0,400;0,700;1,400;1,700", f"{fam}:wght@400;700", fam):
+        try:
+            with urllib.request.urlopen(f"https://fonts.googleapis.com/css2?family={q}", timeout=20) as r:
+                css = r.read().decode()
+        except Exception:  # noqa: BLE001 — 400 when a weight is missing or the family is unknown
+            continue
+        urls = sorted(set(re.findall(r"url\((https://fonts\.gstatic\.com/[^)]+\.ttf)\)", css)))
+        if not urls:
+            continue
+        os.makedirs(FONT_DIR, exist_ok=True)
+        for i, u in enumerate(urls):
+            urllib.request.urlretrieve(u, os.path.join(FONT_DIR, f"{re.sub(r'[^A-Za-z0-9]', '', family)}-{i}.ttf"))
+        return True
+    return False
+
+
+def ensure_fonts(pptx):
+    """install the deck's fonts that are missing, so LibreOffice does not substitute them"""
+    have = installed_families()
+    added = []
+    for f in sorted(fonts_used(pptx)):
+        if f.lower() in have or f.lower() in _tried:
+            continue
+        _tried.add(f.lower())
+        if fetch_google_font(f):
+            added.append(f)
+    if added:
+        subprocess.run(["fc-cache", "-f", FONT_DIR], capture_output=True)
+        print("     fonts added: " + ", ".join(added))
+    missing = [f for f in sorted(fonts_used(pptx)) if f.lower() not in installed_families()]
+    if missing:
+        print("     substituted: " + ", ".join(missing))
 
 
 def call(body):
@@ -38,6 +97,8 @@ def pages_of(pdf):
 def convert(item, work):
     src = os.path.join(work, f"in.{item['ext']}")
     urllib.request.urlretrieve(item["url"], src)
+    if item["ext"] == "pptx":
+        ensure_fonts(src)
     subprocess.run(["soffice", "--headless", "--norestore", "--convert-to", FILTER, "--outdir", work, src],
                    check=True, timeout=600, capture_output=True)
     pdf = os.path.join(work, "in.pdf")

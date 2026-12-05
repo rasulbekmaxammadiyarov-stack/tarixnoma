@@ -762,7 +762,7 @@
     "hint_play": "MP4 (H.264) yoki WebM formatini tavsiya qilamiz; .mov fayllar ba’zi brauzerlarda oçilmaydi.",
     "err_network": "Faylni yuklab bölmadi",
     "hint_network": "Internet aloqasini tekşirib, oynani qayta oçing.",
-    "pdfHint": "← / → tugmalari, sudraş (telefonda) yoki slayd çetini bosing; F — töliq ekran (proyektor uçun).",
+    "pdfHint": "Keyingi slayd: → / ↓ / Space, siçqonça ğildiragi, sudraş yoki barmoq bilan suriş; F — töliq ekran (proyektor uçun).",
     "field_video": "Video fayl (yuklaş)",
     "field_slides": "Slaydlar — PowerPoint (.pptx, .ppt) yoki PDF fayl",
     "field_quiz": "Test fayli (yuklaş va avtomatik öqiş)",

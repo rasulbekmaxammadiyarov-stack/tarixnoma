@@ -25,8 +25,10 @@ async function fromWorkflow(token: string) {
   } catch { return false; }
 }
 const BUCKET = 'materials';
+/** raise to convert every deck again (better fonts / LibreOffice); the old preview stays visible meanwhile */
+const VERSION = 2;
 
-type FileRef = { key: string; ext: string; store: string; preview?: { src: string; key: string }; previewError?: { src: string } };
+type FileRef = { key: string; ext: string; store: string; preview?: { src: string; key: string; v?: number }; previewError?: { src: string; v?: number } };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
 async function material(id: string) {
@@ -56,7 +58,8 @@ Deno.serve(async (req) => {
     const todo = (data ?? []).flatMap((m: { id: string; data: { file?: FileRef } }) => {
       const f = m.data?.file;
       if (!f || f.store !== 'cloud' || !['pptx', 'ppt'].includes(f.ext)) return [];
-      if (f.preview?.src === f.key || f.previewError?.src === f.key) return [];
+      if (f.preview?.src === f.key && (f.preview.v ?? 1) >= VERSION) return [];
+      if (f.previewError?.src === f.key && (f.previewError.v ?? 1) >= VERSION) return [];
       return [{ id: m.id, src: f.key, ext: f.ext }];
     }).slice(0, 20);
     const out = [];
@@ -87,7 +90,7 @@ Deno.serve(async (req) => {
     const ok = await setFile(id, src, (f) => {
       old = f.preview?.key ?? '';
       const { previewError: _e, ...rest } = f;
-      return { ...rest, preview: { key: path, src, pages, size, at: Date.now() } } as FileRef;
+      return { ...rest, preview: { key: path, src, pages, size, at: Date.now(), v: VERSION } } as FileRef;
     });
     if (!ok) { await admin.storage.from(BUCKET).remove([path]); return json({ error: 'stale' }, 409); }
     // earlier previews of this material (the previous one, or ones left behind when a file was replaced)
@@ -100,7 +103,7 @@ Deno.serve(async (req) => {
 
   if (b.action === 'fail') {
     const reason = String(b.error ?? 'convert').slice(0, 200);
-    const ok = await setFile(id, src, (f) => ({ ...f, previewError: { src, error: reason, at: Date.now() } } as FileRef));
+    const ok = await setFile(id, src, (f) => ({ ...f, previewError: { src, error: reason, at: Date.now(), v: VERSION } } as FileRef));
     return json({ ok });
   }
   return json({ error: 'unknown' }, 400);
