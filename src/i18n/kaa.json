@@ -241,7 +241,14 @@
       "title": "«Derektiń iyesin tap!»",
       "desc": "Citata, pármen yamasa shıǵarmadan úzindi: avtorın yamasa dáwirin tabıń.",
       "which": "Bul derek kimge yamasa qaysı dáwirge tiyisli?"
-    }
+    },
+    "review": "Juwaplar talqısı",
+    "points": "Ball",
+    "correctOrder": "Durıs tártip",
+    "showAnswer": "Juwaptı kórsetiw",
+    "yourAnswer": "Sizdiń juwabıńız",
+    "rightAnswer": "Durıs juwap",
+    "resultLine": "{ok} / {n} durıs juwap"
   },
   "bookmarks": {
     "title": "Saqlanǵanlar",

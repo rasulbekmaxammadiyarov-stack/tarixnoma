@@ -241,7 +241,14 @@
       "title": "«Manba egasini top!»",
       "desc": "Iqtibos, farmon yoki asardan parça: muallifi yoki davrini toping.",
       "which": "Bu manba kimga yoki qaysi davrga tegişli?"
-    }
+    },
+    "review": "Javoblar tahlili",
+    "points": "Ball",
+    "correctOrder": "Töğri tartib",
+    "showAnswer": "Javobni körsatiş",
+    "yourAnswer": "Sizning javobingiz",
+    "rightAnswer": "Töğri javob",
+    "resultLine": "{ok} / {n} töğri javob"
   },
   "bookmarks": {
     "title": "Saqlanganlar",

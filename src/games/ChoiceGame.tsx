@@ -8,6 +8,8 @@ import { sfx } from '@/lib/sound';
 import { useArena, type Team } from './arena';
 
 interface Card { item: ChoiceItem; options: L[]; answer: number }
+/** one answered question, for the analysis on the end screen (picked −1 = time ran out) */
+export interface Answered { card: Card; picked: number }
 const BETS = [10, 20, 30, 40, 50];
 
 /** Options are shuffled per play unless the item keeps a fixed order (years, centuries, lists). */
@@ -45,6 +47,7 @@ function Quiz({ items, meta, onRestart }: { items: ChoiceItem[]; meta: GameMeta;
   const [streak, setStreak] = useState(0);
   const [bet, setBet] = useState<number | null>(null);
   const [answeredBy, setAnsweredBy] = useState<Team>(arena.turn);
+  const [log, setLog] = useState<Answered[]>([]);
   const card = deck[i];
   const done = i >= deck.length;
   const steal = meta.kind === 'dateduel';
@@ -58,7 +61,7 @@ function Quiz({ items, meta, onRestart }: { items: ChoiceItem[]; meta: GameMeta;
     if (arena.expiredCount === seenExpiry.current) return;
     seenExpiry.current = arena.expiredCount;
     if (done || picked !== null || needBet || arena.mode !== 'question') return;
-    setTimedOut(true); setPicked(-1); setStreak(0);
+    setTimedOut(true); setPicked(-1); setStreak(0); setLog((l) => [...l, { card, picked: -1 }]);
     arena.answered(false, 0, { penalty: style === 'auction' ? bet ?? 0 : 0 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [arena.expiredCount]);
@@ -74,6 +77,7 @@ function Quiz({ items, meta, onRestart }: { items: ChoiceItem[]; meta: GameMeta;
     }
     setAnsweredBy(arena.turn);
     setPicked(k);
+    setLog((l) => [...l, { card, picked: k }]);
     if (ok) sfx.correct(); else sfx.wrong();
     setStreak((s) => (ok ? s + 1 : 0));
     arena.answered(ok, pts, { penalty: style === 'auction' ? bet ?? 0 : style === 'final' ? 10 : 0 });
@@ -90,7 +94,7 @@ function Quiz({ items, meta, onRestart }: { items: ChoiceItem[]; meta: GameMeta;
   };
   useEffect(() => { const h = (e: KeyboardEvent) => keyRef.current(e); window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h); }, []);
 
-  if (done) return <Final onRestart={onRestart} />;
+  if (done) return <Final onRestart={onRestart} review={log} />;
 
   const right = picked !== null && picked === card.answer;
   const cols = style === 'duo' || card.options.length === 2 ? 'sm:grid-cols-2' : style === 'list' ? '' : 'sm:grid-cols-2';
@@ -128,8 +132,8 @@ function Quiz({ items, meta, onRestart }: { items: ChoiceItem[]; meta: GameMeta;
                 : isRight ? 'border-emerald-600 bg-emerald-50' : k === picked || tried.includes(k) ? 'border-red-500 bg-red-50 animate-shake' : 'border-parchment-300 bg-parchment-50 opacity-60';
               return (
                 <button key={k} disabled={show || tried.includes(k)} onClick={() => choose(k)} data-option={k}
-                  className={`flex items-start gap-3 rounded-xl border-2 px-4 text-left font-semibold text-navy transition ${style === 'duo' ? 'min-h-[110px] py-5 text-lg sm:text-xl' : 'py-3'} ${cls}`}>
-                  <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-sm font-bold ${show && isRight ? 'bg-emerald-600 text-white' : 'bg-navy text-parchment'}`}>
+                  className={`flex items-start gap-3 rounded-xl border-2 px-4 text-left font-semibold text-navy transition ${style === 'duo' ? 'min-h-[110px] py-5 text-lg sm:text-xl' : 'min-h-[64px] py-3.5 text-base sm:text-lg'} ${cls}`}>
+                  <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-sm font-bold ${show && isRight ? 'bg-emerald-600 text-white' : 'bg-navy text-parchment'}`}>
                     {style === 'duo' ? String.fromCharCode(65 + k) : k + 1}
                   </span>
                   <span className="min-w-0 flex-1">
@@ -231,8 +235,8 @@ function Blitz({ items, meta, onRestart }: { items: ChoiceItem[]; meta: GameMeta
 }
 
 /** End screen shared by the arena-driven games. */
-export function Final({ onRestart, extra }: { onRestart: () => void; extra?: string }) {
-  const { t } = useI18n();
+export function Final({ onRestart, extra, review }: { onRestart: () => void; extra?: string; review?: Answered[] }) {
+  const { t, tr } = useI18n();
   const a = useArena();
   const w = a.scores[0] === a.scores[1] ? -1 : a.scores[0] > a.scores[1] ? 0 : 1;
   return (
@@ -241,7 +245,32 @@ export function Final({ onRestart, extra }: { onRestart: () => void; extra?: str
       <p className="mt-3 font-display text-3xl font-semibold text-navy sm:text-4xl">{w === -1 ? t('games.truefalse.draw') : t('games.truefalse.winner', { team: a.names[w] })}</p>
       <p className="tnum mt-2 font-crest text-2xl text-bronze">{a.names[0]} {a.scores[0]} : {a.scores[1]} {a.names[1]}</p>
       {extra && <p className="mt-1 text-sm text-navy-500">{extra}</p>}
+      {review && review.length > 0 && (
+        <p className="mt-2 font-semibold text-navy" data-review-total>{t('games.resultLine', { ok: review.filter((r) => r.picked === r.card.answer).length, n: review.length })}</p>
+      )}
       <button className="btn-gold mt-6" onClick={onRestart}>{t('common.restart')}</button>
+      {review && review.length > 0 && (
+        <div className="mt-8 w-full max-w-3xl text-left" data-review>
+          <p className="label">{t('games.review')}</p>
+          <ol className="grid gap-2">
+            {review.map(({ card, picked }, k) => {
+              const ok = picked === card.answer;
+              return (
+                <li key={k} className={`rounded-xl border-l-4 bg-parchment-50 px-4 py-3 ${ok ? 'border-emerald-600' : 'border-red-500'}`} data-review-item={ok ? 'ok' : 'bad'}>
+                  <p className="flex items-start gap-2 font-semibold text-navy">
+                    {ok ? <Check size={18} className="mt-0.5 shrink-0 text-emerald-700" /> : <X size={18} className="mt-0.5 shrink-0 text-red-600" />}
+                    <span>{k + 1}. {tr(card.item.q)}</span>
+                  </p>
+                  <p className="mt-1 pl-6 text-sm text-emerald-800">{t('games.rightAnswer')}: <b>{tr(card.options[card.answer])}</b></p>
+                  {!ok && picked >= 0 && <p className="pl-6 text-sm text-red-700">{t('games.yourAnswer')}: {tr(card.options[picked])}</p>}
+                  {!ok && picked < 0 && <p className="pl-6 text-sm text-red-700">{t('arena.timeUp')}</p>}
+                  {card.item.explain && tr(card.item.explain) && <p className="mt-1 pl-6 text-sm text-ink">{tr(card.item.explain)}</p>}
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+      )}
     </div>
   );
 }

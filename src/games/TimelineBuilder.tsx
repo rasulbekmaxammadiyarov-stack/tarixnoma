@@ -29,9 +29,10 @@ export default function TimelineBuilder({ events }: { events: HistEvent[] }) {
   const [dragging, setDragging] = useState<HistEvent | null>(null);
   const [checked, setChecked] = useState(false);
   const [moves, setMoves] = useState(0);
+  const [reveal, setReveal] = useState(false);
   const [curDeck, setCurDeck] = useState(deck);
   if (curDeck !== deck) { // new round → reset state synchronously
-    setCurDeck(deck); setSlots(Array(deck.length).fill(null)); setPool(deck); setSelected(null); setChecked(false); setMoves(0);
+    setCurDeck(deck); setSlots(Array(deck.length).fill(null)); setPool(deck); setSelected(null); setChecked(false); setMoves(0); setReveal(false);
   }
 
   const wrong = checked ? slots.filter((s, i) => s && keyOf(s) !== keyOf(sorted[i])).length : 0;
@@ -78,22 +79,44 @@ export default function TimelineBuilder({ events }: { events: HistEvent[] }) {
             if (selected && keyOf(selected) !== keyOf(ev)) place(selected, idx); else unplace(idx);
           } else setSelected(selected && keyOf(selected) === keyOf(ev) ? null : ev);
         }}
-        className={`cursor-grab select-none rounded-lg border-2 bg-parchment-50 p-2.5 text-sm leading-snug shadow-sm transition active:cursor-grabbing
+        className={`cursor-grab select-none rounded-lg border-2 bg-parchment-50 p-2.5 text-sm leading-snug sm:text-base shadow-sm transition active:cursor-grabbing
           ${selected && keyOf(selected) === keyOf(ev) ? 'border-bronze ring-2 ring-bronze-light/40' : 'border-parchment-300 hover:border-bronze/60'}
           ${ok ? '!border-emerald-600 !bg-emerald-50' : ''} ${bad ? '!border-red-500 !bg-red-50 animate-shake' : ''}`}>
         {tr(ev.text)}
-        {ok && <div className="mt-1 font-crest text-xs font-bold text-emerald-700">{yearLabel(ev.year, lang)}</div>}
+        {ok && <div className="mt-1 font-crest text-xs font-bold text-emerald-700">{ev.label ? tr(ev.label) : yearLabel(ev.year, lang)}</div>}
       </div>
     );
   };
 
   return (
     <div>
-      <GameHud onRestart={() => setRound((r) => r + 1)} stats={[{ label: t('common.time'), value: clock }, { label: t('common.moves'), value: moves }, { label: t('games.timeline.pool'), value: `${deck.length - pool.length}/${deck.length}` }]}>
+      <GameHud onRestart={() => setRound((r) => r + 1)} stats={[{ label: t('common.score'), value: <span data-timeline-score>{checked ? `${deck.length - wrong}/${deck.length}` : '—'}</span> }, { label: t('common.time'), value: clock }, { label: t('common.moves'), value: moves }, { label: t('games.timeline.pool'), value: `${deck.length - pool.length}/${deck.length}` }]}>
         <button className="btn-primary" disabled={!allPlaced} onClick={() => { if (won) return; setChecked(true); const ok = slots.every((s, k) => s && keyOf(s) === keyOf(sorted[k])); arena.answered(ok, 20, { keepTurn: !ok }); }}><Check size={16} />{t('common.check')}</button>
       </GameHud>
       {won && <WinBanner text={t('games.timeline.allCorrect')} onRestart={() => setRound((r) => r + 1)} />}
-      {checked && wrong > 0 && <p className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-red-700">{t('games.timeline.someWrong', { n: wrong })}</p>}
+      {checked && wrong > 0 && (
+        <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg bg-red-50 px-3 py-2">
+          <p className="flex-1 text-sm font-medium text-red-700">{t('games.timeline.someWrong', { n: wrong })}</p>
+          {!reveal && <button className="btn-outline !py-1 text-sm" onClick={() => setReveal(true)} data-timeline-reveal>{t('games.showAnswer')}</button>}
+        </div>
+      )}
+      {(won || reveal) && (
+        <div className="mb-4 rounded-xl border border-parchment-300 bg-parchment-50 p-3 animate-fade-in" data-timeline-answer>
+          <p className="label">{t('games.correctOrder')}</p>
+          <ol className="grid gap-1.5">
+            {sorted.map((ev, k) => {
+              const ok = !!slots[k] && keyOf(slots[k]!) === keyOf(ev);
+              return (
+                <li key={keyOf(ev)} className={`flex items-start gap-3 rounded-lg border-l-4 bg-white px-3 py-2 ${ok ? 'border-emerald-600' : 'border-red-500'}`}>
+                  <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-navy text-sm font-bold text-parchment">{k + 1}</span>
+                  <span className="shrink-0 font-crest font-bold text-bronze-dark tnum">{ev.label ? tr(ev.label) : yearLabel(ev.year, lang)}</span>
+                  <span className="text-ink">{tr(ev.text)}</span>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+      )}
       <p className="mb-3 flex items-center gap-1.5 text-xs text-navy-500"><Hand size={14} />{t('games.timeline.tapHint')}</p>
 
       {/* Timeline */}
