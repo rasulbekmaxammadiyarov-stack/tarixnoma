@@ -28,7 +28,7 @@ function Logo() {
       <BrandMark size={44} className="transition-transform duration-300 group-hover:scale-105" />
       <span className="hidden leading-tight sm:block">
         <span className="block font-crest text-lg font-bold tracking-wider text-navy">{t('app.name')}</span>
-        <span className="block text-[11px] text-navy-500">{t('app.tagline')}</span>
+        <span className="block whitespace-nowrap text-[11px] text-navy-500" data-tagline>{t('app.tagline')}</span>
       </span>
     </Link>
   );
