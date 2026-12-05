@@ -1,27 +1,16 @@
-import { CalendarClock, FolderKanban, Pencil, Play, Plus, Sparkles, Trash2 } from 'lucide-react';
+import { CalendarClock, FolderKanban, Pencil, Play, Plus, Trash2 } from 'lucide-react';
 import { useI18n } from '@/i18n';
 import { useStore } from '@/context/store';
-import { useDialog } from '@/context/dialog';
 import Crest from '@/components/Crest';
 import TypeIcon, { TYPE_COLORS } from '@/components/TypeIcon';
 import { EmptyState } from '@/components/ResourceCard';
 import { formatWhen } from '@/components/SaveStatus';
 
-const SAMPLE = ['lesson-g8-timurids', 'slides-g8-timurids', 'video-g8-timurids', 'game-whoami-8-uzbekistan', 'quiz-g8-timurids', 'game-timeline-8-uzbekistan'];
-
 export default function PacksPage() {
   const { t, tr } = useI18n();
-  const { packs, resources, setPackDialog, startPack, requestDeletePack, savePack } = useStore();
-  const { toast } = useDialog();
+  const { packs, resources, setPackDialog, startPack, requestDeletePack } = useStore();
   const byId = new Map(resources.map((r) => [r.id, r]));
   const sorted = [...packs].sort((a, b) => (b.lastUsed ?? b.updatedAt) - (a.lastUsed ?? a.updatedAt));
-
-  const createSample = () => {
-    const items = SAMPLE.filter((id) => byId.has(id));
-    const title = t('packs.sampleTitle');
-    savePack({ id: `pack-${Date.now().toString(36)}`, title, grade: 8, note: t('packs.sampleNote'), items, createdAt: Date.now(), updatedAt: Date.now() });
-    toast(t('packs.created'));
-  };
 
   return (
     <div className="space-y-8">
@@ -34,7 +23,6 @@ export default function PacksPage() {
         </div>
         <div className="flex flex-wrap gap-2">
           <button className="btn-gold" onClick={() => setPackDialog({ mode: 'new' })}><Plus size={16} />{t('packs.newPack')}</button>
-          {packs.length === 0 && <button className="btn-outline" onClick={createSample}><Sparkles size={16} />{t('packs.sample')}</button>}
         </div>
       </header>
 

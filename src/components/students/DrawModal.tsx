@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Archive, ArchiveRestore, BookOpenCheck, Combine, Dices, Eraser, History, Replace, Save, Trophy, Gamepad2, ListChecks, Pencil, Plus, RotateCcw, Sparkles, Trash2, UserCheck, UserPlus, Users, UsersRound, X } from 'lucide-react';
+import { Archive, ArchiveRestore, BookOpenCheck, Combine, Dices, Eraser, History, Replace, Save, Trophy, Gamepad2, ListChecks, Pencil, Plus, RotateCcw, Trash2, UserCheck, UserPlus, Users, UsersRound, X } from 'lucide-react';
 import { useI18n } from '@/i18n';
 import { useStore } from '@/context/store';
 import { useDialog } from '@/context/dialog';
@@ -13,10 +13,6 @@ import Confetti from './Confetti';
 
 type Purpose = 'board' | 'test' | 'game';
 const LAST_KEY = 'tarixnoma.draw.last';
-const SAMPLE = [
-  'Azizbek', 'Madina', 'Jasur', 'Dilnoza', 'Sardor', 'Gulshat', 'Ernazar', 'Aysuliw', 'Bekzod', 'Nilufar',
-  'Timur', 'Malika', 'Doniyor', 'Shahnoza', 'Azamat', 'Zarina', 'Ulug‘bek', 'Feruza', 'Dauletbay', 'Saodat',
-];
 const uid = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 const readLast = (): Record<string, string> => { try { return JSON.parse(localStorage.getItem(LAST_KEY) ?? '{}'); } catch { return {}; } };
 
@@ -34,17 +30,12 @@ export default function DrawModal() {
     try { localStorage.setItem(LAST_KEY, JSON.stringify({ ...readLast(), [String(grade)]: current.id })); } catch { /* ignore */ }
   }, [current, grade]);
 
-  const createClass = (withSample: boolean) => {
+  const createClass = () => {
     const letters = 'ABCDEFGH';
     const name = `${grade}-${letters[gradeClasses.length] ?? gradeClasses.length + 1}`;
-    const c: ClassGroup = { id: uid(), name, grade, students: withSample ? SAMPLE.map((n) => ({ id: uid(), name: n })) : [], called: [] };
+    const c: ClassGroup = { id: uid(), name, grade, students: [], called: [] };
     saveClass(c); setClassId(c.id);
     return c;
-  };
-  const fillSample = () => {
-    if (!current) { createClass(true); return; }
-    const have = new Set(current.students.map((s) => s.name));
-    saveClass({ ...current, students: [...current.students, ...SAMPLE.filter((n) => !have.has(n)).map((n) => ({ id: uid(), name: n }))] });
   };
 
   // render inside the full-screen element (classroom mode / full-screen game) so it stays visible
@@ -86,14 +77,13 @@ export default function DrawModal() {
             <p className="mt-3 font-display text-xl text-navy">{t('draw.noClass', { n: grade })}</p>
             <p className="mt-1 text-sm text-navy-500">{t('draw.noClassHint')}</p>
             <div className="mt-5 flex flex-wrap justify-center gap-2">
-              <button className="btn-gold" onClick={() => { createClass(false); setTab('roster'); }}><UserPlus size={16} />{t('draw.createClass')}</button>
-              <button className="btn-outline" onClick={() => createClass(true)}><Sparkles size={16} />{t('draw.fillSample')}</button>
+              <button className="btn-gold" onClick={() => { createClass(); setTab('roster'); }}><UserPlus size={16} />{t('draw.createClass')}</button>
             </div>
           </div>
         ) : tab === 'draw' ? (
-          <DrawPanel key={current.id} group={current} onEditRoster={() => setTab('roster')} onFillSample={fillSample} />
+          <DrawPanel key={current.id} group={current} onEditRoster={() => setTab('roster')} />
         ) : (
-          <RosterPanel key={current.id} group={current} onNewClass={() => createClass(false)} onFillSample={fillSample} />
+          <RosterPanel key={current.id} group={current} onNewClass={() => createClass()} />
         )}
       </div>
     </Modal>,
@@ -102,7 +92,7 @@ export default function DrawModal() {
 }
 
 /* ───────────────────────── draw ───────────────────────── */
-function DrawPanel({ group, onEditRoster, onFillSample }: { group: ClassGroup; onEditRoster: () => void; onFillSample: () => void }) {
+function DrawPanel({ group, onEditRoster }: { group: ClassGroup; onEditRoster: () => void }) {
   const { t } = useI18n();
   const { saveClass, openScore } = useStore();
   const [purpose, setPurpose] = useState<Purpose>('board');
@@ -159,7 +149,6 @@ function DrawPanel({ group, onEditRoster, onFillSample }: { group: ClassGroup; o
         <p className="mt-3 font-display text-xl text-navy">{t('draw.emptyClass', { name: group.name })}</p>
         <div className="mt-5 flex flex-wrap justify-center gap-2">
           <button className="btn-gold" onClick={onEditRoster}><UserPlus size={16} />{t('draw.addStudents')}</button>
-          <button className="btn-outline" onClick={onFillSample}><Sparkles size={16} />{t('draw.fillSample')}</button>
         </div>
       </div>
     );
@@ -266,7 +255,7 @@ function DrawPanel({ group, onEditRoster, onFillSample }: { group: ClassGroup; o
 }
 
 /* ───────────────────────── roster ───────────────────────── */
-function RosterPanel({ group, onNewClass, onFillSample }: { group: ClassGroup; onNewClass: () => void; onFillSample: () => void }) {
+function RosterPanel({ group, onNewClass }: { group: ClassGroup; onNewClass: () => void }) {
   const { t } = useI18n();
   const { saveClass, deleteClass, archiveRoster } = useStore();
   const { confirm, toast } = useDialog();
@@ -314,10 +303,9 @@ function RosterPanel({ group, onNewClass, onFillSample }: { group: ClassGroup; o
         </div>
         <div>
           <span className="label">{t('draw.bulk')}</span>
-          <textarea className="input min-h-[180px] leading-relaxed" value={bulk} onChange={(e) => setBulk(e.target.value)} placeholder={'Azizbek Karimov\nMadina Yusupova\nErnazar Tájimuratov'} />
+          <textarea className="input min-h-[180px] leading-relaxed" value={bulk} onChange={(e) => setBulk(e.target.value)} placeholder={t('draw.bulkPlaceholder')} />
           <div className="mt-2 flex flex-wrap gap-2">
             <button className="btn-gold" onClick={addBulk} disabled={!bulk.trim()}><UserPlus size={16} />{t('draw.addStudents')}</button>
-            <button className="btn-outline" onClick={onFillSample}><Sparkles size={16} />{t('draw.fillSample')}</button>
           </div>
           <p className="mt-2 text-xs text-navy-500">{t('draw.storedHint')}</p>
         </div>

@@ -391,9 +391,8 @@
     "deleteGroup": "Guruhni öçiriş",
     "deleteGroupText": "«{name}» guruhi va undagi barça öquvçilar öçirilsinmi?",
     "noClass": "{n}-sinf uçun hali röyxat yöq",
-    "noClassHint": "Öquvçilar ismini kiriting yoki sinab köriş uçun namuna röyxatdan foydalaning.",
+    "noClassHint": "Öquvçilaringiz ismini röyxatga özingiz kiriting: har bir qatorga bitta ism.",
     "createClass": "Röyxat yaratiş",
-    "fillSample": "Namuna röyxatni töldiriş",
     "emptyClass": "«{name}» guruhida hali öquvçi yöq",
     "addStudents": "Öquvçilarni qöşiş",
     "added": "{n} ta öquvçi qöşildi",
@@ -429,7 +428,8 @@
     "soundOn": "Ovozni yoqiş",
     "soundOff": "Ovozni öçiriş",
     "history": "Sönggi qur’alar",
-    "wheelLabel": "Qur’a ğildiragi"
+    "wheelLabel": "Qur’a ğildiragi",
+    "bulkPlaceholder": "Ism Familiya\nIsm Familiya\n…"
   },
   "tools": {
     "classroom": "Sinf asboblari",
@@ -450,11 +450,8 @@
     "kicker": "Bugungi dars rejasi",
     "intro": "Dars rejasi, slaydlar, test va öyinni bitta töplamga yiğing va darsda ularni ketma-ket bir tugma bilan oçing.",
     "newPack": "Yangi töplam",
-    "sample": "Namuna töplam yaratiş",
-    "sampleTitle": "8-sinf: Amir Temur va Temuriylar davlati",
-    "sampleNote": "Dars rejasi → slaydlar → video → «Kim menman?» → test → vaqt çiziği",
     "empty": "Hozirça dars töplami yöq",
-    "emptyHint": "«Yangi töplam» tugmasini bosing yoki istalgan material kartoçkasidagi papka belgisi orqali qöşing.",
+    "emptyHint": "Yangi töplam yaratiş uçun «Yangi töplam» tugmasini bosing yoki istalgan material kartoçkasidagi papka belgisi orqali qöşing.",
     "items": "{n} ta material",
     "start": "Darsni boşlaş",
     "lastUsed": "Oxirgi marta",
