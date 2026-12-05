@@ -46,7 +46,7 @@ export default function HomePage() {
         <Skyline className="pointer-events-none absolute inset-x-0 bottom-0 h-40 w-full opacity-90 sm:h-48" />
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/60 to-transparent" />
         <div className="meander-light absolute inset-x-0 top-3 opacity-50" />
-        <div className="relative grid grid-cols-[minmax(0,1fr)] gap-8 px-5 pb-44 pt-12 sm:px-10 sm:pb-52 lg:pt-14">
+        <div className="relative grid grid-cols-[minmax(0,1fr)] gap-8 px-5 pb-28 pt-12 sm:px-10 sm:pb-44 lg:pt-14">
           <div className="flex min-w-0 flex-col">
             <p className="kicker !text-bronze-light">{t('home.heroKicker')}</p>
             <p aria-hidden="true" className="mt-3 bg-gradient-to-b from-[#F7F3EC] via-[#D8D0C2] to-[#B8873F] bg-clip-text font-display text-[3.2rem] font-semibold uppercase leading-[0.95] tracking-[0.03em] text-transparent drop-shadow-[0_2px_18px_rgba(0,0,0,.55)] sm:text-[5.2rem]">TarixNoma</p>
@@ -65,17 +65,6 @@ export default function HomePage() {
               <Link to="/packs" className="btn border border-white/25 !px-5 !py-2.5 text-parchment hover:bg-white/10"><FolderKanban size={16} />{t('packs.title')}</Link>
               {canManage && <button className="btn !px-3 text-parchment/80 hover:bg-white/10 hover:text-parchment" onClick={() => startNew()}><Upload size={16} />{t('nav.addMaterial')}</button>}
             </div>
-            <dl className="mt-9 grid max-w-4xl grid-cols-2 gap-px overflow-hidden rounded-2xl border border-white/15 bg-white/10 backdrop-blur-sm sm:grid-cols-4" data-hero-stats>
-              {[
-                { k: 'materials', v: resources.length }, { k: 'grades', v: GRADES.length },
-                { k: 'games', v: resources.filter((r) => r.type === 'game').length }, { k: 'langs', v: 3 },
-              ].map((s) => (
-                <div key={s.k} className="flex flex-col-reverse items-center justify-center gap-1 bg-black/45 px-3 py-4 text-center sm:py-5">
-                  <dt className="text-[11px] font-medium uppercase tracking-[0.14em] text-parchment/65 sm:text-xs">{t(`home.stats.${s.k}`)}</dt>
-                  <dd className="tnum font-crest text-2xl font-bold leading-none text-bronze-light sm:text-3xl">{s.v}</dd>
-                </div>
-              ))}
-            </dl>
           </div>
 
         </div>
