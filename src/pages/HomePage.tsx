@@ -15,6 +15,10 @@ import { OPEN_GRADES_EVENT } from '@/components/Layout';
 import { MapTexture, Skyline, SunStone } from '@/components/heritage/Monuments';
 import { useDataActions } from '@/components/DataMenu';
 
+/** the three hero actions share one shape: same height, padding, radius, type and icon size */
+const HERO_BTN = 'inline-flex h-12 w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl px-5 text-[15px] font-semibold leading-none transition active:scale-[.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bronze-light focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B0907] sm:w-auto';
+const HERO_BTN_2 = 'border border-white/25 bg-white/[.06] text-parchment backdrop-blur-sm hover:border-bronze-light/60 hover:bg-white/[.12]';
+
 const FEATURED = ['video-g8-timurids', 'game-whoami-8-uzbekistan', 'quiz-g11-karakalpakstan', 'quiz-g7-kushan-silk'];
 
 export default function HomePage() {
@@ -59,11 +63,11 @@ export default function HomePage() {
                 </li>
               ))}
             </ul>
-            <div className="mt-8 flex flex-wrap gap-2.5">
+            <div className="mt-8 grid gap-3 sm:flex sm:flex-wrap sm:items-center" data-hero-actions>
               {/* HashRouter: "#grades" would be read as a route, so scroll in code instead */}
-              <button type="button" className="btn-gold !px-5 !py-2.5" data-choose-grade onClick={showGrades}>{t('home.chooseGrade')}<ArrowRight size={16} /></button>
-              <Link to="/packs" className="btn border border-white/25 !px-5 !py-2.5 text-parchment hover:bg-white/10"><FolderKanban size={16} />{t('packs.title')}</Link>
-              {canManage && <button className="btn !px-3 text-parchment/80 hover:bg-white/10 hover:text-parchment" onClick={() => startNew()}><Upload size={16} />{t('nav.addMaterial')}</button>}
+              <button type="button" className={`${HERO_BTN} border border-transparent bg-bronze text-white shadow-[0_8px_24px_-10px_rgba(234,88,12,.8)] hover:bg-bronze-dark`} data-choose-grade onClick={showGrades}>{t('home.chooseGrade')}<ArrowRight size={18} /></button>
+              <Link to="/packs" className={`${HERO_BTN} ${HERO_BTN_2}`}><FolderKanban size={18} />{t('packs.title')}</Link>
+              {canManage && <button type="button" className={`${HERO_BTN} ${HERO_BTN_2}`} onClick={() => startNew()}><Upload size={18} />{t('nav.addMaterial')}</button>}
             </div>
           </div>
 

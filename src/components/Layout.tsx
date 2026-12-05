@@ -157,7 +157,7 @@ export default function Layout({ children }: { children: ReactNode }) {
               {bookmarks.length > 0 && <span className="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-bronze px-1 text-[10px] font-bold text-white">{bookmarks.length}</span>}
             </Link>
             <span className="mx-0.5 hidden h-6 w-px bg-parchment-400 sm:block" aria-hidden="true" />
-            {canManage && <button className="btn-gold shrink-0 whitespace-nowrap !px-3" onClick={() => startNew(gradeMatch ? { grade: Number(gradeMatch[1]) as Grade } : undefined)} title={t('nav.addMaterial')}>
+            {canManage && <button className="btn-gold hidden shrink-0 whitespace-nowrap !px-3 min-[360px]:inline-flex" onClick={() => startNew(gradeMatch ? { grade: Number(gradeMatch[1]) as Grade } : undefined)} title={t('nav.addMaterial')}>
               <Plus size={18} /><span className="hidden xl:inline">{t('nav.addMaterial')}</span>
             </button>}
             <ProBadge />
