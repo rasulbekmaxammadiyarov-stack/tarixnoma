@@ -13,7 +13,7 @@ export const BUCKET = 'materials';
 export const FILE_RULES: Record<FileKind, { exts: string[]; maxMB: number }> = {
   lesson: { exts: ['docx', 'doc'], maxMB: 30 },
   video: { exts: ['mp4', 'webm', 'mov'], maxMB: 50 },
-  slides: { exts: ['pptx', 'ppt'], maxMB: 50 },
+  slides: { exts: ['pptx', 'ppt', 'pdf'], maxMB: 50 },
   quiz: { exts: ['json', 'csv', 'xlsx', 'docx', 'doc'], maxMB: 10 },
 };
 const MIME: Record<string, string> = {

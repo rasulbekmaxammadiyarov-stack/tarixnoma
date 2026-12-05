@@ -8,8 +8,8 @@ describe('lesson plans and slides are uploaded files', () => {
     expect(list.filter((r) => r.type === 'lesson' || r.type === 'slides')).toEqual([]);
     expect(list.some((r) => r.type === 'video')).toBe(true);
   });
-  it('lesson = Word, slides = PowerPoint', () => {
+  it('lesson = Word, slides = PowerPoint or PDF', () => {
     expect(FILE_RULES.lesson.exts).toEqual(['docx', 'doc']);
-    expect(FILE_RULES.slides.exts).toEqual(['pptx', 'ppt']);
+    expect(FILE_RULES.slides.exts).toEqual(['pptx', 'ppt', 'pdf']);
   });
 });

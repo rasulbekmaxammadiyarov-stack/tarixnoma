@@ -38,6 +38,11 @@ function make(db: SupabaseClient) { return {
     }
     return out;
   },
+  /** one material as stored now (e.g. to see a slide preview that the server made meanwhile) */
+  async fetchOne(id: string): Promise<Resource | null> {
+    const { data } = await db.from('materials').select('data').eq('id', id).maybeSingle<{ data: Resource }>();
+    return data?.data ?? null;
+  },
   /** names of the PRO materials this user cannot open (empty with Pro / for admins / while paid mode is off) */
   async catalog(): Promise<Resource[]> {
     const { data, error } = await db.rpc('material_catalog');

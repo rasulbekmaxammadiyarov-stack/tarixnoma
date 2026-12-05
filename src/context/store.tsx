@@ -145,6 +145,8 @@ interface StoreValue {
   toggleBookmark: (id: string) => void;
   clearBookmarks: () => void;
   saveResource: (r: Resource) => void;
+  /** re-read one material from the cloud (no write); true when it changed */
+  refreshResource: (id: string) => Promise<boolean>;
   requestDelete: (r: Resource) => Promise<boolean>;
   requestReset: () => Promise<void>;
   exportDb: () => void;
@@ -288,6 +290,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const bmSet = useMemo(() => new Set(bookmarks), [bookmarks]);
   const toggleBookmark = useCallback((id: string) => setBookmarks((b) => (b.includes(id) ? b.filter((x) => x !== id) : [id, ...b])), []);
 
+  const refreshResource = useCallback(async (id: string) => {
+    const fresh = await remoteMaterials?.fetchOne(id).catch(() => null);
+    if (!fresh) return false;
+    let changed = false;
+    setResources((list) => list.map((x) => { if (x.id !== id) return x; changed = JSON.stringify(x) !== JSON.stringify(fresh); return changed ? fresh : x; }));
+    setActive((a) => (a?.id === id && JSON.stringify(a) !== JSON.stringify(fresh) ? fresh : a));
+    return changed;
+  }, []);
   const saveResource = useCallback((r: Resource) => {
     setResources((list) => {
       const i = list.findIndex((x) => x.id === r.id);
@@ -372,7 +382,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     isBookmarked: (id) => bmSet.has(id),
     toggleBookmark,
     clearBookmarks: () => setBookmarks([]),
-    saveResource, requestDelete, requestReset, exportDb, importDb,
+    saveResource, refreshResource, requestDelete, requestReset, exportDb, importDb,
     active, open: setActive,
     editing,
     startEdit: (r) => { setActive(null); setEditing({ mode: 'edit', resource: r }); },

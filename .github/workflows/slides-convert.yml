@@ -1,0 +1,36 @@
+name: Slides → PDF previews
+
+# Uploaded PowerPoint files are turned into PDF previews with LibreOffice so the site shows every slide
+# exactly as designed. Runs every few minutes and exits in seconds when nothing is waiting.
+# Identity: the job's GitHub OIDC token (checked by the slides-convert Edge Function) — no stored secret.
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: slides-convert
+  cancel-in-progress: false
+
+jobs:
+  convert:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SLIDES_CONVERT_URL: https://wsymmtgybruypuptwfwy.supabase.co/functions/v1/slides-convert
+    steps:
+      - uses: actions/checkout@v4
+      - id: check
+        run: echo "count=$(python3 scripts/convert_slides.py --check)" >> "$GITHUB_OUTPUT"
+      - if: steps.check.outputs.count != '0'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends libreoffice-impress poppler-utils \
+            fonts-crosextra-carlito fonts-crosextra-caladea fonts-liberation fonts-liberation2 fonts-dejavu \
+            fonts-noto-core fonts-noto-ui-core fonts-open-sans >/dev/null
+      - if: steps.check.outputs.count != '0'
+        run: python3 scripts/convert_slides.py

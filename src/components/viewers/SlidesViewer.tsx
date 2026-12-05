@@ -1,14 +1,14 @@
 import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from 'react';
 import { useAuth } from '@/auth/AuthContext';
 import { useStore } from '@/context/store';
-import { ChevronLeft, ChevronRight, ExternalLink, FileWarning, Grid3x3, Loader2, Maximize2, Minimize2, MonitorPlay, Pencil, Play, ShieldCheck, X } from 'lucide-react';
-import type { Resource, Slide } from '@/data/types';
+import { ChevronLeft, ChevronRight, ExternalLink, FileWarning, Grid3x3, Loader2, Maximize2, Minimize2, Pencil, Play, X } from 'lucide-react';
+import type { FileRef, Resource, Slide } from '@/data/types';
 import { useI18n } from '@/i18n';
 import Modal, { useFullscreen } from '../Modal';
 import ResourceActions from '../ResourceActions';
 import FileProblem from './FileProblem';
 import Watermark from './Watermark';
-import { fileBytes, formatSize, useFileUrl } from '@/lib/files';
+import { fileBytes, formatSize } from '@/lib/files';
 import { readPptx } from '@/lib/pptx';
 import { cloudEnabled } from '@/lib/supabase';
 
@@ -66,75 +66,70 @@ function NoFile({ r, onClose }: { r: Resource; onClose: () => void }) {
   );
 }
 
-/** Uploaded presentation: PDF → page viewer; PPTX → safe text view (+ optional Office Online); PPT → notice. */
+/**
+ * Uploaded presentation. PowerPoint files are turned into a PDF on the server (LibreOffice, see
+ * .github/workflows/slides-convert.yml) so every slide shows exactly as designed; PDF files are shown as they
+ * are. Until the PDF is ready (a few minutes after an upload) a .pptx shows its text, and the viewer checks
+ * for the finished preview on its own.
+ */
 function FileSlides({ r, onClose }: { r: Resource; onClose: () => void }) {
   const { t, tr } = useI18n();
+  const { refreshResource } = useStore();
   const file = r.file!;
-  const [office, setOffice] = useState(false);
+  const ready = file.preview && file.preview.src === file.key ? file.preview : null;
+  const failed = !ready && file.previewError?.src === file.key;
+  const waiting = !ready && !failed && file.ext !== 'pdf' && file.store === 'cloud' && cloudEnabled;
+  const deckFile: FileRef | null = file.ext === 'pdf' ? file
+    : ready ? { ...file, key: ready.key, ext: 'pdf', mime: 'application/pdf', size: ready.size, preview: undefined, previewError: undefined } : null;
   const [text, setText] = useState<{ slides: Slide[] | null; err: string | null }>({ slides: null, err: null });
-  // the file's address is only resolved for the Office viewer (there is no download link)
-  const dl = useFileUrl(office ? file : null);
+
+  // the server makes the PDF a few minutes after an upload: look again every 20 s for up to 20 minutes
+  useEffect(() => {
+    if (!waiting) return;
+    let n = 0;
+    const iv = window.setInterval(() => { if (++n > 60) window.clearInterval(iv); else void refreshResource(r.id); }, 20_000);
+    return () => window.clearInterval(iv);
+  }, [waiting, r.id, refreshResource]);
 
   useEffect(() => {
-    if (file.ext !== 'pptx') return;
+    if (deckFile || file.ext !== 'pptx') return;
     let live = true;
     fileBytes(file).then((buf) => {
       const out = readPptx(buf).filter((s) => s.title || s.bullets.length);
       const L = (x: string) => ({ uz: x, kaa: x, ru: x });
-      if (live) setText({ slides: out.map((s) => ({ title: L(s.title), bullets: s.bullets.map(L) })), err: out.length ? null : 'pdf' });
-    }).catch((e: Error) => live && setText({ slides: null, err: e.message === 'denied' || e.message === 'missing' ? e.message : 'pdf' }));
+      if (live) setText({ slides: out.map((s) => ({ title: L(s.title), bullets: s.bullets.map(L) })), err: out.length ? null : 'empty' });
+    }).catch((e: Error) => live && setText({ slides: null, err: e.message === 'denied' || e.message === 'missing' ? e.message : 'empty' }));
     return () => { live = false; };
-  }, [file.key]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [file.key, !!deckFile]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const info = <span className="chip tnum">{file.ext.toUpperCase()} · {formatSize(file.size)}</span>;
-  const officeBtn = cloudEnabled && file.store === 'cloud'
-    ? <button className="btn-outline" onClick={() => setOffice((v) => !v)} aria-pressed={office}><MonitorPlay size={16} />{office ? t('files.safeView') : t('files.officeView')}</button> : null;
-  const officeFrame = office && dl.url ? (
-    <div className="p-4 sm:p-6">
-      <p className="mb-2 flex items-start gap-2 text-xs text-navy-500"><ExternalLink size={14} className="mt-0.5 shrink-0" />{t('files.officeNote')}</p>
-      <div className="relative aspect-video w-full overflow-hidden rounded-xl border border-parchment-300 bg-white">
-        <Watermark />
-        <iframe className="absolute inset-0 h-full w-full" title={tr(r.title)} referrerPolicy="no-referrer" allowFullScreen
-          src={`https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(dl.url)}`} />
-      </div>
-    </div>
-  ) : null;
+  const info = <span className="chip tnum">{file.ext.toUpperCase()} · {formatSize(file.size)}{ready ? ` · ${t('common.slidesCount', { n: ready.pages })}` : ''}</span>;
+  const note = waiting ? (
+    <p className="flex items-start gap-2 rounded-lg bg-bronze-pale px-3 py-2 text-sm text-bronze-dark" data-slides-preparing><Loader2 size={16} className="mt-0.5 shrink-0 animate-spin" />{t('files.slidesPreparing')}</p>
+  ) : (
+    <p className="flex items-start gap-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900" data-slides-textonly><FileWarning size={16} className="mt-0.5 shrink-0" />{t(failed ? 'files.slidesFailed' : 'files.slidesTextOnly')}</p>
+  );
 
-  if (file.ext === 'pdf') {
+  if (deckFile) {
     return (
-      <Modal title={tr(r.title)} subtitle={`${t('grade.label', { n: r.grade })} · PDF`} onClose={onClose} size="xl" actions={<ResourceActions r={r} />}>
-        <div className="p-4 sm:p-6">
+      <Modal title={tr(r.title)} subtitle={`${t('grade.label', { n: r.grade })} · ${t('typeSingle.slides')}`} onClose={onClose} size="xl" actions={<ResourceActions r={r} />}>
+        <div className="p-3 sm:p-5" data-slides-design>
           <div className="mb-3 flex flex-wrap items-center gap-2">{info}<span className="text-xs text-navy-500">{t('files.pdfHint')}</span></div>
-          <Suspense fallback={<div className="grid min-h-[40vh] place-items-center"><Loader2 className="animate-spin text-bronze" size={32} /></div>}>
-            <PdfDeck file={file} title={tr(r.title)} />
+          <Suspense fallback={<div className="grid aspect-video place-items-center rounded-xl bg-[#14110E]"><Loader2 className="animate-spin text-bronze-light" size={32} /></div>}>
+            <PdfDeck file={deckFile} title={tr(r.title)} />
           </Suspense>
         </div>
       </Modal>
     );
   }
-  if (file.ext === 'pptx' && text.slides && !office) {
-    return (
-      <DeckViewer r={r} slides={text.slides} onClose={onClose}
-        tools={officeBtn}
-        banner={<p className="flex items-start gap-2 rounded-lg bg-bronze-pale px-3 py-2 text-sm text-bronze-dark" data-pptx-safe><ShieldCheck size={16} className="mt-0.5 shrink-0" />{t('files.pptxSafe')}</p>} />
-    );
-  }
+  if (file.ext === 'pptx' && text.slides) return <DeckViewer r={r} slides={text.slides} onClose={onClose} banner={note} />;
   return (
     <Modal title={tr(r.title)} subtitle={`${t('grade.label', { n: r.grade })} · ${file.ext.toUpperCase()}`} onClose={onClose} size="xl" actions={<ResourceActions r={r} />}>
-      <div className="flex flex-wrap items-center gap-2 border-b border-parchment-300 bg-parchment-100/95 px-4 py-2.5 sm:px-6">{info}{officeBtn}</div>
-      {officeFrame ?? (
-        <div className="p-4 sm:p-6">
-          {file.ext === 'pptx' && !text.err ? <div className="grid min-h-[30vh] place-items-center"><Loader2 className="animate-spin text-bronze" size={32} /></div>
-            : file.ext === 'pptx' && text.err !== 'pdf' ? <FileProblem code={text.err!} />
-              : (
-                <div className="rounded-xl border-2 border-dashed border-bronze/40 bg-bronze-pale/40 px-5 py-8 text-center" data-file-problem="format">
-                  <FileWarning className="mx-auto text-bronze" size={32} />
-                  <p className="mt-2 font-display text-lg text-navy">{t('files.pptOnly')}</p>
-                  <p className="mt-1 text-sm text-navy-500">{t('files.pptHint')}</p>
-                </div>
-              )}
-        </div>
-      )}
+      <div className="flex flex-wrap items-center gap-2 border-b border-parchment-300 bg-parchment-100/95 px-4 py-2.5 sm:px-6">{info}</div>
+      <div className="space-y-4 p-4 sm:p-6">
+        {file.ext === 'pptx' && !text.err ? <div className="grid min-h-[30vh] place-items-center"><Loader2 className="animate-spin text-bronze" size={32} /></div>
+          : file.ext === 'pptx' && text.err !== 'empty' ? <FileProblem code={text.err!} />
+            : note}
+      </div>
     </Modal>
   );
 }

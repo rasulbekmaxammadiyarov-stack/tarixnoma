@@ -156,6 +156,14 @@ export interface FileRef {
   kind: FileKind;
   store: 'cloud' | 'local';
   uploadedAt: number;
+  /**
+   * PowerPoint only: the same presentation as a PDF, made on the server with LibreOffice (pictures, backgrounds,
+   * fonts and layout kept), stored next to the file. `src` = the file key it was made from (a replaced file
+   * gets a new one).
+   */
+  preview?: { key: string; src: string; pages: number; size: number; at: number };
+  /** the PDF could not be made from this file (src = file key) */
+  previewError?: { src: string; error?: string; at?: number };
 }
 
 /** A class or group (e.g. "7-A") with its students, for the random draw. */
