@@ -879,6 +879,8 @@
     "emptyAdmin": "«Mavzu qöşiş» tugmasi bilan röyxatni töldiring.",
     "emptyHint": "Administrator mavzularni qöşgaç, şu yerda körinadi.",
     "noMaterials": "Hali material biriktirilmagan",
+    "noneInLang": "Bu til uçun hali material qöşilmagan",
+    "noneInLangHint": "Boşqa tilni tanlaş uçun yuqoridagi til tugmasidan foydalaning.",
     "noMaterialsHint": "Bu mavzuga materiallar qöşilgaç, şu yerda körinadi.",
     "allTopics": "Barça mavzular",
     "topicN": "{n}-mavzu",

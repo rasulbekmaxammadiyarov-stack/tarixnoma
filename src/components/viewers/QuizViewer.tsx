@@ -2,11 +2,12 @@ import { useMemo, useState } from 'react';
 import { Check, ChevronLeft, ChevronRight, Eye, MonitorPlay, RotateCcw, Trophy, UserCheck, X } from 'lucide-react';
 import type { HistEvent, L, MCQ, Resource } from '@/data/types';
 import type { Lng } from '@/lib/quizImport';
-import { mcqHas, quizLang, shownText } from '@/lib/quizLang';
+import { mcqHas, shownText } from '@/lib/quizLang';
 import { useI18n } from '@/i18n';
 import { shuffle, shuffleStable } from '@/lib/export';
 import Modal, { useFullscreen } from '../Modal';
 import ResourceActions from '../ResourceActions';
+import { EmptyState } from '../ResourceCard';
 import OrderList from '@/games/OrderList';
 import DrawButton, { ScoreButton } from '../DrawButton';
 
@@ -31,8 +32,10 @@ function useSteps(r: Resource): Step[] {
   const { lang } = useI18n();
   return useMemo(() => {
     const mcq = r.quiz?.mcq ?? [];
-    const s: Step[] = oneLang(mcq, quizLang(mcq, lang, r.lang)).map((q) => ({ kind: 'mcq', q }));
-    if (r.quiz?.chrono && r.quiz.chrono.length > 1) s.push({ kind: 'chrono', events: r.quiz.chrono });
+    // strictly the site language: questions without a text in it are left out, never shown in another language
+    const s: Step[] = oneLang(mcq, lang).map((q) => ({ kind: 'mcq', q }));
+    const events = (r.quiz?.chrono ?? []).flatMap((e) => { const x = shownText(e.text, lang); return x ? [{ ...e, text: { uz: x, kaa: x, ru: x } }] : []; });
+    if (events.length > 1) s.push({ kind: 'chrono', events });
     return s;
   }, [r, lang]);
 }
@@ -48,11 +51,12 @@ export default function QuizViewer({ r, onClose }: { r: Resource; onClose: () =>
   return (
     <Modal title={tr(r.title)} subtitle={`${t('grade.label', { n: r.grade })} · ${t('common.questionsCount', { n: steps.length })}`} onClose={onClose} actions={<><ScoreButton /><DrawButton grade={r.grade} /><ResourceActions r={r} /></>}>
       <div className="sticky top-0 z-10 flex flex-wrap gap-2 border-b border-parchment-300 bg-parchment-100/95 px-4 py-2.5 backdrop-blur sm:px-6">
-        <button className={mode === 'self' ? 'btn-primary' : 'btn-outline'} onClick={() => { setRunKey((k) => k + 1); setMode('self'); }}><UserCheck size={16} />{t('quiz.selfCheck')}</button>
-        <button className="btn-gold" onClick={() => { setRunKey((k) => k + 1); setMode('classroom'); }}><MonitorPlay size={16} />{t('quiz.classroom')}</button>
+        <button className={mode === 'self' ? 'btn-primary' : 'btn-outline'} disabled={!steps.length} onClick={() => { setRunKey((k) => k + 1); setMode('self'); }}><UserCheck size={16} />{t('quiz.selfCheck')}</button>
+        <button className="btn-gold" disabled={!steps.length} onClick={() => { setRunKey((k) => k + 1); setMode('classroom'); }}><MonitorPlay size={16} />{t('quiz.classroom')}</button>
       </div>
       <div className="relative" data-protected-media>
-        {mode === 'menu' ? <Preview steps={steps} /> : <SelfCheck key={runKey} steps={steps} onRestart={() => setRunKey((k) => k + 1)} />}
+        {steps.length === 0 ? <div className="p-6" data-quiz-nolang><EmptyState title={t('topics.noneInLang')} hint={t('topics.noneInLangHint')} /></div>
+          : mode === 'menu' ? <Preview steps={steps} /> : <SelfCheck key={runKey} steps={steps} onRestart={() => setRunKey((k) => k + 1)} />}
       </div>
     </Modal>
   );

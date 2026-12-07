@@ -3,6 +3,7 @@ import { ArrowDown, ArrowUp, Check, FolderKanban, FolderPlus, Plus, Save, Search
 import { useI18n } from '@/i18n';
 import { useStore } from '@/context/store';
 import { useDialog } from '@/context/dialog';
+import { visibleIn } from '@/lib/langFilter';
 import { GRADES, RESOURCE_TYPES, type Grade, type LessonPack, type ResourceType } from '@/data/types';
 import { haystack, normalize } from '@/data/resources';
 import Modal from '../Modal';
@@ -71,7 +72,7 @@ function AddToPack({ resourceId }: { resourceId: string }) {
 
 /** Full pack editor: title, grade, note, ordered items and a material picker. */
 function PackEditor({ packId }: { packId?: string }) {
-  const { t, tr } = useI18n();
+  const { t, tr, lang } = useI18n();
   const { packs, savePack, resources, setPackDialog } = useStore();
   const { toast } = useDialog();
   const existing = packs.find((p) => p.id === packId);
@@ -83,8 +84,8 @@ function PackEditor({ packId }: { packId?: string }) {
   const byId = useMemo(() => new Map(resources.map((r) => [r.id, r])), [resources]);
   const results = useMemo(() => {
     const nq = normalize(q.trim());
-    return resources.filter((r) => r.grade === draft.grade && (!type || r.type === type) && (!nq || haystack(r).includes(nq))).slice(0, 60);
-  }, [resources, draft.grade, q, type]);
+    return resources.filter((r) => visibleIn(r, lang) && r.grade === draft.grade && (!type || r.type === type) && (!nq || haystack(r).includes(nq))).slice(0, 60);
+  }, [resources, draft.grade, q, type, lang]);
 
   const move = (i: number, d: number) => {
     const j = i + d; if (j < 0 || j >= draft.items.length) return;

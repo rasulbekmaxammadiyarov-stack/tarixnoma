@@ -23,7 +23,7 @@ export default function GradePage() {
   const { grade: gParam } = useParams();
   const grade = Number(gParam) as Grade;
   const { t, tr, lang } = useI18n();
-  const { resources, openDraw, classes } = useStore();
+  const { visible: resources, openDraw, classes } = useStore();
   const { topicsOf, byId } = useTopics();
   const [params, setParams] = useSearchParams();
   const books = GRADES.includes(grade) ? booksFor(grade) : [];

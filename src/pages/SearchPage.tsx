@@ -9,7 +9,7 @@ import ResourceCard, { EmptyState } from '@/components/ResourceCard';
 
 export default function SearchPage() {
   const { t } = useI18n();
-  const { resources } = useStore();
+  const { visible: resources } = useStore();
   const [params, setParams] = useSearchParams();
   const q = params.get('q') ?? '';
   const type = params.get('type') ?? '';

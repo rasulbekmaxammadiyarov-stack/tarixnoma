@@ -23,7 +23,7 @@ const FEATURED = ['video-g8-timurids', 'game-whoami-8-uzbekistan', 'quiz-g11-kar
 
 export default function HomePage() {
   const { t, tr } = useI18n();
-  const { resources, startNew, cloud } = useStore();
+  const { visible: resources, startNew, cloud } = useStore();
   /** smooth-scroll to the grade cards and focus the first one (keyboard users can pick at once) */
   const showGrades = () => {
     const sec = document.getElementById('grades');

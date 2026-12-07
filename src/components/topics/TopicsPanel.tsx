@@ -1,10 +1,11 @@
 import { lazy, Suspense, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowDown, ArrowLeft, ArrowUp, BookOpen, ChevronDown, ChevronRight, FolderPlus, Languages, Link2, ListPlus, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowUp, BookOpen, ChevronRight, FolderPlus, Languages, Link2, ListPlus, Pencil, Plus, Trash2 } from 'lucide-react';
 import { booksFor, GAME_KINDS, RESOURCE_TYPES, type Book, type BookEntry, type Grade, type Lang, type Resource, type ResourceType, type TopicEntry } from '@/data/types';
 import { useBooks } from '@/context/books';
 import { CATEGORY_LABEL, GAME_CATEGORIES, META, type GameCategory } from '@/data/gameMeta';
 import { looseMaterials, trackOfBook } from '@/data/subjects';
+import { visibleIn } from '@/lib/langFilter';
 import Modal from '../Modal';
 import { missingLangs, pick } from '@/data/topicList';
 import { useI18n } from '@/i18n';
@@ -61,7 +62,9 @@ export interface TopicsNav {
 export default function TopicsPanel({ grade, nav }: { grade: Grade; nav: TopicsNav }) {
   const { t, lang } = useI18n();
   const { canManage } = useAuth();
-  const { resources } = useStore();
+  const { resources: all, visible } = useStore();
+  // admins can still reach other-language materials of a topic (to manage them); readers never see them
+  const resources = canManage ? all : visible;
   const { topicsOf, byId, moveTopic, deleteTopic } = useTopics();
   const [editing, setEditing] = useState<{ topic?: TopicEntry } | null>(null);
   const books = booksFor(grade);
@@ -72,7 +75,7 @@ export default function TopicsPanel({ grade, nav }: { grade: Grade; nav: TopicsN
   const topic = nav.topicId ? byId(nav.topicId) : undefined;
   // materials of this subject without a topic (grade games, final tests, older uploads)
   const topicIds = useMemo(() => new Set(topicsOf(grade).map((x) => x.id)), [topicsOf, grade]);
-  const loose = useMemo(() => byCatalog(looseMaterials(resources, grade, book, topicIds)), [resources, grade, book, topicIds]);
+  const loose = useMemo(() => byCatalog(looseMaterials(resources, grade, book, topicIds).filter((r) => visibleIn(r, lang))), [resources, grade, book, topicIds, lang]);
 
   const editor = editing && <TopicEditor initial={editing.topic} defaults={{ grade, book }} onClose={() => setEditing(null)} />;
   const textbook = useTextbook(grade, topic?.book ?? book);
@@ -83,7 +86,7 @@ export default function TopicsPanel({ grade, nav }: { grade: Grade; nav: TopicsN
   );
 
   if (topic && topic.grade === grade) {
-    return <>{editor}{reader}<TopicView topic={topic} materials={ofTopic(topic.id)} subjectGames={loose.filter((r) => r.type === 'game')} nav={nav} onEdit={() => setEditing({ topic })}
+    return <>{editor}{reader}<TopicView topic={topic} materials={ofTopic(topic.id)} nav={nav} onEdit={() => setEditing({ topic })}
       pageBadge={<PageBadge topic={topic} textbook={textbook} onOpen={openPage} size="lg" />} /></>;
   }
 
@@ -111,7 +114,7 @@ export default function TopicsPanel({ grade, nav }: { grade: Grade; nav: TopicsN
       ) : (
         <ol className="mt-3 space-y-2">
           {list.map((tp, i) => {
-            const mats = ofTopic(tp.id);
+            const mats = ofTopic(tp.id).filter((r) => visibleIn(r, lang));
             const miss = missingLangs(tp.title);
             return (
               <li key={tp.id} className="card flex items-stretch gap-0 overflow-hidden transition hover:shadow-lift" data-topic={tp.id}>
@@ -239,18 +242,18 @@ function AttachDialog({ r, grade, book, onClose }: { r: Resource; grade: Grade; 
   );
 }
 
-function TopicView({ topic, materials, subjectGames, nav, onEdit, pageBadge }: { topic: TopicEntry; materials: Resource[]; subjectGames: Resource[]; nav: TopicsNav; onEdit: () => void; pageBadge?: React.ReactNode }) {
+function TopicView({ topic, materials, nav, onEdit, pageBadge }: { topic: TopicEntry; materials: Resource[]; nav: TopicsNav; onEdit: () => void; pageBadge?: React.ReactNode }) {
   const { t, lang } = useI18n();
   const { canManage } = useAuth();
   const { startNew, savePack } = useStore();
   const { toast } = useDialog();
   const navigate = useNavigate();
   const [otherLangs, setOtherLangs] = useState(false);
-  const [showSubjectGames, setShowSubjectGames] = useState(false);
   // materials in the active language (or for all languages); others on request
-  const inLang = materials.filter((r) => !r.lang || r.lang === lang);
+  // only this topic's materials in the site language — games included; no other topic, grade or language
+  const inLang = materials.filter((r) => visibleIn(r, lang));
   const hidden = materials.length - inLang.length;
-  const shown = otherLangs ? materials : inLang;
+  const shown = otherLangs && canManage ? materials : inLang;
   const count = (ty: ResourceType) => shown.filter((r) => r.type === ty).length;
   const types = nav.type === 'all' ? RESOURCE_TYPES : [nav.type];
 
@@ -279,7 +282,7 @@ function TopicView({ topic, materials, subjectGames, nav, onEdit, pageBadge }: {
 
       <div className="mt-4 flex flex-wrap items-center gap-1.5" role="radiogroup" aria-label={t('topics.types')}>
         {(['all', ...RESOURCE_TYPES] as const).map((ty) => {
-          const n = ty === 'all' ? shown.length : count(ty) + (ty === 'game' ? subjectGames.length : 0);
+          const n = ty === 'all' ? shown.length : count(ty);
           return (
             <button key={ty} role="radio" aria-checked={nav.type === ty} onClick={() => nav.setType(ty)} data-topic-type={ty}
               className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-semibold transition ${nav.type === ty ? 'border-navy bg-navy text-parchment' : 'border-parchment-400 bg-parchment-50 text-navy hover:border-bronze'}`}>
@@ -289,7 +292,7 @@ function TopicView({ topic, materials, subjectGames, nav, onEdit, pageBadge }: {
           );
         })}
       </div>
-      {hidden > 0 && (
+      {canManage && hidden > 0 && (
         <label className="mt-2 flex w-fit cursor-pointer items-center gap-2 text-sm text-navy-500">
           <input type="checkbox" className="accent-bronze" checked={otherLangs} onChange={(e) => setOtherLangs(e.target.checked)} data-other-langs />
           {t('topics.otherLangs', { n: hidden })}
@@ -300,7 +303,7 @@ function TopicView({ topic, materials, subjectGames, nav, onEdit, pageBadge }: {
         {types.map((ty) => {
           const items = shown.filter((r) => r.type === ty);
           // admins always see the lesson-plan and slides sections, so ready files can be uploaded right into the topic
-          if (nav.type === 'all' && items.length === 0 && !(ty === 'game' && subjectGames.length) && !(canManage && (ty === 'lesson' || ty === 'slides'))) return null;
+          if (nav.type === 'all' && items.length === 0 && !(canManage && (ty === 'lesson' || ty === 'slides'))) return null;
           return (
             <section key={ty} data-topic-section={ty}>
               <div className="mb-3 flex items-center gap-2">
@@ -313,26 +316,16 @@ function TopicView({ topic, materials, subjectGames, nav, onEdit, pageBadge }: {
               </div>
               {items.length > 0
                 ? <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">{items.map((r) => <ResourceCard key={r.id} r={r} />)}</div>
-                : !(ty === 'game' && subjectGames.length) && <EmptyState title={t('topics.noneOfType', { type: t(`tabs.${ty}`) })} hint={canManage ? t('topics.addHint') : undefined} />}
-              {/* the subject's general games (most games cover the whole grade) right inside the topic */}
-              {ty === 'game' && subjectGames.length > 0 && (
-                <div className={items.length ? 'mt-4' : ''} data-subject-games>
-                  <button className="btn-outline !py-1.5" onClick={() => setShowSubjectGames((v) => !v)} aria-expanded={showSubjectGames || items.length === 0}>
-                    <ChevronDown size={15} className={`transition ${showSubjectGames || items.length === 0 ? 'rotate-180' : ''}`} />{t('topics.looseGames')}
-                    <span className="tnum rounded-full bg-parchment-200 px-1.5 text-xs">{subjectGames.length}</span>
-                  </button>
-                  {(showSubjectGames || items.length === 0) && <div className="mt-3 grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">{subjectGames.map((r) => <ResourceCard key={r.id} r={r} />)}</div>}
-                </div>
-              )}
+                : <EmptyState title={t('topics.noneInLang')} hint={`${t(`tabs.${ty}`)} · ${canManage ? t('topics.addHint') : t('topics.noneInLangHint')}`} />}
             </section>
           );
         })}
         {nav.type === 'all' && shown.length === 0 && (
-          <EmptyState title={t('topics.noMaterials')} hint={canManage ? t('topics.addHint') : t('topics.noMaterialsHint')} />
+          <EmptyState title={t('topics.noneInLang')} hint={canManage ? t('topics.addHint') : t('topics.noneInLangHint')} />
         )}
-        {nav.type === 'all' && shown.length > 0 && RESOURCE_TYPES.some((ty) => count(ty) === 0 && !(ty === 'game' && subjectGames.length)) && (
+        {nav.type === 'all' && shown.length > 0 && RESOURCE_TYPES.some((ty) => count(ty) === 0) && (
           <p className="text-sm text-navy-500" data-topic-missing>
-            {t('topics.notYet')}: {RESOURCE_TYPES.filter((ty) => count(ty) === 0 && !(ty === 'game' && subjectGames.length)).map((ty) => t(`tabs.${ty}`)).join(', ')}
+            {t('topics.notYet')}: {RESOURCE_TYPES.filter((ty) => count(ty) === 0).map((ty) => t(`tabs.${ty}`)).join(', ')}
           </p>
         )}
       </div>

@@ -3,6 +3,7 @@ import { overlayUz, uzLatinDeep, uzStrings } from '@/lib/uzLatin';
 import { builtinResources, isV3Game, isV4Game, normalize } from '@/data/resources';
 import { GRADES, RESOURCE_TYPES, type ClassGroup, type Grade, type LessonPack, type Resource, type RosterSnapshot, type ScoreEntry, type TopicEntry, type Scoreboard } from '@/data/types';
 import { debounce, mergeStable, useLiveTable } from '@/lib/liveSync';
+import { visibleIn } from '@/lib/langFilter';
 import { useI18n } from '@/i18n';
 import { useDialog } from './dialog';
 import { useAuth } from '@/auth/AuthContext';
@@ -141,6 +142,8 @@ export type EditTarget = { mode: 'new'; defaults?: Partial<Resource> } | { mode:
 
 interface StoreValue {
   resources: Resource[];
+  /** materials of the site language only (strict: no other language instead) */
+  visible: Resource[];
   bookmarks: string[];
   isBookmarked: (id: string) => boolean;
   toggleBookmark: (id: string) => void;
@@ -197,7 +200,7 @@ interface StoreValue {
 const StoreContext = createContext<StoreValue | null>(null);
 
 export function StoreProvider({ children }: { children: ReactNode }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const { confirm, toast } = useDialog();
   const { isAdmin, sub, user } = useAuth();
   const hasPro = sub.pro;
@@ -408,8 +411,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     toast(t('data.imported', { n: list.length }));
   }, [confirm, t, toast, pushCloud, replaceTopics]);
 
+  const visible = useMemo(() => resources.filter((r) => visibleIn(r, lang)), [resources, lang]);
   const value: StoreValue = {
-    resources, bookmarks,
+    resources, visible, bookmarks,
     isBookmarked: (id) => bmSet.has(id),
     toggleBookmark,
     clearBookmarks: () => setBookmarks([]),

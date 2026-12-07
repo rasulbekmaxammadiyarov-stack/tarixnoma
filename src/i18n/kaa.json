@@ -879,6 +879,8 @@
     "emptyAdmin": "«Tema qosıw» túymesi menen dizimdi toltırıń.",
     "emptyHint": "Administrator temalardı qosqannan keyin usı jerde kórinedi.",
     "noMaterials": "Ele material biriktirilmegen",
+    "noneInLang": "Bul til ushın házirshe material qosılmaǵan",
+    "noneInLangHint": "Basqa tildi saylaw ushın joqarıdaǵı til túymesinen paydalanıń.",
     "noMaterialsHint": "Bul temaǵa materiallar qosılǵannan keyin usı jerde kórinedi.",
     "allTopics": "Barlıq temalar",
     "topicN": "{n}-tema",
