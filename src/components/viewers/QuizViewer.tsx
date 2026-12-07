@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import { Check, ChevronLeft, ChevronRight, Eye, MonitorPlay, RotateCcw, Trophy, UserCheck, X } from 'lucide-react';
-import type { HistEvent, MCQ, Resource } from '@/data/types';
+import type { HistEvent, L, MCQ, Resource } from '@/data/types';
+import type { Lng } from '@/lib/quizImport';
+import { mcqHas, quizLang, shownText } from '@/lib/quizLang';
 import { useI18n } from '@/i18n';
 import { shuffle, shuffleStable } from '@/lib/export';
 import Modal, { useFullscreen } from '../Modal';
@@ -12,12 +14,27 @@ type Mode = 'menu' | 'self' | 'classroom';
 type Step = { kind: 'mcq'; q: MCQ } | { kind: 'chrono'; events: HistEvent[] };
 const LETTERS = 'ABCDEF';
 
+/** the test in one language: questions without that language are left out, nothing is mixed */
+function oneLang(mcq: MCQ[], lang: Lng): MCQ[] {
+  const one = (v: L | undefined): L => { const s = shownText(v, lang); return { uz: s, kaa: s, ru: s }; };
+  return mcq.flatMap((q) => {
+    if (!mcqHas(q, lang)) return [];
+    const kept = q.options.map((o, i) => ({ o, i })).filter(({ o }) => shownText(o, lang));
+    const answer = kept.findIndex(({ i }) => i === q.answer);
+    if (answer < 0) return [];
+    const ex = shownText(q.explain, lang);
+    return [{ q: one(q.q), options: kept.map(({ o }) => one(o)), answer, ...(ex ? { explain: one(q.explain) } : {}) }];
+  });
+}
+
 function useSteps(r: Resource): Step[] {
+  const { lang } = useI18n();
   return useMemo(() => {
-    const s: Step[] = (r.quiz?.mcq ?? []).map((q) => ({ kind: 'mcq', q }));
+    const mcq = r.quiz?.mcq ?? [];
+    const s: Step[] = oneLang(mcq, quizLang(mcq, lang, r.lang)).map((q) => ({ kind: 'mcq', q }));
     if (r.quiz?.chrono && r.quiz.chrono.length > 1) s.push({ kind: 'chrono', events: r.quiz.chrono });
     return s;
-  }, [r]);
+  }, [r, lang]);
 }
 
 export default function QuizViewer({ r, onClose }: { r: Resource; onClose: () => void }) {

@@ -1,6 +1,6 @@
 import { unzipSync, strFromU8, zipSync } from 'fflate';
 import type { L, MCQ } from '@/data/types';
-import { parseTable, type ImportError, type ImportResult, type ImportWarning } from './quizImport';
+import { parseTable, type ImportError, type ImportResult, type ImportWarning, type Lng } from './quizImport';
 
 /*
  * Word test files (.docx and old binary .doc) → interactive test questions.
@@ -314,9 +314,10 @@ function stripMarks(text: string) {
   return { text: t.trim(), star };
 }
 const ends = (q: string) => /[?:？]\s*$/.test(q);
-const same = (s: string): L => ({ uz: s, kaa: s, ru: s });
+/** text in the import language only; the other languages stay empty */
+const only = (s: string, lang: Lng): L => ({ uz: '', kaa: '', ru: '', [lang]: s });
 
-export function parseQuizText(lines: WordLine[]): ImportResult {
+export function parseQuizText(lines: WordLine[], lang: Lng = 'uz'): ImportResult {
   const qs: DraftQ[] = [];
   const key = new Map<number, string>();
   let cur: DraftQ | null = null;
@@ -392,43 +393,43 @@ export function parseQuizText(lines: WordLine[]): ImportResult {
     if (answer === undefined) { errors.push({ row, code: 'badAnswer', unit }); return; }
     if (new Set(candidates.filter((i) => i >= 0)).size > 1) warnings.push({ row, code: 'answerConflict', unit });
     if (opts.length < 4) warnings.push({ row, code: 'lessThan4', unit });
-    questions.push({ q: same(d.q.trim()), options: opts.slice(0, 6).map((o) => same(o.text)), answer, ...(d.explain?.trim() ? { explain: same(d.explain.trim()) } : {}) });
+    questions.push({ q: only(d.q.trim(), lang), options: opts.slice(0, 6).map((o) => only(o.text, lang)), answer, ...(d.explain?.trim() ? { explain: only(d.explain.trim(), lang) } : {}) });
   });
   return { questions, errors, warnings, ...(questions.length === 0 && errors.length === 0 ? { fatal: 'empty' as const } : {}) };
 }
 
 /** Blocks → questions: header tables like a spreadsheet, the rest as text. */
-export function parseWordBlocks(blocks: WordBlock[]): ImportResult {
+export function parseWordBlocks(blocks: WordBlock[], lang: Lng = 'uz'): ImportResult {
   const out: ImportResult = { questions: [], errors: [], warnings: [] };
   const text: WordLine[] = [];
   for (const b of blocks) {
     if (b.kind === 'p') { text.push({ text: b.text, marked: b.marked }); continue; }
-    const t = parseTable(b.rows);
+    const t = parseTable(b.rows, lang);
     if (!t.fatal) { out.questions.push(...t.questions); out.errors.push(...t.errors); out.warnings!.push(...(t.warnings ?? [])); continue; }
     // not a question table: read its cells as lines (e.g. a two-column layout)
     for (const r of b.rows) for (const cell of r) text.push({ text: cell });
   }
-  const t = parseQuizText(text);
+  const t = parseQuizText(text, lang);
   if (!t.fatal) { out.questions.push(...t.questions); out.errors.push(...t.errors); out.warnings!.push(...(t.warnings ?? [])); }
   if (out.questions.length === 0 && out.errors.length === 0) out.fatal = 'empty';
   return out;
 }
 
 /** Entry point used by parseQuizFile. A file that cannot be read never gets uploaded. */
-export function parseWordFile(ext: 'docx' | 'doc', buf: ArrayBuffer): ImportResult {
+export function parseWordFile(ext: 'docx' | 'doc', buf: ArrayBuffer, lang: Lng = 'uz'): ImportResult {
   const head = new Uint8Array(buf.slice(0, 8));
   const isZip = head[0] === 0x50 && head[1] === 0x4b;
   const isCfb = head[0] === 0xd0 && head[1] === 0xcf;
   const startText = new TextDecoder('latin1').decode(new Uint8Array(buf.slice(0, 512))).trimStart().toLowerCase();
   try {
     // ".doc" files are sometimes really .docx, RTF or HTML saved under the old extension
-    if (isZip) return parseWordBlocks(readDocx(buf));
-    if (isCfb) return parseWordBlocks(docTextToBlocks(readDocText(buf)));
-    if (startText.startsWith('{\\rtf')) return parseQuizText(rtfToText(new TextDecoder('latin1').decode(buf)).split('\n').map((x) => ({ text: x })));
+    if (isZip) return parseWordBlocks(readDocx(buf), lang);
+    if (isCfb) return parseWordBlocks(docTextToBlocks(readDocText(buf)), lang);
+    if (startText.startsWith('{\\rtf')) return parseQuizText(rtfToText(new TextDecoder('latin1').decode(buf)).split('\n').map((x) => ({ text: x })), lang);
     if (/^(<!doctype html|<html|<\?xml)/.test(startText)) {
       const doc = new DOMParser().parseFromString(new TextDecoder().decode(buf), 'text/html');
       const lines = [...doc.body.querySelectorAll('p, li, h1, h2, h3, h4, div, td')].filter((e) => !e.querySelector('p, li, div')).map((e) => ({ text: e.textContent ?? '', marked: !!e.querySelector('b, strong') && (e.querySelector('b, strong')!.textContent ?? '').trim() === (e.textContent ?? '').trim() }));
-      return parseQuizText(lines);
+      return parseQuizText(lines, lang);
     }
     return { questions: [], errors: [], fatal: ext };
   } catch (e) {

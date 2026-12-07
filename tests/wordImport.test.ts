@@ -5,7 +5,7 @@ import { makeDocxTemplate, parseQuizText, parseWordFile } from '@/lib/wordImport
 import { parseQuizFile } from '@/lib/quizImport';
 
 const fx = (name: string) => { const b = readFileSync(resolve(process.cwd(), 'tests/fixtures', name)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); };
-const word = (name: string) => parseWordFile(name.endsWith('.docx') ? 'docx' : 'doc', fx(name));
+const word = (name: string, lang: 'uz' | 'kaa' | 'ru' = 'uz') => parseWordFile(name.endsWith('.docx') ? 'docx' : 'doc', fx(name), lang);
 const lines = (s: string) => s.split('\n').map((text) => ({ text }));
 
 describe('parseQuizText — ways teachers write tests', () => {
@@ -42,7 +42,7 @@ describe('parseQuizText — ways teachers write tests', () => {
     expect(r.questions[0].answer).toBe(1);
   });
   it('Russian: Вопрос, А)–Г), Ответ, Пояснение', () => {
-    const r = parseQuizText(lines('Вопрос 1. Год?\nА) 1320\nБ) 1336\nВ) 1370\nГ) 1405\nОтвет: Б\nПояснение: близ Кеша'));
+    const r = parseQuizText(lines('Вопрос 1. Год?\nА) 1320\nБ) 1336\nВ) 1370\nГ) 1405\nОтвет: Б\nПояснение: близ Кеша'), 'ru');
     expect(r.questions[0].answer).toBe(1);
     expect(r.questions[0].explain?.ru).toBe('близ Кеша');
   });
@@ -115,7 +115,7 @@ describe('.doc files (Word 97–2003)', () => {
     expect(r.errors).toHaveLength(1);
   });
   it('Russian .doc (Unicode text)', () => {
-    const r = word('russian.doc');
+    const r = word('russian.doc', 'ru');
     expect(r.questions[0].q.ru).toContain('Амир Темур');
     expect(r.questions.map((q) => q.answer)).toEqual([1, 2]);
   });

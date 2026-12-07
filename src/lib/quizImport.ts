@@ -23,7 +23,7 @@ export interface ImportResult {
   fatal?: 'format' | 'empty' | 'noHeader' | 'json' | 'xlsx' | 'docx' | 'doc' | 'docEncrypted';
 }
 
-type Lng = 'uz' | 'kaa' | 'ru';
+export type Lng = 'uz' | 'kaa' | 'ru';
 type Texts = Partial<Record<Lng | 'any', string>>;
 
 const fold = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[‘’'ʻ`ʼ"]/g, '').replace(/ı/g, 'i').replace(/[\s.()-]+/g, '_').replace(/^_|_$/g, '');
@@ -45,13 +45,15 @@ function optionIndex(base: string): number {
   return m ? Number(m[1]) - 1 : -1;
 }
 
-/** Texts in 1–3 languages → L (a single language fills the others). */
-function toL(t: Texts): L | null {
-  const any = t.any?.trim() ?? '';
-  const uz = t.uz?.trim() || any, kaa = t.kaa?.trim() || any, ru = t.ru?.trim() || any;
-  const base = uz || kaa || ru;
-  if (!base) return null;
-  return ru ? { uz: uz || base, kaa: kaa || uz || base, ru } : { uz: uz || base, kaa: kaa || uz || base };
+/**
+ * Texts → L. Language-tagged texts (question_uz, {"ru": …}) go to their own language;
+ * untagged text goes ONLY to the language chosen for the import. Nothing is copied into
+ * the other languages: they stay "" until someone adds that translation.
+ */
+export function toL(t: Texts, lang: Lng = 'uz'): L | null {
+  const pick = (k: Lng) => t[k]?.trim() || (k === lang ? t.any?.trim() ?? '' : '');
+  const out: L = { uz: pick('uz'), kaa: pick('kaa'), ru: pick('ru') };
+  return out.uz || out.kaa || out.ru ? out : null;
 }
 const textOf = (v: unknown): Texts => {
   if (v == null) return {};
@@ -74,25 +76,25 @@ function resolveAnswer(raw: unknown, options: L[], zeroBased: boolean): number {
   return options.findIndex((o) => [o.uz, o.kaa, o.ru ?? ''].some((x) => x && fold(x) === f));
 }
 
-function finish(rows: { row: number; q: Texts; opts: Texts[]; answer: unknown; explain: Texts }[], zeroBased: boolean): ImportResult {
+function finish(rows: { row: number; q: Texts; opts: Texts[]; answer: unknown; explain: Texts }[], zeroBased: boolean, lang: Lng): ImportResult {
   const questions: MCQ[] = [], errors: ImportError[] = [];
   for (const r of rows) {
-    const q = toL(r.q);
-    const options = r.opts.map(toL).filter((x): x is L => !!x);
+    const q = toL(r.q, lang);
+    const options = r.opts.map((o) => toL(o, lang)).filter((x): x is L => !!x);
     const blank = !q && options.length === 0 && (r.answer == null || r.answer === '');
     if (blank) continue;
     if (!q) { errors.push({ row: r.row, code: 'noQuestion' }); continue; }
     if (options.length < 2) { errors.push({ row: r.row, code: 'fewOptions' }); continue; }
     const answer = resolveAnswer(r.answer, options, zeroBased);
     if (answer < 0 || answer >= options.length) { errors.push({ row: r.row, code: 'badAnswer' }); continue; }
-    const explain = toL(r.explain);
+    const explain = toL(r.explain, lang);
     questions.push({ q, options: options.slice(0, 6), answer, ...(explain ? { explain } : {}) });
   }
   return { questions, errors, ...(questions.length === 0 && errors.length === 0 ? { fatal: 'empty' as const } : {}) };
 }
 
 /* ── tables (CSV / XLSX) ── */
-export function parseTable(table: string[][]): ImportResult {
+export function parseTable(table: string[][], lang: Lng = 'uz'): ImportResult {
   const nonEmpty = table.filter((r) => r.some((c) => String(c ?? '').trim()));
   if (nonEmpty.length === 0) return { questions: [], errors: [], fatal: 'empty' };
   const headerIdx = table.indexOf(nonEmpty[0]);
@@ -114,7 +116,7 @@ export function parseTable(table: string[][]): ImportResult {
     col.o.forEach(([i, oi, lg]) => { opts[oi][lg] = get(i); });
     return { row: headerIdx + k + 2, q, opts, answer: get(col.a).trim(), explain: e };
   });
-  return finish(rows, false);
+  return finish(rows, false, lang);
 }
 
 /** RFC 4180 CSV with delimiter detection (, ; or tab). */
@@ -170,7 +172,7 @@ export function readXlsx(buf: ArrayBuffer): string[][] {
 }
 
 /* ── JSON ── */
-export function parseJson(text: string): ImportResult {
+export function parseJson(text: string, lang: Lng = 'uz'): ImportResult {
   let data: unknown;
   try { data = JSON.parse(text.replace(/^﻿/, '')); } catch { return { questions: [], errors: [], fatal: 'json' }; }
   const obj = data as Record<string, unknown>;
@@ -188,7 +190,7 @@ export function parseJson(text: string): ImportResult {
   });
   // TarixNoma's own export uses 0-based answers; files written by people use A–D or 1–4
   const zeroBased = rows.some((r) => r.answer === 0) || !!obj?.quiz || !!obj?.mcq;
-  return finish(rows, zeroBased);
+  return finish(rows, zeroBased, lang);
 }
 
 /** File → bytes / text (falls back to FileReader where File lacks the modern methods). */
@@ -206,16 +208,16 @@ function readFile(file: File, as: 'buffer' | 'text'): Promise<ArrayBuffer | stri
 }
 
 /** Parse any supported test file. */
-export async function parseQuizFile(file: File): Promise<ImportResult> {
+export async function parseQuizFile(file: File, lang: Lng = 'uz'): Promise<ImportResult> {
   const ext = (file.name.match(/\.([a-z0-9]+)$/i)?.[1] ?? '').toLowerCase();
-  if (ext === 'json') return parseJson(await readFile(file, 'text'));
-  if (ext === 'csv') return parseTable(parseCsv(await readFile(file, 'text')));
+  if (ext === 'json') return parseJson(await readFile(file, 'text'), lang);
+  if (ext === 'csv') return parseTable(parseCsv(await readFile(file, 'text')), lang);
   if (ext === 'docx' || ext === 'doc') {
     const { parseWordFile } = await import('./wordImport');
-    return parseWordFile(ext, await readFile(file, 'buffer'));
+    return parseWordFile(ext, await readFile(file, 'buffer'), lang);
   }
   if (ext === 'xlsx') {
-    try { return parseTable(readXlsx(await readFile(file, 'buffer'))); } catch { return { questions: [], errors: [], fatal: 'xlsx' }; }
+    try { return parseTable(readXlsx(await readFile(file, 'buffer')), lang); } catch { return { questions: [], errors: [], fatal: 'xlsx' }; }
   }
   return { questions: [], errors: [], fatal: 'format' };
 }
@@ -233,3 +235,30 @@ export const JSON_TEMPLATE = JSON.stringify({
     { question: 'Qaraqalpaqstannıń paytaxtı qaysı qala?', options: ['Xiywa', 'Nókis', 'Buxara', 'Tashkent'], answer: 2 },
   ],
 }, null, 2);
+
+/* ── languages of a test ── */
+/** the text of one language, without falling back to another language */
+export const textIn = (v: L | undefined, lang: Lng): string => (v?.[lang] ?? '').trim();
+/** set the `lang` text of v, keeping every other language as it is */
+const putLang = (v: L | undefined, lang: Lng, s: string): L => ({ uz: v?.uz ?? '', kaa: v?.kaa ?? '', ru: v?.ru ?? '', [lang]: s });
+
+/**
+ * Add the `lang` texts of `incoming` to the existing questions in order (1st → 1st …).
+ * Only that language is written: the other languages, the correct answer and extra
+ * options stay as they are. Questions beyond the existing ones are appended.
+ */
+export function mergeTranslation(existing: MCQ[], incoming: MCQ[], lang: Lng): MCQ[] {
+  const out = existing.map((q, i) => {
+    const n = incoming[i];
+    if (!n) return q;
+    const explain = textIn(n.explain, lang) ? putLang(q.explain, lang, textIn(n.explain, lang)) : q.explain;
+    return {
+      ...q,
+      q: putLang(q.q, lang, textIn(n.q, lang)),
+      options: q.options.map((o, j) => (n.options[j] && textIn(n.options[j], lang) ? putLang(o, lang, textIn(n.options[j], lang)) : o)),
+      ...(explain ? { explain } : {}),
+    };
+  });
+  return [...out, ...incoming.slice(existing.length)];
+}
+

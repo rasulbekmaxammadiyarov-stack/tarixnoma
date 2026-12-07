@@ -3,7 +3,10 @@ import { CheckCircle2, Download, FileSpreadsheet, FileText, FileUp, Film, Presen
 import type { FileKind, FileRef, MCQ } from '@/data/types';
 import { useI18n } from '@/i18n';
 import { FILE_RULES, acceptFor, formatSize, uploadFile, validateFile } from '@/lib/files';
-import { CSV_TEMPLATE, JSON_TEMPLATE, parseQuizFile, type ImportResult } from '@/lib/quizImport';
+import { CSV_TEMPLATE, JSON_TEMPLATE, parseQuizFile, textIn, type ImportResult, type Lng } from '@/lib/quizImport';
+
+export type QuizApplyMode = 'append' | 'replace' | 'translate';
+const LANG_CODE: Record<Lng, string> = { uz: 'UZ', kaa: 'QQ', ru: 'RU' };
 
 const ICON = { lesson: FileText, video: Film, slides: Presentation, quiz: FileSpreadsheet } as const;
 
@@ -100,12 +103,23 @@ export function FileField({ kind, value, materialId, onUploaded, onRemove, onPic
 }
 
 /** Test file → preview → add to / replace the questions of the test. */
-export function QuizImport({ materialId, file, onFile, onApply }: {
-  materialId: string; file?: FileRef; onFile: (ref: FileRef | undefined) => void; onApply: (q: MCQ[], mode: 'append' | 'replace') => void;
+export function QuizImport({ materialId, file, existing = 0, onFile, onApply }: {
+  materialId: string; file?: FileRef; existing?: number; onFile: (ref: FileRef | undefined) => void;
+  /** questions in `lang` only; 'translate' writes them into the existing questions in order */
+  onApply: (q: MCQ[], mode: QuizApplyMode, lang: Lng) => void;
 }) {
-  const { t, tr } = useI18n();
+  const { t, lang: uiLang } = useI18n();
+  // the language of the imported texts: the site language by default, switchable here
+  const [qLang, setQLang] = useState<Lng>(uiLang);
+  const picked = useRef<File | null>(null);
   const [res, setRes] = useState<ImportResult | null>(null);
-  const [applied, setApplied] = useState<number | null>(null);
+  const [applied, setApplied] = useState<{ n: number; mode: QuizApplyMode } | null>(null);
+  const changeLang = async (l: Lng) => {
+    setQLang(l); setApplied(null);
+    if (picked.current) setRes(await parseQuizFile(picked.current, l));
+  };
+  const apply = (mode: QuizApplyMode) => { if (!res) return; onApply(res.questions, mode, qLang); setApplied({ n: res.questions.length, mode }); };
+  const show = (v: Parameters<typeof textIn>[0]) => textIn(v, qLang);
   const [showAll, setShowAll] = useState(false);
   const [help, setHelp] = useState(false);
   const save = (name: string, text: string | Uint8Array, type: string) => {
@@ -116,8 +130,19 @@ export function QuizImport({ materialId, file, onFile, onApply }: {
   };
   return (
     <div className="space-y-3 rounded-xl border border-parchment-300 bg-parchment-100/60 p-3" data-quiz-import>
+      <div className="rounded-lg border border-parchment-300 bg-white p-2.5" data-quiz-lang={qLang}>
+        <p className="text-sm font-semibold text-navy">{t('files.quizLang')}</p>
+        <div className="mt-1.5 flex flex-wrap gap-1.5" role="radiogroup" aria-label={t('files.quizLang')}>
+          {(['uz', 'kaa', 'ru'] as const).map((l) => (
+            <button key={l} type="button" role="radio" aria-checked={qLang === l} data-quiz-lang-btn={l}
+              className={`rounded-lg border px-3 py-1.5 text-sm font-semibold transition ${qLang === l ? 'border-navy bg-navy text-parchment' : 'border-parchment-300 bg-parchment-50 text-navy hover:border-bronze'}`}
+              onClick={() => void changeLang(l)}>{t(`files.lang_${l}`)} ({LANG_CODE[l]})</button>
+          ))}
+        </div>
+        <p className="mt-1.5 text-xs text-navy-500">{t('files.quizLangHint', { code: LANG_CODE[qLang] })}</p>
+      </div>
       <FileField kind="quiz" value={file} materialId={materialId}
-        onPicked={async (f) => { setApplied(null); setShowAll(false); const parsed = await parseQuizFile(f); setRes(parsed); return !parsed.fatal && parsed.questions.length > 0; }}
+        onPicked={async (f) => { setApplied(null); setShowAll(false); picked.current = f; const parsed = await parseQuizFile(f, qLang); setRes(parsed); return !parsed.fatal && parsed.questions.length > 0; }}
         onUploaded={(ref) => onFile(ref)} onRemove={() => { onFile(undefined); setRes(null); }} />
       <div className="flex flex-wrap items-center gap-2 text-xs text-navy-500">
         <span>{t('files.quizFormats')}</span>
@@ -161,21 +186,23 @@ export function QuizImport({ materialId, file, onFile, onApply }: {
                   <ol className="mt-2 max-h-72 list-decimal space-y-1.5 overflow-y-auto pl-5 text-sm text-ink" data-quiz-list>
                     {(showAll ? res.questions : res.questions.slice(0, 3)).map((q, i) => (
                       <li key={i}>
-                        <span>{tr(q.q)}</span>
+                        <span>{show(q.q)}</span>
                         <span className="ml-1 text-xs text-navy-500">· {t('files.optionsN', { n: q.options.length })} · </span>
-                        <b className="text-emerald-700">{'ABCDEF'[q.answer]}) {tr(q.options[q.answer])}</b>
+                        <b className="text-emerald-700">{'ABCDEF'[q.answer]}) {show(q.options[q.answer])}</b>
                         {q.explain && <span className="ml-1 rounded bg-bronze-pale px-1 text-[11px] text-bronze-dark">{t('files.hasExplain')}</span>}
                       </li>
                     ))}
                   </ol>
                   {res.questions.length > 3 && <button type="button" className="btn-ghost mt-1 !px-2 !py-0.5 text-xs" onClick={() => setShowAll((v) => !v)}>{showAll ? t('files.showLess') : t('files.showAll', { n: res.questions.length })}</button>}
                   <div className="mt-3 flex flex-wrap gap-2">
-                    <button type="button" className="btn-gold !py-1.5" onClick={() => { onApply(res.questions, 'replace'); setApplied(res.questions.length); }}>{t('files.quizReplace')}</button>
-                    <button type="button" className="btn-outline !py-1.5" onClick={() => { onApply(res.questions, 'append'); setApplied(res.questions.length); }}>{t('files.quizAppend')}</button>
+                    <button type="button" className="btn-gold !py-1.5" data-quiz-apply="replace" onClick={() => apply('replace')}>{t('files.quizReplace')}</button>
+                    <button type="button" className="btn-outline !py-1.5" data-quiz-apply="append" onClick={() => apply('append')}>{t('files.quizAppend')}</button>
+                    {existing > 0 && <button type="button" className="btn-outline !py-1.5" data-quiz-apply="translate" title={t('files.quizTranslateHint')} onClick={() => apply('translate')}>{t('files.quizTranslate')} ({LANG_CODE[qLang]})</button>}
                   </div>
+                  {existing > 0 && <p className="mt-1 text-[11px] text-navy-500">{t('files.quizTranslateHint')}</p>}
                 </>
               )}
-              {applied !== null && <p className="mt-2 flex items-center gap-1.5 text-sm font-semibold text-emerald-700" role="status"><CheckCircle2 size={15} />{t('files.quizApplied', { n: applied })}</p>}
+              {applied !== null && <p className="mt-2 flex items-center gap-1.5 text-sm font-semibold text-emerald-700" role="status"><CheckCircle2 size={15} />{applied.mode === 'translate' ? t('files.quizTranslated', { n: applied.n, code: LANG_CODE[qLang] }) : t('files.quizApplied', { n: applied.n })}</p>}
             </>
           )}
         </div>

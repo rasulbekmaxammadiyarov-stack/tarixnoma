@@ -11,6 +11,7 @@ import Modal from '../Modal';
 import TypeIcon from '../TypeIcon';
 import { BiInput, BiLines, EventsEditor, ListEditor, Section, TermsEditor } from './fields';
 import { FileField, QuizImport } from './FileUpload';
+import { mergeTranslation } from '@/lib/quizImport';
 import { deleteFile } from '@/lib/files';
 import { useTopics } from '@/context/topics';
 import { pick } from '@/data/topicList';
@@ -57,19 +58,23 @@ function hydrateRu<T>(x: T): T {
   return x;
 }
 
-/** Deep pass on save: trim text and fill an empty Karakalpak value from Uzbek. */
-function finalizeText<T>(x: T): T {
-  if (Array.isArray(x)) return x.map(finalizeText) as T;
+/**
+ * Deep pass on save: trim text and fill an empty Karakalpak value from Uzbek.
+ * Test questions are NOT filled: each language keeps only what was written for it.
+ */
+function finalizeText<T>(x: T, fill = true): T {
+  if (Array.isArray(x)) return x.map((y) => finalizeText(y, fill)) as T;
   if (x && typeof x === 'object') {
     const o = x as Record<string, unknown>;
     const keys = Object.keys(o);
     if ((keys.length === 2 || keys.length === 3) && typeof o.uz === 'string' && typeof o.kaa === 'string') {
       const uz = o.uz.trim(), kaa = o.kaa.trim(), ru = typeof o.ru === 'string' ? o.ru.trim() : '';
+      if (!fill) return (ru ? { uz, kaa, ru } : { uz, kaa }) as T;
       const base = uz || kaa || ru;
       // Russian stays optional: empty → dictionary / Uzbek fallback at display time
       return (ru ? { uz: base, kaa: kaa || base, ru } : { uz: base, kaa: kaa || base }) as T;
     }
-    return Object.fromEntries(keys.map((k) => [k, finalizeText(o[k])])) as T;
+    return Object.fromEntries(keys.map((k) => [k, finalizeText(o[k], fill && k !== 'quiz')])) as T;
   }
   return x;
 }
@@ -330,9 +335,12 @@ export default function MaterialEditor() {
           {draft.type === 'quiz' && draft.quiz && (
             <>
               <QuizImport materialId={materialId} file={draft.file?.kind === 'quiz' ? draft.file : undefined} onFile={(ref) => (ref ? setFile(ref) : set({ file: undefined }))}
-                onApply={(qs, mode) => setDraft((d) => {
-                  const keep = mode === 'append' ? (d.quiz?.mcq ?? []).filter((q) => q.q.uz.trim() || q.q.kaa.trim()) : [];
-                  return { ...d, quiz: { mcq: [...keep, ...qs], chrono: d.quiz?.chrono ?? [] } };
+                existing={draft.quiz.mcq.filter((q) => hasText(q.q)).length}
+                onApply={(qs, mode, lang) => setDraft((d) => {
+                  const have = (d.quiz?.mcq ?? []).filter((q) => hasText(q.q));
+                  // translate: only `lang` is written into the existing questions, other languages stay
+                  const mcq = mode === 'translate' ? mergeTranslation(have, qs, lang) : mode === 'append' ? [...have, ...qs] : qs;
+                  return { ...d, quiz: { mcq, chrono: d.quiz?.chrono ?? [] } };
                 })} />
               <ListEditor label={t('editor.questions')} addLabel={`${t('common.add')}: ${t('editor.question')}`} items={draft.quiz.mcq}
                 onChange={(mcq) => set({ quiz: { ...draft.quiz!, mcq } })} make={emptyQ}
