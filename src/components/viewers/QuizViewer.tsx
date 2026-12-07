@@ -7,7 +7,6 @@ import Modal, { useFullscreen } from '../Modal';
 import ResourceActions from '../ResourceActions';
 import OrderList from '@/games/OrderList';
 import DrawButton, { ScoreButton } from '../DrawButton';
-import Watermark from './Watermark';
 
 type Mode = 'menu' | 'self' | 'classroom';
 type Step = { kind: 'mcq'; q: MCQ } | { kind: 'chrono'; events: HistEvent[] };
@@ -36,7 +35,6 @@ export default function QuizViewer({ r, onClose }: { r: Resource; onClose: () =>
         <button className="btn-gold" onClick={() => { setRunKey((k) => k + 1); setMode('classroom'); }}><MonitorPlay size={16} />{t('quiz.classroom')}</button>
       </div>
       <div className="relative" data-protected-media>
-        <Watermark />
         {mode === 'menu' ? <Preview steps={steps} /> : <SelfCheck key={runKey} steps={steps} onRestart={() => setRunKey((k) => k + 1)} />}
       </div>
     </Modal>
@@ -187,7 +185,6 @@ function Classroom({ r, steps, onExit }: { r: Resource; steps: Step[]; onExit: (
 
   return (
     <div ref={fs.ref} className="fixed inset-0 z-[60] flex flex-col bg-navy-900 text-parchment">
-      <Watermark dark />
       <div className="flex items-center gap-3 border-b border-white/10 px-4 py-3 sm:px-8">
         <MonitorPlay className="text-bronze-light" />
         <div className="min-w-0 flex-1">

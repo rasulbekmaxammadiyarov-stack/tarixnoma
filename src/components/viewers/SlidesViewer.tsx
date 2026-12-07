@@ -7,7 +7,6 @@ import { useI18n } from '@/i18n';
 import Modal, { useFullscreen } from '../Modal';
 import ResourceActions from '../ResourceActions';
 import FileProblem from './FileProblem';
-import Watermark from './Watermark';
 import { fileBytes, formatSize } from '@/lib/files';
 import { readPptx } from '@/lib/pptx';
 import { cloudEnabled } from '@/lib/supabase';
@@ -160,7 +159,7 @@ function DeckViewer({ r, slides, onClose, tools, banner }: { r: Resource; slides
     return (
       <div ref={fs.ref} className="fixed inset-0 z-[60] flex flex-col bg-navy-900">
         <div className="flex flex-1 items-center justify-center p-2 sm:p-6" onClick={() => go(1)}>
-          <div className="relative w-full max-w-[min(100%,calc((100vh-90px)*16/9))]"><SlideFace s={slides[cur]} i={cur} total={slides.length} big /><Watermark /></div>
+          <div className="relative w-full max-w-[min(100%,calc((100vh-90px)*16/9))]"><SlideFace s={slides[cur]} i={cur} total={slides.length} big /></div>
         </div>
         <div className="flex items-center justify-between gap-2 px-4 pb-3 text-parchment">
           <button className="rounded-lg p-2 hover:bg-white/10" onClick={() => go(-1)} aria-label={t('common.prev')}><ChevronLeft /></button>
@@ -190,7 +189,7 @@ function DeckViewer({ r, slides, onClose, tools, banner }: { r: Resource; slides
       ) : (
         <div className="grid gap-4 p-4 sm:p-6 lg:grid-cols-[1fr_220px]">
           <div>
-            <div className="relative overflow-hidden rounded-lg border border-parchment-300 shadow-card"><SlideFace s={slides[cur]} i={cur} total={slides.length} /><Watermark /></div>
+            <div className="relative overflow-hidden rounded-lg border border-parchment-300 shadow-card"><SlideFace s={slides[cur]} i={cur} total={slides.length} /></div>
             <div className="mt-3 flex items-center justify-between">
               <button className="btn-outline" onClick={() => go(-1)} disabled={cur === 0}><ChevronLeft size={16} />{t('common.prev')}</button>
               <span className="font-crest text-sm text-navy-500">{t('slides.slide')} {cur + 1} / {slides.length}</span>

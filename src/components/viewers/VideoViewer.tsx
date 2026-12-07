@@ -3,7 +3,6 @@ import { ExternalLink, Film, Loader2, Search } from 'lucide-react';
 import type { FileRef } from '@/data/types';
 import { formatSize, useFileUrl } from '@/lib/files';
 import FileProblem from './FileProblem';
-import Watermark from './Watermark';
 import type { Resource } from '@/data/types';
 import { useI18n } from '@/i18n';
 import { yearLabel } from '@/data/resources';
@@ -48,7 +47,6 @@ export default function VideoViewer({ r, onClose }: { r: Resource; onClose: () =
     <Modal title={tr(r.title)} subtitle={`${t('grade.label', { n: r.grade })} · ${r.durationMin ? `${r.durationMin} ${t('common.minutes')}` : t('typeSingle.video')}`} onClose={onClose} size="xl" dark allowFullscreen actions={<ResourceActions r={r} dark />}>
       <div className="p-3 sm:p-5">
         <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-black" data-protected-media>
-          <Watermark dark />
           {r.file?.kind === 'video' ? <FileVideo file={r.file} title={tr(r.title)} /> : yt ? (
             <iframe className="absolute inset-0 h-full w-full" src={`https://www.youtube-nocookie.com/embed/${yt}?rel=0`} title={tr(r.title)}
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen />

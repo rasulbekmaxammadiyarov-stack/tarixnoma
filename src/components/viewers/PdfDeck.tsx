@@ -7,7 +7,6 @@ import { useI18n } from '@/i18n';
 import { fileBytes } from '@/lib/files';
 import { useFullscreen } from '../Modal';
 import FileProblem from './FileProblem';
-import Watermark from './Watermark';
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
 type Doc = Awaited<ReturnType<typeof pdfjs.getDocument>['promise']>;
@@ -198,7 +197,6 @@ export default function PdfDeck({ file, title }: { file: FileRef; title: string 
       onContextMenu={stop} onDragStart={stop} style={{ WebkitTouchCallout: 'none', WebkitUserSelect: 'none' }}>
       <div ref={stage} className={`relative flex cursor-grab touch-none items-center active:cursor-grabbing justify-center overflow-hidden ${fs.isFs ? 'flex-1' : 'aspect-video max-h-[72vh] w-full rounded-xl bg-[#14110E]'}`}
         onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { swipe.current = null; setDragX(0); }} data-slide-stage>
-        <Watermark dark />
         {(!doc || !shown) && <Loader2 className="absolute animate-spin text-bronze-light" size={36} aria-label={t('files.loading')} />}
         <canvas ref={canvas} draggable={false} data-rendered={shown || undefined} role="img" aria-label={`${title} — ${page} / ${pages}`}
           style={{ transform: dragX ? `translateX(${dragX}px)` : undefined, transition: dragX ? 'opacity 150ms' : 'transform 200ms ease-out, opacity 150ms' }}

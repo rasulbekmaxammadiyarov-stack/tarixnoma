@@ -15,7 +15,7 @@ import { deviceLabel, sessionApi, useProtectedCount, type EndReason } from '@/li
  *  - no text selection, no long-press menu (phones), no dragging of pictures / video / slides
  *  - protected content (materials, books) is hidden while the window is in the background or being left
  *    (blur, tab switch, app switcher, page hide / freeze), while DevTools seem open and right after a
- *    capture shortcut; slides, videos and tests also carry the viewer's name as a faint watermark
+ *    capture shortcut (no name / login is ever drawn over the content)
  * Downloads that are allowed (lesson plans, textbooks) are plain button clicks and are not affected.
  * A browser cannot stop operating-system screenshots or a phone camera.
  */
