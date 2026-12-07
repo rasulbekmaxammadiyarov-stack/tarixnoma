@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { overlayUz, uzLatinDeep, uzStrings } from '@/lib/uzLatin';
 import { builtinResources, isV3Game, isV4Game, normalize } from '@/data/resources';
 import { GRADES, RESOURCE_TYPES, type ClassGroup, type Grade, type LessonPack, type Resource, type RosterSnapshot, type ScoreEntry, type TopicEntry, type Scoreboard } from '@/data/types';
+import { debounce, mergeStable, useLiveTable } from '@/lib/liveSync';
 import { useI18n } from '@/i18n';
 import { useDialog } from './dialog';
 import { useAuth } from '@/auth/AuthContext';
@@ -198,7 +199,7 @@ const StoreContext = createContext<StoreValue | null>(null);
 export function StoreProvider({ children }: { children: ReactNode }) {
   const { t } = useI18n();
   const { confirm, toast } = useDialog();
-  const { isAdmin, sub } = useAuth();
+  const { isAdmin, sub, user } = useAuth();
   const hasPro = sub.pro;
   const { topics, replaceTopics } = useTopics();
   const [resources, setResources] = useState<Resource[]>(() => (remoteMaterials ? upgradeUz((readJSON<Resource[]>(CLOUD_CACHE_KEY) ?? []).filter((r) => !isOldSample(r))).list : loadInitial()));
@@ -256,6 +257,36 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     })();
     return () => { cancelled = true; };
   }, [isAdmin, hasPro]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Live updates: apply each realtime change in place; refetch silently when data may have drifted.
+  // `active` (the opened slide / video / test) is never touched, so an open viewer stays open.
+  const silentRefetch = useMemo(() => debounce(() => {
+    if (!remoteMaterials) return;
+    (async () => {
+      let rows = await remoteMaterials.fetchAll();
+      if (!isAdmin) { const have = new Set(rows.map((r) => r.id)); rows = [...rows, ...(await remoteMaterials.catalog()).filter((r) => !have.has(r.id))]; }
+      const list = upgradeUz(rows.filter((r) => !isOldSample(r))).list;
+      setResources((old) => mergeStable(old, list));
+    })().catch(() => undefined);
+  }), [isAdmin, hasPro]); // eslint-disable-line react-hooks/exhaustive-deps
+  useLiveTable('materials', !!remoteMaterials && !!user, `${user?.id}-${isAdmin}-${hasPro}`, (p) => {
+    if (p.eventType === 'DELETE') {
+      const id = (p.old as { id?: unknown }).id;
+      if (typeof id === 'string') setResources((l) => (l.some((x) => x.id === id) ? l.filter((x) => x.id !== id) : l));
+      else silentRefetch();
+      return;
+    }
+    const data = (p.new as { data?: Resource }).data;
+    if (!data || typeof data.id !== 'string') { silentRefetch(); return; }
+    const r = upgradeUz([data]).list[0];
+    setResources((l) => {
+      if (isOldSample(r)) return l.some((x) => x.id === r.id) ? l.filter((x) => x.id !== r.id) : l;
+      const i = l.findIndex((x) => x.id === r.id);
+      if (i < 0) return [...l, r];
+      if (JSON.stringify(l[i]) === JSON.stringify(r)) return l;
+      const next = l.slice(); next[i] = r; return next; // replaces a locked stub too
+    });
+  }, silentRefetch);
   const [bookmarks, setBookmarks] = useState<string[]>(() => readJSON<string[]>(BM_KEY) ?? []);
   const [active, setActive] = useState<Resource | null>(null);
   const [editing, setEditing] = useState<EditTarget | null>(null);

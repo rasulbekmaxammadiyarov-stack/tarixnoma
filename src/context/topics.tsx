@@ -3,6 +3,7 @@ import type { Book, Grade, TopicEntry } from '@/data/types';
 import { builtinTopics, sortTopics, topicsOf, upgradeTopicsUz, validTopics } from '@/data/topicList';
 import { remoteTopics } from '@/lib/remoteTopics';
 import { useAuth } from '@/auth/AuthContext';
+import { debounce, mergeStable, useLiveTable } from '@/lib/liveSync';
 import { useI18n } from '@/i18n';
 import { useDialog } from './dialog';
 
@@ -76,6 +77,12 @@ export function TopicsProvider({ children }: { children: ReactNode }) {
   // the latest list, so actions can compute the next state synchronously and push exactly that
   const ref = useRef(topics); ref.current = topics;
   const commit = (next: TopicEntry[]) => { ref.current = next; setTopics(next); };
+
+  // live: any change on public.topics (or a drift seen by the version check) → silent refetch
+  const refetch = useMemo(() => debounce(() => {
+    remoteTopics?.fetchAll().then((rows) => { if (rows.length) setTopics((old) => { const next = mergeStable(old, upgradeTopicsUz(rows).list); ref.current = next; return next; }); }).catch(() => undefined);
+  }), []);
+  useLiveTable('topics', cloud && !!user, `${user?.id}-${isAdmin}`, refetch, refetch);
 
   const saveTopic = useCallback<TopicsValue['saveTopic']>((input) => {
     const list = ref.current;

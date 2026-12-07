@@ -3,6 +3,7 @@ import type { Book, BookEntry, Grade, Lang } from '@/data/types';
 import { remoteBooks, validBooks } from '@/lib/remoteBooks';
 import { deleteBookFile, deleteCover } from '@/lib/bookFiles';
 import { useAuth } from '@/auth/AuthContext';
+import { debounce, mergeStable, useLiveTable } from '@/lib/liveSync';
 import { useI18n } from '@/i18n';
 import { useDialog } from './dialog';
 
@@ -43,6 +44,12 @@ export function BooksProvider({ children }: { children: ReactNode }) {
     remoteBooks.fetchAll().then((rows) => { if (live) commit(rows); }).catch(() => live && toast(t('remote.loadError'), 'error'));
     return () => { live = false; };
   }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // live: any change on public.books (or a drift seen by the version check) → silent refetch
+  const refetch = useMemo(() => debounce(() => {
+    remoteBooks?.fetchAll().then((rows) => setBooks((old) => { const next = mergeStable(old, rows); ref.current = next; return next; })).catch(() => undefined);
+  }), []);
+  useLiveTable('books', cloud && !!user, user?.id ?? '', refetch, refetch);
 
   const push = useCallback((job: () => Promise<unknown>) => { if (remoteBooks) job().catch(() => toast(t('remote.saveError'), 'error')); }, [t, toast]);
   const group = (l: BookEntry[], b: Pick<BookEntry, 'grade' | 'book' | 'lang'>) => sortB(l.filter((x) => x.grade === b.grade && x.book === b.book && x.lang === b.lang));
