@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from 'react';
 import { useAuth } from '@/auth/AuthContext';
 import { useStore } from '@/context/store';
-import { ChevronLeft, ChevronRight, ExternalLink, FileWarning, Grid3x3, Loader2, Maximize2, Minimize2, Pencil, Play, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, FileWarning, Grid3x3, Loader2, Maximize2, Minimize2, Pencil, Play, X } from 'lucide-react';
 import type { FileRef, Resource, Slide } from '@/data/types';
 import { useI18n } from '@/i18n';
 import Modal, { useFullscreen } from '../Modal';
@@ -181,7 +181,6 @@ function DeckViewer({ r, slides, onClose, tools, banner }: { r: Resource; slides
       <div className="sticky top-0 z-10 flex flex-wrap gap-2 border-b border-parchment-300 bg-parchment-100/95 px-4 py-2.5 backdrop-blur sm:px-6">
         {slides.length > 0 && <button className="btn-gold" onClick={startPresenting}><Play size={16} />{t('slides.present')}</button>}
         {tools}
-        {r.url && <a className="btn-outline" href={r.url} target="_blank" rel="noopener noreferrer"><ExternalLink size={16} />{t('common.open')}</a>}
       </div>
       {banner && <div className="px-4 pt-4 sm:px-6">{banner}</div>}
       {slides.length === 0 ? (

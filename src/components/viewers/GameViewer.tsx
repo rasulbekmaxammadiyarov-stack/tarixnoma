@@ -1,4 +1,5 @@
 import { Pencil } from 'lucide-react';
+import { isFileLink } from '@/lib/files';
 import { useAuth } from '@/auth/AuthContext';
 import type { Resource } from '@/data/types';
 import { META } from '@/data/gameMeta';
@@ -47,7 +48,7 @@ export default function GameViewer({ r, onClose }: { r: Resource; onClose: () =>
   const body = !meta ? (
     <div className="py-10 text-center">
       <p className="text-navy-500">{tr(r.description)}</p>
-      {r.url && <a className="btn-gold mt-4" href={r.url} target="_blank" rel="noopener noreferrer">{t('common.play')}</a>}
+      {r.url && !isFileLink(r.url) && <a className="btn-gold mt-4" href={r.url} target="_blank" rel="noopener noreferrer">{t('common.play')}</a>}
     </div>
   ) : !enough ? (
     <div className="py-10 text-center">

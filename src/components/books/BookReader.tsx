@@ -3,7 +3,7 @@ import { useProtectedView } from '@/lib/security';
 import { ChevronLeft, ChevronRight, Download, Loader2, Maximize2, Minimize2, MouseIcon, MoveHorizontal, StretchVertical, ZoomIn, ZoomOut } from 'lucide-react';
 import type { BookEntry } from '@/data/types';
 import { useI18n } from '@/i18n';
-import { bookBlob, bookSource } from '@/lib/bookFiles';
+import { bookSource, downloadBook } from '@/lib/bookFiles';
 import { openRange, type PdfDoc } from '@/lib/pdfRange';
 import { formatSize } from '@/lib/files';
 import Modal, { useFullscreen } from '../Modal';
@@ -145,12 +145,7 @@ export default function BookReader({ book, onClose, initialPage }: { book: BookE
 
   const download = async () => {
     setDl('working');
-    try {
-      const blob = await bookBlob(book.file);
-      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = book.file.name;
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-    } finally { setDl('idle'); }
+    try { await downloadBook(book.file); } finally { setDl('idle'); }
   };
 
   // virtual window: pages on screen + AROUND on each side
@@ -179,7 +174,7 @@ export default function BookReader({ book, onClose, initialPage }: { book: BookE
             {fit === 'page' ? <MoveHorizontal size={16} /> : <StretchVertical size={16} />}<span className="hidden sm:inline">{t(fit === 'page' ? 'books.fitWidth' : 'books.fitPage')}</span>
           </button>
           <span className="flex-1" />
-          <button className="btn-outline !py-1.5" onClick={download} disabled={dl === 'working'} data-book-download>{dl === 'working' ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}{t('files.download')}</button>
+          <button className="btn-outline !py-1.5" onClick={download} disabled={dl === 'working'} data-book-download>{dl === 'working' ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}{t('common.download')}</button>
           <button className="btn-outline !py-1.5" onClick={fs.toggle}>{fs.isFs ? <Minimize2 size={16} /> : <Maximize2 size={16} />}<span className="hidden sm:inline">{t('common.fullscreen')}</span></button>
         </div>
         {!fs.isFs && !err && <p className="mb-2 hidden items-center gap-1.5 text-xs text-navy-500 sm:flex"><MouseIcon size={13} />{t('books.scrollHint')}</p>}

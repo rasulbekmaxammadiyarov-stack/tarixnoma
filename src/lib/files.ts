@@ -161,6 +161,12 @@ export function useFileUrl(ref?: FileRef | null) {
   return state;
 }
 
+/**
+ * A link straight to a file (presentation, video, PDF, archive…). Only lesson plans and textbooks may be saved
+ * (CLAUDE.md), so view-only materials never show such a link as an "open" button.
+ */
+export const isFileLink = (url?: string) => !!url && /\.(pptx?|ppsx?|key|odp|pdf|docx?|xlsx?|csv|mp4|webm|mov|m4v|avi|mkv|mp3|zip|rar|7z|png|jpe?g)(\?|#|$)/i.test(url);
+
 /** Save a material file on the device under its original name (lesson plans only — see LessonViewer). */
 export async function downloadFile(ref: FileRef): Promise<void> {
   const blob = new Blob([await fileBytes(ref)], { type: ref.mime || 'application/octet-stream' });

@@ -1,11 +1,12 @@
 import { lazy, Suspense, useState } from 'react';
-import { ArrowDown, ArrowUp, BookOpen, BookPlus, FileText, Library, Loader2, Pencil, ShieldCheck, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, BookOpen, BookPlus, Download, FileText, Library, Loader2, Pencil, ShieldCheck, Trash2 } from 'lucide-react';
 import { booksFor, type Book, type BookEntry, type Grade, type Lang } from '@/data/types';
 import { useI18n } from '@/i18n';
 import { useAuth } from '@/auth/AuthContext';
 import { useBooks } from '@/context/books';
 import { formatSize } from '@/lib/files';
-import { useCoverUrl } from '@/lib/bookFiles';
+import { downloadBook, useCoverUrl } from '@/lib/bookFiles';
+import { useDialog } from '@/context/dialog';
 import { EmptyState } from '../ResourceCard';
 import BookEditor from './BookEditor';
 
@@ -22,6 +23,13 @@ export default function BooksPanel({ grade, nav }: { grade: Grade; nav: BooksNav
   const { list, count, move, remove } = useBooks();
   const [editing, setEditing] = useState<{ book?: BookEntry } | null>(null);
   const [reading, setReading] = useState<BookEntry | null>(null);
+  const [saving, setSaving] = useState<string | null>(null);
+  const { toast } = useDialog();
+  const save = async (b: BookEntry) => {
+    if (saving) return;
+    setSaving(b.id);
+    try { await downloadBook(b.file); } catch { toast(t('files.up_network'), 'error'); } finally { setSaving(null); }
+  };
   const books = booksFor(grade);
   const book = books.includes(nav.book) ? nav.book : books[0];
   const items = list(grade, book, nav.lang);
@@ -74,16 +82,23 @@ export default function BooksPanel({ grade, nav }: { grade: Grade; nav: BooksNav
         <ol className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {items.map((b, i) => (
             <li key={b.id} className="card group flex overflow-hidden transition hover:-translate-y-0.5 hover:shadow-lift" data-book={b.id}>
-              <button className="flex min-w-0 flex-1 gap-3 p-3 text-left" onClick={() => setReading(b)} aria-label={`${t('books.open')}: ${b.title}`}>
-                <CoverThumb b={b} />
-                <span className="min-w-0 flex-1">
-                  <span className="line-clamp-3 font-display text-lg font-semibold leading-snug text-navy group-hover:text-bronze-dark" data-book-title-text>{b.title}</span>
-                  {(b.author || b.year) && <span className="mt-0.5 block truncate text-sm text-navy-500">{[b.author, b.year].filter(Boolean).join(', ')}</span>}
-                  <span className="tnum mt-1.5 block text-xs text-navy-500">{[b.file.pages ? t('books.pages', { n: b.file.pages }) : '', formatSize(b.file.size)].filter(Boolean).join(' · ')}</span>
-                  {b.description && <span className="mt-1 line-clamp-2 block text-xs text-navy-500">{b.description}</span>}
-                  <span className="btn-outline mt-2 !px-2 !py-1 text-xs"><BookOpen size={13} />{t('books.open')}</span>
-                </span>
-              </button>
+              <div className="flex min-w-0 flex-1 flex-col">
+                <button className="flex min-w-0 flex-1 gap-3 p-3 pb-2 text-left" onClick={() => setReading(b)} aria-label={`${t('books.open')}: ${b.title}`}>
+                  <CoverThumb b={b} />
+                  <span className="min-w-0 flex-1">
+                    <span className="line-clamp-3 font-display text-lg font-semibold leading-snug text-navy group-hover:text-bronze-dark" data-book-title-text>{b.title}</span>
+                    {(b.author || b.year) && <span className="mt-0.5 block truncate text-sm text-navy-500">{[b.author, b.year].filter(Boolean).join(', ')}</span>}
+                    <span className="tnum mt-1.5 block text-xs text-navy-500">{[b.file.pages ? t('books.pages', { n: b.file.pages }) : '', formatSize(b.file.size)].filter(Boolean).join(' · ')}</span>
+                    {b.description && <span className="mt-1 line-clamp-2 block text-xs text-navy-500">{b.description}</span>}
+                  </span>
+                </button>
+                <div className="flex flex-wrap gap-2 px-3 pb-3">
+                  <button className="btn-outline !px-2.5 !py-1 text-xs" onClick={() => setReading(b)}><BookOpen size={13} />{t('books.open')}</button>
+                  <button className="btn-gold !px-2.5 !py-1 text-xs" onClick={() => void save(b)} disabled={saving === b.id} data-book-card-download>
+                    {saving === b.id ? <Loader2 size={13} className="animate-spin" /> : <Download size={13} />}{t('common.download')}
+                  </button>
+                </div>
+              </div>
               {isAdmin && (
                 <div className="flex shrink-0 flex-col justify-center gap-0.5 border-l border-parchment-300 px-1.5" data-book-admin>
                   <button className="rounded p-1 text-navy-500 hover:bg-parchment-200 disabled:opacity-30" disabled={i === 0} onClick={() => move(b, -1)} aria-label={t('common.moveUp')} title={t('common.moveUp')}><ArrowUp size={15} /></button>

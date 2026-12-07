@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Download, ExternalLink, FileText, FileWarning, Loader2, Pencil } from 'lucide-react';
 import { useAuth } from '@/auth/AuthContext';
 import { useStore } from '@/context/store';
@@ -12,14 +13,16 @@ import ResourceActions from '../ResourceActions';
 import FileProblem from './FileProblem';
 
 /**
- * Lesson plan = a ready-made Word file (.docx / .doc). Everyone who may open the material can save it
- * on the device; a read-only text preview is shown in the site.
+ * Lesson plan = a ready-made Word file (.docx / .doc). Everyone who may open the material (Pro / trial,
+ * or a free material) can save it on the device under its original name; a read-only preview is shown in the site.
+ * Lesson plans and textbooks are the only downloadable content (CLAUDE.md).
  */
 export default function LessonViewer({ r, onClose }: { r: Resource; onClose: () => void }) {
   const { t, tr } = useI18n();
-  const { canManage } = useAuth();
+  const { canManage, canAccess } = useAuth();
   const { startEdit } = useStore();
   const { toast } = useDialog();
+  const navigate = useNavigate();
   const file = r.file?.kind === 'lesson' ? r.file : undefined;
   const [blocks, setBlocks] = useState<{ list: WordBlock[] | null; err: string | null }>({ list: null, err: null });
   const [saving, setSaving] = useState(false);
@@ -38,6 +41,8 @@ export default function LessonViewer({ r, onClose }: { r: Resource; onClose: () 
 
   const save = async () => {
     if (!file || saving) return;
+    // the viewer is already locked without access; checked again here (trial / Pro ended while it was open)
+    if (!canAccess(r.tier, r.locked)) { onClose(); navigate('/subscription'); return; }
     setSaving(true);
     try { await downloadFile(file); toast(t('lesson.saved')); } catch { toast(t('files.up_network'), 'error'); } finally { setSaving(false); }
   };

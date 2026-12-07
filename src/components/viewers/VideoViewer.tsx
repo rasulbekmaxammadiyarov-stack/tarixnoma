@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ExternalLink, Film, Loader2, Search } from 'lucide-react';
 import type { FileRef } from '@/data/types';
-import { formatSize, useFileUrl } from '@/lib/files';
+import { formatSize, isFileLink, useFileUrl } from '@/lib/files';
 import FileProblem from './FileProblem';
 import type { Resource } from '@/data/types';
 import { useI18n } from '@/i18n';
@@ -61,7 +61,7 @@ export default function VideoViewer({ r, onClose }: { r: Resource; onClose: () =
               <p className="mt-2 max-w-lg text-sm text-parchment/70">{t('video.demoText')}</p>
               <div className="mt-4 flex flex-wrap justify-center gap-2">
                 <a href={searchUrl} target="_blank" rel="noopener noreferrer" className="btn-gold"><Search size={16} />{t('video.searchYoutube')}</a>
-                {r.url && <a href={r.url} target="_blank" rel="noopener noreferrer" className="btn border border-white/20 text-parchment hover:bg-white/10"><ExternalLink size={16} />{t('common.open')}</a>}
+                {r.url && !isFileLink(r.url) && <a href={r.url} target="_blank" rel="noopener noreferrer" className="btn border border-white/20 text-parchment hover:bg-white/10"><ExternalLink size={16} />{t('common.open')}</a>}
               </div>
             </div>
           )}

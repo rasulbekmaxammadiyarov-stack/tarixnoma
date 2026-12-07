@@ -179,12 +179,22 @@ export function bookSource(f: BookFile) {
   };
 }
 
-/** Whole file (admin download). */
+/** Whole file. */
 export async function bookBlob(f: BookFile): Promise<Blob> {
   const read = bookSource(f);
   const chunks: BlobPart[] = [];
   for (let s = 0; s < f.size; s += f.partSize) chunks.push((await read(s, Math.min(f.size, s + f.partSize))) as unknown as BlobPart);
   return new Blob(chunks, { type: 'application/pdf' });
+}
+
+/** Save a textbook PDF on the device under its original name (textbooks may be downloaded — see CLAUDE.md). */
+export async function downloadBook(f: BookFile): Promise<void> {
+  const blob = await bookBlob(f);
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = /\.pdf$/i.test(f.name) ? f.name : `${f.name || 'darslik'}.pdf`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
 
 /* ── cover images ── */

@@ -758,7 +758,6 @@
   "files": {
     "loading": "Fayl yuklanmoqda…",
     "page": "Sahifa",
-    "download": "Asl faylni yuklab oliş",
     "err_denied": "Bu faylni köriş uçun ruxsat yöq",
     "hint_denied": "Material PRO bölişi yoki hisobingiz tasdiqlanmagan bölişi mumkin.",
     "err_missing": "Fayl bu brauzerda topilmadi",
