@@ -1,11 +1,9 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowDown, ArrowLeft, ArrowUp, BookOpen, ChevronRight, FolderPlus, Languages, Link2, ListPlus, Pencil, Plus, Trash2 } from 'lucide-react';
-import { booksFor, GAME_KINDS, RESOURCE_TYPES, type Book, type BookEntry, type Grade, type Lang, type Resource, type ResourceType, type TopicEntry } from '@/data/types';
+import { ArrowDown, ArrowLeft, ArrowUp, BookOpen, ChevronRight, FolderPlus, Languages, ListPlus, Pencil, Plus, Trash2 } from 'lucide-react';
+import { booksFor, RESOURCE_TYPES, type Book, type BookEntry, type Grade, type Lang, type Resource, type ResourceType, type TopicEntry } from '@/data/types';
 import { useBooks } from '@/context/books';
-import { GAME_META } from '@/data/gameMeta';
-import type { GameKind } from '@/data/types';
-import { looseMaterials, trackOfBook } from '@/data/subjects';
+import { trackOfBook } from '@/data/subjects';
 import { visibleIn } from '@/lib/langFilter';
 import Modal from '../Modal';
 import { missingLangs, pick } from '@/data/topicList';
@@ -75,12 +73,6 @@ function PageBadge({ topic, textbook, onOpen, size = 'md' }: { topic: TopicEntry
   );
 }
 
-/** games in catalog order (category → game), so they read like a menu */
-const byCatalog = (list: Resource[]) => {
-  const rank = (k?: string) => { const i = GAME_KINDS.indexOf(k as (typeof GAME_KINDS)[number]); return i < 0 ? 999 : i; };
-  return [...list].sort((a, b) => (a.type === 'game' && b.type === 'game' ? rank(a.game) - rank(b.game) : 0));
-};
-
 export interface TopicsNav {
   book: Book; setBook: (b: Book | null) => void;
   topicId: string | null; setTopicId: (id: string | null) => void;
@@ -102,9 +94,6 @@ export default function TopicsPanel({ grade, nav }: { grade: Grade; nav: TopicsN
   const gradeMaterials = useMemo(() => resources.filter((r) => r.grade === grade && r.topicId), [resources, grade]);
   const ofTopic = (id: string) => gradeMaterials.filter((r) => r.topicId === id);
   const topic = nav.topicId ? byId(nav.topicId) : undefined;
-  // materials of this subject without a topic (grade games, final tests, older uploads)
-  const topicIds = useMemo(() => new Set(topicsOf(grade).map((x) => x.id)), [topicsOf, grade]);
-  const loose = useMemo(() => byCatalog(looseMaterials(resources, grade, book, topicIds).filter((r) => visibleIn(r, lang))), [resources, grade, book, topicIds, lang]);
 
   const editor = editing && <TopicEditor initial={editing.topic} defaults={{ grade, book }} onClose={() => setEditing(null)} />;
   const textbook = useTextbook(grade, topic?.book ?? book);
@@ -191,93 +180,7 @@ export default function TopicsPanel({ grade, nav }: { grade: Grade; nav: TopicsN
           })}
         </ol>
       )}
-      {loose.length > 0 && <LooseSection grade={grade} book={book} items={loose} />}
     </div>
-  );
-}
-
-/** General materials of a subject: grade games, final tests and anything not attached to a topic yet. */
-function LooseSection({ grade, book, items }: { grade: Grade; book: Book; items: Resource[] }) {
-  const { t, tr } = useI18n();
-  const { canManage } = useAuth();
-  const [type, setType] = useState<ResourceType | 'all'>('all');
-  const [cat, setCat] = useState<GameKind | ''>('');
-  const [attaching, setAttaching] = useState<Resource | null>(null);
-  const types = RESOURCE_TYPES.filter((ty) => items.some((r) => r.type === ty));
-  const shown = items.filter((r) => (type === 'all' || r.type === type) && (r.type !== 'game' || !cat || r.game === cat));
-  const games = items.filter((r) => r.type === 'game');
-  return (
-    <section className="mt-10" data-loose={book}>
-      {attaching && <AttachDialog r={attaching} grade={grade} book={book} onClose={() => setAttaching(null)} />}
-      <div className="flex items-center gap-2">
-        <h2 className="font-display text-2xl font-semibold text-navy">{t('topics.loose')}</h2>
-        <span className="tnum rounded-full bg-parchment-200 px-2 text-xs text-navy-500">{items.length}</span>
-      </div>
-      <p className="mt-1 text-sm text-navy-500">{t('topics.looseHint')}</p>
-      <div className="mt-3 flex flex-wrap gap-1.5" role="radiogroup" aria-label={t('topics.types')}>
-        {(['all', ...types] as const).map((ty) => (
-          <button key={ty} role="radio" aria-checked={type === ty} onClick={() => setType(ty)} data-loose-type={ty}
-            className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-semibold transition ${type === ty ? 'border-navy bg-navy text-parchment' : 'border-parchment-400 bg-parchment-50 text-navy hover:border-bronze'}`}>
-            {ty !== 'all' && <TypeIcon type={ty} size={15} />}{ty === 'all' ? t('topics.allTypes') : t(`tabs.${ty}`)}
-            <span className={`tnum rounded-full px-1.5 text-xs ${type === ty ? 'bg-bronze text-white' : 'bg-parchment-200'}`}>{ty === 'all' ? items.length : items.filter((r) => r.type === ty).length}</span>
-          </button>
-        ))}
-      </div>
-      {(type === 'game' || (type === 'all' && games.length > 0)) && games.length > 3 && (
-        <div className="mt-2 flex flex-wrap gap-1.5" role="radiogroup" aria-label={t('contest.allGames')}>
-          {(['', ...GAME_META.map((g) => g.kind).filter((k) => games.some((r) => r.game === k))] as const).map((c) => (
-            <button key={c || 'all'} role="radio" aria-checked={cat === c} onClick={() => setCat(c)}
-              className={`rounded-full border px-2.5 py-1 text-xs font-semibold transition ${cat === c ? 'border-bronze bg-bronze-pale text-bronze-dark' : 'border-parchment-300 text-navy-500 hover:border-bronze'}`}>
-              {c ? tr(GAME_META.find((g) => g.kind === c)!.title) : t('contest.allGames')}
-            </button>
-          ))}
-        </div>
-      )}
-      <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-        {shown.map((r) => (
-          <div key={r.id} className="flex min-w-0 flex-col">
-            <ResourceCard r={r} />
-            {canManage && <button className="btn-ghost mt-1 self-start !px-2 !py-1 text-xs" onClick={() => setAttaching(r)} data-attach={r.id}><Link2 size={13} />{t('topics.attach')}</button>}
-          </div>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-/** Admin: put a topic-less material under a topic of its grade. */
-function AttachDialog({ r, grade, book, onClose }: { r: Resource; grade: Grade; book: Book; onClose: () => void }) {
-  const { t, tr, lang } = useI18n();
-  const { saveResource } = useStore();
-  const { topicsOf } = useTopics();
-  const { toast } = useDialog();
-  const groups = booksFor(grade).map((b) => ({ b, list: topicsOf(grade, b) })).filter((g) => g.list.length > 0);
-  const [id, setId] = useState(() => topicsOf(grade, book)[0]?.id ?? groups[0]?.list[0]?.id ?? '');
-  const save = () => {
-    if (!id) return;
-    saveResource({ ...r, topicId: id, ...(r.builtin ? { edited: true } : {}) });
-    toast(t('topics.attachDone'));
-    onClose();
-  };
-  return (
-    <Modal size="md" title={t('topics.attach')} onClose={onClose}>
-      <div className="p-5" data-attach-dialog>
-        <p className="text-sm text-navy-500">{t('topics.attachTitle', { name: tr(r.title) })}</p>
-        {groups.length === 0 ? <p className="mt-3 text-sm text-navy-500">{t('topics.emptyAdmin')}</p> : (
-          <select className="input mt-3" value={id} onChange={(e) => setId(e.target.value)} aria-label={t('topics.chooseTopic')}>
-            {groups.map((g) => (
-              <optgroup key={g.b} label={t(`topics.book_${g.b}`)}>
-                {g.list.map((x, i) => <option key={x.id} value={x.id}>{i + 1}. {pick(x.title, lang)}</option>)}
-              </optgroup>
-            ))}
-          </select>
-        )}
-        <div className="mt-5 flex justify-end gap-2">
-          <button className="btn-ghost" onClick={onClose}>{t('common.cancel')}</button>
-          <button className="btn-primary" onClick={save} disabled={!id}><Link2 size={15} />{t('topics.attachSave')}</button>
-        </div>
-      </div>
-    </Modal>
   );
 }
 
