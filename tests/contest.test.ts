@@ -1,21 +1,38 @@
 import { describe, expect, it } from 'vitest';
-import { GAME_META, META, POINTS, isOldGame } from '@/data/gameMeta';
+import { GAME_META, LEVEL_POINTS, META, isOldGame, pointsFor } from '@/data/gameMeta';
 import { GAME_KINDS, type Resource } from '@/data/types';
 import { GAME_ICON } from '@/games/icons';
-import { buildDeck, placesOf } from '@/games/Contest';
+import { buildDeck, easier, placesOf, verdictOf } from '@/games/Contest';
 import { builtinResources } from '@/data/resources';
 
 const base = { id: 'g', type: 'game', grade: 8, track: 'world', title: { uz: 'a', kaa: 'a' }, description: { uz: '', kaa: '' }, tags: [] } as unknown as Resource;
 const L = (s: string) => ({ uz: s, kaa: s, ru: s });
 
 describe('contest games', () => {
-  it('seven different mechanics, all trilingual, strict +10', () => {
+  it('seven different mechanics, all trilingual, no fixed +10 in the rules', () => {
     expect(GAME_KINDS.length).toBe(7);
-    expect(POINTS).toBe(10);
     for (const g of GAME_META) {
       expect(GAME_ICON[g.kind]).toBeTruthy();
-      for (const l of ['uz', 'kaa', 'ru'] as const) { expect(g.title[l]).toBeTruthy(); expect(g.rules[l]).toContain('+10'); }
+      for (const l of ['uz', 'kaa', 'ru'] as const) { expect(g.title[l]).toBeTruthy(); expect(g.rules[l]).not.toContain('+10'); }
     }
+  });
+  it('points depend on the level: easy 5, medium 10, hard 15', () => {
+    expect(LEVEL_POINTS).toEqual({ easy: 5, medium: 10, hard: 15 });
+    expect(pointsFor('hard')).toBe(15);
+  });
+  it('easy level removes one wrong option and keeps the answer', () => {
+    for (let k = 0; k < 20; k++) {
+      const x = easier({ q: L('q'), options: [L('a'), L('ok'), L('c'), L('d')], answer: 1 });
+      expect(x.options).toHaveLength(3);
+      expect(x.options[x.answer].uz).toBe('ok');
+    }
+    const two = { q: L('q'), options: [L('a'), L('b')], answer: 0 };
+    expect(easier(two)).toBe(two);
+  });
+  it('solo verdict by share of right answers', () => {
+    expect(verdictOf(9, 10)).toBe('great');
+    expect(verdictOf(6, 10)).toBe('good');
+    expect(verdictOf(2, 10)).toBe('try');
   });
   it('no built-in (hardcoded) games are shipped any more', () => {
     expect(builtinResources().filter((r) => r.type === 'game')).toEqual([]);

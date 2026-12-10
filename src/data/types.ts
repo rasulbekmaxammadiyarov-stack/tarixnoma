@@ -60,7 +60,7 @@ export interface Topic {
  * its category, default timer and points; the content lives on the material record.
  */
 /**
- * Classroom contest games (2–3 players or teams, strict +10 per correct answer). Every kind plays
+ * Classroom contest games (1 player or 2–3 players / teams; points per correct answer depend on the level). Every kind plays
  * a different mechanic on the same simple data: `rounds` (question + options, optional hints) or
  * `statements` (true / false).
  */

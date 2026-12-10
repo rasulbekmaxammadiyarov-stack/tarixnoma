@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
-  ArrowRight, Check, ChevronRight, Crown, Flag, Gavel, Hand, KeyRound, Lightbulb, MapPin, Maximize2, Medal, Minimize2, PackageOpen, Play,
+  ArrowRight, Check, ChevronRight, Crown, Flag, Gauge, Gavel, Hand, KeyRound, Lightbulb, MapPin, Maximize2, Medal, Minimize2, PackageOpen, Play,
   RotateCcw, SkipForward, Swords, ThumbsDown, ThumbsUp, Trophy, UserRound, Users, X,
 } from 'lucide-react';
 import type { L, Resource } from '@/data/types';
-import { POINTS, type GameMeta } from '@/data/gameMeta';
+import { LEVELS, pointsFor, type GameMeta, type Level } from '@/data/gameMeta';
 import { useI18n } from '@/i18n';
 import { shuffle } from '@/lib/export';
 import { GameIcon } from './icons';
@@ -14,8 +14,21 @@ import { GameIcon } from './icons';
 /** One question as every mechanic plays it. True / false statements become two options. */
 export interface Item { q: L; options: L[]; answer: number; explain?: L; hints?: L[]; ordered?: boolean; tf?: boolean }
 
+/** Easy level: one wrong option of a 4+ option question is taken away (order kept). */
+export function easier(x: Item): Item {
+  if (x.tf || x.options.length < 4) return x;
+  const wrong = x.options.map((_, i) => i).filter((i) => i !== x.answer);
+  const drop = wrong[Math.floor(Math.random() * wrong.length)];
+  const keep = x.options.map((_, i) => i).filter((i) => i !== drop);
+  return { ...x, options: keep.map((i) => x.options[i]), answer: keep.indexOf(x.answer) };
+}
+
 /** Questions of a material in a fresh random order; options shuffled unless their order matters. */
-export function buildDeck(r: Resource, random = true): Item[] {
+export function buildDeck(r: Resource, random = true, level: Level = 'medium'): Item[] {
+  const deck = rawDeck(r, random);
+  return level === 'easy' ? deck.map(easier) : deck;
+}
+function rawDeck(r: Resource, random: boolean): Item[] {
   const mix = <X,>(a: X[]) => (random ? shuffle(a) : a);
   if (r.game === 'tfblitz') {
     return mix((r.statements ?? []).map((s) => ({ q: s.text, options: [], answer: s.isTrue ? 0 : 1, explain: s.explain, tf: true })));
@@ -26,6 +39,12 @@ export function buildDeck(r: Resource, random = true): Item[] {
     return { ...x, options: order.map((i) => x.options[i]), answer: order.indexOf(x.answer) };
   }));
 }
+
+/** Solo verdict by share of correct answers. */
+export const verdictOf = (right: number, total: number): 'great' | 'good' | 'try' => {
+  const k = total > 0 ? right / total : 0;
+  return k >= 0.8 ? 'great' : k >= 0.5 ? 'good' : 'try';
+};
 
 /** Places for the final ranking: equal scores share a place (1, 1, 2 …). */
 export function placesOf(scores: number[]): { player: number; score: number; place: number }[] {
@@ -38,14 +57,17 @@ export function placesOf(scores: number[]): { player: number; score: number; pla
 
 type Mode = 'turn' | 'buzz';
 type Who = 'pupil' | 'team';
-interface Setup { count: 2 | 3; names: string[]; mode: Mode; who: Who }
+type Count = 1 | 2 | 3;
+interface Setup { count: Count; names: string[]; mode: Mode; who: Who; level: Level }
 const KEY = 'tarixnoma.contest';
 const loadSetup = (): Setup => {
   try {
     const s = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Setup | null;
-    if (s && (s.count === 2 || s.count === 3) && Array.isArray(s.names)) return { count: s.count, names: [0, 1, 2].map((i) => String(s.names[i] ?? '').slice(0, 24)), mode: s.mode === 'buzz' ? 'buzz' : 'turn', who: s.who === 'team' ? 'team' : 'pupil' };
+    if (s && [1, 2, 3].includes(s.count) && Array.isArray(s.names)) {
+      return { count: s.count, names: [0, 1, 2].map((i) => String(s.names[i] ?? '').slice(0, 24)), mode: s.mode === 'buzz' ? 'buzz' : 'turn', who: s.who === 'team' ? 'team' : 'pupil', level: LEVELS.includes(s.level) ? s.level : 'medium' };
+    }
   } catch { /* storage blocked */ }
-  return { count: 2, names: ['', '', ''], mode: 'turn', who: 'pupil' };
+  return { count: 2, names: ['', '', ''], mode: 'turn', who: 'pupil', level: 'medium' };
 };
 const saveSetup = (s: Setup) => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* ignore */ } };
 
@@ -56,6 +78,8 @@ const TONE = [
   { ring: 'ring-emerald-400', bg: 'bg-emerald-600', soft: 'bg-emerald-50', text: 'text-emerald-800', border: 'border-emerald-500' },
 ];
 const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
+const LEVEL_KEY: Record<Level, string> = { easy: 'contest.levelEasy', medium: 'contest.levelMedium', hard: 'contest.levelHard' };
+const LEVEL_TONE: Record<Level, string> = { easy: 'bg-emerald-600', medium: 'bg-amber-600', hard: 'bg-red-700' };
 
 /* ───────────────────────── the contest frame ───────────────────────── */
 
@@ -66,6 +90,7 @@ export default function Contest({ r, meta }: { r: Resource; meta: GameMeta }) {
   const [deck, setDeck] = useState<Item[]>([]);
   const [qi, setQi] = useState(0);
   const [scores, setScores] = useState<number[]>([0, 0, 0]);
+  const [rights, setRights] = useState<number[]>([0, 0, 0]);
   const [turn, setTurn] = useState(0);
   /** buzz mode: who answers the current question (turn mode: always `turn`) */
   const [answering, setAnswering] = useState<number | null>(null);
@@ -77,15 +102,20 @@ export default function Contest({ r, meta }: { r: Resource; meta: GameMeta }) {
   const ref = useRef<HTMLDivElement>(null);
 
   const n = setup.count;
-  const nameOf = useCallback((i: number) => setup.names[i]?.trim() || t(setup.who === 'team' ? 'contest.team' : 'contest.pupil', { n: i + 1 }), [setup, t]);
+  const solo = n === 1;
+  /** a solo game always runs "in turn" — there is nobody to buzz */
+  const mode: Mode = solo ? 'turn' : setup.mode;
+  const pts = pointsFor(setup.level);
+  const levelName = t(LEVEL_KEY[setup.level]);
+  const nameOf = useCallback((i: number) => setup.names[i]?.trim() || t(setup.who === 'team' && setup.count > 1 ? 'contest.team' : 'contest.pupil', { n: i + 1 }), [setup, t]);
   const item = deck[qi];
-  const active = setup.mode === 'turn' ? turn : answering;
+  const active = mode === 'turn' ? turn : answering;
   const done = status === 'right' || status === 'wrong' || status === 'reveal';
 
   const resetQuestion = () => { setAnswering(null); setLocked([]); setPicked(null); setStatus('ask'); setHints(1); };
   const start = () => {
     saveSetup(setup);
-    setDeck(buildDeck(r)); setQi(0); setScores([0, 0, 0]); setTurn(0); resetQuestion(); setPhase('play');
+    setDeck(buildDeck(r, true, setup.level)); setQi(0); setScores([0, 0, 0]); setRights([0, 0, 0]); setTurn(0); resetQuestion(); setPhase('play');
   };
   const restart = () => start();
 
@@ -93,9 +123,10 @@ export default function Contest({ r, meta }: { r: Resource; meta: GameMeta }) {
     if (!item || done || status === 'retry' || active === null || active === undefined) return;
     setPicked(opt);
     if (opt === item.answer) {
-      setScores((s) => s.map((v, i) => (i === active ? v + POINTS : v)));
+      setScores((s) => s.map((v, i) => (i === active ? v + pts : v)));
+      setRights((s) => s.map((v, i) => (i === active ? v + 1 : v)));
       setStatus('right');
-    } else if (setup.mode === 'buzz') {
+    } else if (mode === 'buzz') {
       const nextLocked = [...locked, active];
       setLocked(nextLocked);
       setAnswering(null);
@@ -103,7 +134,7 @@ export default function Contest({ r, meta }: { r: Resource; meta: GameMeta }) {
     } else setStatus('wrong');
   };
   const buzz = (p: number) => {
-    if (setup.mode !== 'buzz' || done || locked.includes(p)) return;
+    if (mode !== 'buzz' || done || locked.includes(p)) return;
     setAnswering(p); setPicked(null); setStatus('ask');
   };
   const skip = () => { if (!done) { setPicked(null); setStatus('reveal'); } };
@@ -141,14 +172,17 @@ export default function Contest({ r, meta }: { r: Resource; meta: GameMeta }) {
   return (
     <div ref={ref} data-game-shell={meta.kind} data-contest={meta.kind} data-phase={phase} data-projector={full || undefined}
       className={full ? 'fixed inset-0 z-[90] overflow-auto bg-parchment p-4 sm:p-8' : ''}>
-      {/* header: game, rules, restart, full screen */}
+      {/* header: game, rules, level, language, restart, full screen */}
       <div className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-parchment-300 bg-gradient-to-r from-parchment-50 to-bronze-pale/60 px-4 py-3">
         <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-navy text-bronze-light shadow-card"><GameIcon kind={meta.kind} size={24} /></span>
         <div className="min-w-0 flex-1">
           <div className="font-display text-2xl font-semibold text-navy sm:text-[28px]">{tr(meta.title)}</div>
           <p className="text-[15px] leading-snug text-ink/80" data-rules>{tr(meta.rules)}</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className={`inline-flex items-center gap-1.5 rounded-full ${LEVEL_TONE[setup.level]} px-3 py-1.5 text-base font-bold text-white shadow-card`} data-contest-level={setup.level} data-points={pts}>
+            <Gauge size={18} />{t('contest.badge', { level: levelName, p: pts })}
+          </span>
           <div className="flex overflow-hidden rounded-lg border border-parchment-400 bg-white" role="group" aria-label={t('contest.language')} data-contest-lang>
             {([['uz', 'UZ'], ['kaa', 'QQ'], ['ru', 'RU']] as const).map(([l, label]) => (
               <button key={l} type="button" onClick={() => setLang(l)} aria-pressed={lang === l} data-contest-lang-btn={l}
@@ -165,20 +199,22 @@ export default function Contest({ r, meta }: { r: Resource; meta: GameMeta }) {
 
         {phase === 'play' && item && (
           <>
-            <Scoreboard n={n} nameOf={nameOf} scores={scores} active={active ?? null} locked={locked} mode={setup.mode} canBuzz={!done} onBuzz={buzz} />
-            {meta.kind === 'chronorace' && <RaceTrack n={n} nameOf={nameOf} scores={scores} total={deck.length} />}
+            {solo
+              ? <SoloBar name={nameOf(0)} score={scores[0]} right={rights[0]} asked={qi + (done ? 1 : 0)} />
+              : <Scoreboard n={n} nameOf={nameOf} scores={scores} active={active ?? null} locked={locked} mode={mode} canBuzz={!done} onBuzz={buzz} />}
+            {meta.kind === 'chronorace' && <RaceTrack n={n} nameOf={nameOf} rights={rights} total={deck.length} />}
 
             <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
               <span className="rounded-full bg-navy px-3 py-1 font-display text-lg font-semibold text-parchment" data-contest-progress>{t('contest.question', { i: qi + 1, n: deck.length })}</span>
-              <span className="text-lg font-semibold text-navy" data-contest-turn>
-                {setup.mode === 'turn' || answering !== null
+              {!solo && <span className="text-lg font-semibold text-navy" data-contest-turn>
+                {mode === 'turn' || answering !== null
                   ? <span className="inline-flex items-center gap-2"><Hand size={20} className="text-bronze" />{t('contest.turnOf', { name: nameOf(active ?? 0) })}</span>
                   : <span className="inline-flex items-center gap-2 text-bronze-dark"><Users size={20} />{t('contest.whoFirst')}</span>}
-              </span>
+              </span>}
             </div>
 
             <div key={qi} className="mt-3 animate-slide-up">
-              <Board kind={meta.kind} item={item} lot={qi + 1} picked={picked} status={status} hints={hints} onHint={() => setHints((h) => h + 1)}
+              <Board kind={meta.kind} item={item} lot={qi + 1} picked={picked} status={status} hints={setup.level === 'easy' ? Math.max(2, hints) : hints} onHint={() => setHints((h) => h + 1)}
                 canAnswer={!done && status !== 'retry' && active !== null} onChoose={choose} />
             </div>
 
@@ -192,7 +228,7 @@ export default function Contest({ r, meta }: { r: Resource; meta: GameMeta }) {
               <div className={`mt-4 animate-pop rounded-2xl border-2 p-4 ${status === 'right' ? 'border-emerald-600 bg-emerald-50' : 'border-red-500 bg-red-50'}`} data-contest-feedback={status}>
                 <div className={`flex flex-wrap items-center gap-2 text-2xl font-bold ${status === 'right' ? 'text-emerald-800' : 'text-red-800'}`}>
                   {status === 'right' ? <Check size={28} /> : <X size={28} />}
-                  {status === 'right' ? t('contest.right', { name: nameOf(active ?? 0) }) : t('contest.answerWas', { a: item.tf ? t(item.answer === 0 ? 'contest.yes' : 'contest.no') : tr(item.options[item.answer]) })}
+                  {status === 'right' ? (solo ? t('contest.rightSolo', { p: pts }) : t('contest.right', { name: nameOf(active ?? 0), p: pts })) : t('contest.answerWas', { a: item.tf ? t(item.answer === 0 ? 'contest.yes' : 'contest.no') : tr(item.options[item.answer]) })}
                 </div>
                 {item.explain && tr(item.explain) && <p className="mt-2 text-lg leading-relaxed text-ink sm:text-xl" data-contest-explain>{tr(item.explain)}</p>}
               </div>
@@ -204,7 +240,9 @@ export default function Contest({ r, meta }: { r: Resource; meta: GameMeta }) {
           </>
         )}
 
-        {phase === 'end' && <Podium n={n} nameOf={nameOf} scores={scores} max={deck.length * POINTS} onAgain={start} onSetup={() => setPhase('setup')} />}
+        {phase === 'end' && (solo
+          ? <SoloResult name={nameOf(0)} score={scores[0]} right={rights[0]} total={deck.length} max={deck.length * pts} onAgain={start} onSetup={() => setPhase('setup')} />
+          : <Podium n={n} nameOf={nameOf} scores={scores} rights={rights} total={deck.length} max={deck.length * pts} onAgain={start} onSetup={() => setPhase('setup')} />)}
       </div>
     </div>
   );
@@ -215,6 +253,7 @@ export default function Contest({ r, meta }: { r: Resource; meta: GameMeta }) {
 function SetupScreen({ setup, onChange, onStart, total }: { setup: Setup; onChange: (s: Setup) => void; onStart: () => void; total: number }) {
   const { t } = useI18n();
   const set = (p: Partial<Setup>) => onChange({ ...setup, ...p });
+  const solo = setup.count === 1;
   const Seg = ({ on, onClick, children, data }: { on: boolean; onClick: () => void; children: ReactNode; data?: string }) => (
     <button type="button" onClick={onClick} aria-pressed={on} data-setup={data}
       className={`flex items-center justify-center gap-2 rounded-xl border-2 px-4 py-3 text-lg font-semibold transition ${on ? 'border-navy bg-navy text-parchment shadow-card' : 'border-parchment-300 bg-white text-navy hover:border-bronze'}`}>
@@ -229,41 +268,55 @@ function SetupScreen({ setup, onChange, onStart, total }: { setup: Setup; onChan
       <div className="mt-5 grid gap-3 sm:grid-cols-2">
         <div>
           <span className="label">{t('contest.howMany')}</span>
-          <div className="grid grid-cols-2 gap-2">
-            {([2, 3] as const).map((c) => <Seg key={c} on={setup.count === c} onClick={() => set({ count: c })} data={`count-${c}`}><Users size={20} />{c}</Seg>)}
+          <div className="grid grid-cols-3 gap-2">
+            {([1, 2, 3] as const).map((c) => <Seg key={c} on={setup.count === c} onClick={() => set({ count: c })} data={`count-${c}`}>{c === 1 ? <UserRound size={20} /> : <Users size={20} />}{c}</Seg>)}
           </div>
         </div>
-        <div>
+        {solo ? (
+          <div className="flex items-center rounded-xl bg-parchment-100 px-4 py-3 text-navy" data-solo-hint>{t('contest.soloHint')}</div>
+        ) : <div>
           <span className="label">{t('contest.who')}</span>
           <div className="grid grid-cols-2 gap-2">
             <Seg on={setup.who === 'pupil'} onClick={() => set({ who: 'pupil' })} data="who-pupil"><UserRound size={20} />{t('contest.pupils')}</Seg>
             <Seg on={setup.who === 'team'} onClick={() => set({ who: 'team' })} data="who-team"><Users size={20} />{t('contest.teams')}</Seg>
           </div>
-        </div>
+        </div>}
       </div>
 
       <div className="mt-4">
-        <span className="label">{t('contest.names')}</span>
-        <div className={`grid gap-2 ${setup.count === 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
+        <span className="label">{t('contest.level')}</span>
+        <div className="grid grid-cols-3 gap-2">
+          {LEVELS.map((l) => (
+            <Seg key={l} on={setup.level === l} onClick={() => set({ level: l })} data={`level-${l}`}>
+              <span className="flex flex-col items-center leading-tight"><span>{t(LEVEL_KEY[l])}</span><span className="text-base font-bold opacity-80">+{pointsFor(l)}</span></span>
+            </Seg>
+          ))}
+        </div>
+        <p className="mt-2 text-sm text-navy-500" data-level-hint>{t('contest.levelHint', { level: t(LEVEL_KEY[setup.level]), p: pointsFor(setup.level) })}{setup.level === 'easy' ? ` ${t('contest.easyNote')}` : ''}</p>
+      </div>
+
+      <div className="mt-4">
+        <span className="label">{solo ? t('contest.soloName') : t('contest.names')}</span>
+        <div className={`grid gap-2 ${setup.count === 3 ? 'sm:grid-cols-3' : setup.count === 2 ? 'sm:grid-cols-2' : ''}`}>
           {Array.from({ length: setup.count }, (_, i) => (
             <label key={i} className={`flex items-center gap-2 rounded-xl border-2 ${TONE[i].border} bg-white px-3 py-2`}>
               <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full ${TONE[i].bg} font-bold text-white`}>{i + 1}</span>
               <input className="min-w-0 flex-1 bg-transparent text-lg font-semibold text-navy outline-none placeholder:text-navy-300" maxLength={24} data-setup-name={i}
                 value={setup.names[i]} onChange={(e) => set({ names: setup.names.map((x, j) => (j === i ? e.target.value : x)) })}
-                placeholder={t(setup.who === 'team' ? 'contest.team' : 'contest.pupil', { n: i + 1 })} aria-label={t('contest.nameOf', { n: i + 1 })} />
+                placeholder={t(setup.who === 'team' && !solo ? 'contest.team' : 'contest.pupil', { n: i + 1 })} aria-label={t('contest.nameOf', { n: i + 1 })} />
             </label>
           ))}
         </div>
       </div>
 
-      <div className="mt-4">
+      {!solo && <div className="mt-4">
         <span className="label">{t('contest.mode')}</span>
         <div className="grid gap-2 sm:grid-cols-2">
           <Seg on={setup.mode === 'turn'} onClick={() => set({ mode: 'turn' })} data="mode-turn"><RotateCcw size={20} />{t('contest.modeTurn')}</Seg>
           <Seg on={setup.mode === 'buzz'} onClick={() => set({ mode: 'buzz' })} data="mode-buzz"><Hand size={20} />{t('contest.modeBuzz')}</Seg>
         </div>
         <p className="mt-2 text-sm text-navy-500">{setup.mode === 'turn' ? t('contest.modeTurnHint') : t('contest.modeBuzzHint')}</p>
-      </div>
+      </div>}
 
       <div className="mt-6 text-center">
         <button className="btn-gold px-10 py-3.5 text-xl" onClick={onStart} data-contest-start><Play size={22} />{t('contest.start')}</button>
@@ -302,11 +355,11 @@ function Scoreboard({ n, nameOf, scores, active, locked, mode, canBuzz, onBuzz }
   );
 }
 
-function RaceTrack({ n, nameOf, scores, total }: { n: number; nameOf: (i: number) => string; scores: number[]; total: number }) {
+function RaceTrack({ n, nameOf, rights, total }: { n: number; nameOf: (i: number) => string; rights: number[]; total: number }) {
   return (
     <div className="mt-3 space-y-1.5 rounded-2xl border border-parchment-300 bg-parchment-50 p-3" data-race>
       {Array.from({ length: n }, (_, i) => {
-        const pct = Math.min(100, (scores[i] / POINTS / Math.max(1, total)) * 100);
+        const pct = Math.min(100, (rights[i] / Math.max(1, total)) * 100);
         return (
           <div key={i} className="flex items-center gap-2">
             <span className="w-24 truncate text-sm font-semibold text-navy sm:w-32">{nameOf(i)}</span>
@@ -464,7 +517,9 @@ function Board({ kind, item, lot, picked, status, hints, onHint, canAnswer, onCh
 
 /* ───────────────────────── final ranking ───────────────────────── */
 
-function Podium({ n, nameOf, scores, max, onAgain, onSetup }: { n: number; nameOf: (i: number) => string; scores: number[]; max: number; onAgain: () => void; onSetup: () => void }) {
+function Podium({ n, nameOf, scores, rights, total, max, onAgain, onSetup }: {
+  n: number; nameOf: (i: number) => string; scores: number[]; rights: number[]; total: number; max: number; onAgain: () => void; onSetup: () => void;
+}) {
   const { t } = useI18n();
   const ranking = useMemo(() => placesOf(scores.slice(0, n)), [scores, n]);
   const medal = ['bg-gradient-to-b from-amber-300 to-amber-500', 'bg-gradient-to-b from-slate-200 to-slate-400', 'bg-gradient-to-b from-orange-300 to-orange-600'];
@@ -489,8 +544,59 @@ function Podium({ n, nameOf, scores, max, onAgain, onSetup }: { n: number; nameO
         ))}
       </div>
       <ol className="mx-auto mt-6 max-w-md space-y-1 text-left text-lg">
-        {ranking.map((x) => <li key={x.player} className="flex justify-between border-b border-parchment-200 py-1"><span><b>{t('contest.place', { n: x.place })}</b> — {nameOf(x.player)}</span><span className="font-bold">{x.score} / {max}</span></li>)}
+        {ranking.map((x) => <li key={x.player} className="flex justify-between border-b border-parchment-200 py-1"><span><b>{t('contest.place', { n: x.place })}</b> — {nameOf(x.player)}</span><span><span className="mr-3 text-base text-navy-500" data-rights>{t('contest.correctCount')}: {rights[x.player]} / {total}</span><span className="font-bold">{x.score} / {max}</span></span></li>)}
       </ol>
+      <div className="mt-6 flex flex-wrap justify-center gap-3">
+        <button className="btn-gold px-6 py-3 text-lg" onClick={onAgain} data-contest-again><RotateCcw size={20} />{t('contest.again')}</button>
+        <button className="btn-outline px-6 py-3 text-lg" onClick={onSetup} data-contest-newplayers><Users size={20} />{t('contest.newPlayers')}</button>
+      </div>
+    </div>
+  );
+}
+
+/* ───────────────────────── solo game ───────────────────────── */
+
+function SoloBar({ name, score, right, asked }: { name: string; score: number; right: number; asked: number }) {
+  const { t } = useI18n();
+  return (
+    <div className="flex flex-wrap items-center gap-4 rounded-2xl border-2 border-sky-500 bg-sky-50 px-4 py-3" data-scoreboard data-solo>
+      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-sky-600 text-white"><UserRound size={24} /></span>
+      <span className="min-w-0 flex-1 truncate text-xl font-bold text-sky-800" data-player-name>{name}</span>
+      <span className="text-lg font-semibold text-navy" data-solo-rights>{t('contest.correctCount')}: <b>{right}</b> / {asked}</span>
+      <span className="font-display text-5xl font-bold leading-none text-navy" data-player={0} data-player-score>{score}</span>
+    </div>
+  );
+}
+
+function SoloResult({ name, score, right, total, max, onAgain, onSetup }: {
+  name: string; score: number; right: number; total: number; max: number; onAgain: () => void; onSetup: () => void;
+}) {
+  const { t } = useI18n();
+  const pct = total > 0 ? Math.round((right / total) * 100) : 0;
+  const v = verdictOf(right, total);
+  const tone = v === 'great' ? 'text-emerald-700' : v === 'good' ? 'text-amber-700' : 'text-red-700';
+  return (
+    <div className="animate-fade-in rounded-2xl border border-parchment-300 bg-white p-5 text-center shadow-card sm:p-8" data-solo-result data-verdict={v}>
+      <Trophy size={44} className="mx-auto text-amber-500" />
+      <h3 className="mt-2 font-display text-3xl font-bold text-navy">{t('contest.soloResults')}</h3>
+      <div className="mt-1 text-xl font-semibold text-navy-500">{name}</div>
+      <div className="mx-auto mt-6 grid max-w-2xl gap-3 sm:grid-cols-3">
+        <div className="animate-pop rounded-2xl bg-navy p-4 text-parchment">
+          <div className="text-sm font-bold uppercase tracking-wider text-bronze-light">{t('contest.finalScore')}</div>
+          <div className="font-display text-5xl font-bold" data-solo-score>{score}</div>
+          <div className="text-base opacity-80">/ {max}</div>
+        </div>
+        <div className="animate-pop rounded-2xl bg-emerald-50 p-4 text-emerald-900 ring-2 ring-emerald-200">
+          <div className="text-sm font-bold uppercase tracking-wider">{t('contest.correctCount')}</div>
+          <div className="font-display text-5xl font-bold" data-solo-right>{right}</div>
+          <div className="text-base opacity-80">/ {total}</div>
+        </div>
+        <div className="animate-pop rounded-2xl bg-bronze-pale p-4 text-navy ring-2 ring-bronze/30">
+          <div className="text-sm font-bold uppercase tracking-wider text-bronze-dark">{t('contest.accuracy')}</div>
+          <div className="font-display text-5xl font-bold" data-solo-pct>{pct}%</div>
+        </div>
+      </div>
+      <p className={`mt-5 text-2xl font-bold ${tone}`} data-solo-verdict>{t(v === 'great' ? 'contest.verdictGreat' : v === 'good' ? 'contest.verdictGood' : 'contest.verdictTry')}</p>
       <div className="mt-6 flex flex-wrap justify-center gap-3">
         <button className="btn-gold px-6 py-3 text-lg" onClick={onAgain} data-contest-again><RotateCcw size={20} />{t('contest.again')}</button>
         <button className="btn-outline px-6 py-3 text-lg" onClick={onSetup} data-contest-newplayers><Users size={20} />{t('contest.newPlayers')}</button>
