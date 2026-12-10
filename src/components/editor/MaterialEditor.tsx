@@ -3,13 +3,12 @@ import { Pencil, Plus, Save } from 'lucide-react';
 import { useI18n } from '@/i18n';
 import { useStore } from '@/context/store';
 import { useDialog } from '@/context/dialog';
-import { CITIES } from '@/data/games';
 import { ruText } from '@/i18n/ruContent';
 import { GRADES, RESOURCE_TYPES, hasTracks, l, type ChoiceItem, type FileRef, type GameKind, type Grade, type L, type MCQ, type Resource, type ResourceType, type Track } from '@/data/types';
-import { CATEGORY_LABEL, GAME_CATEGORIES, GAME_META, META } from '@/data/gameMeta';
+import { GAME_META, META } from '@/data/gameMeta';
 import Modal from '../Modal';
 import TypeIcon from '../TypeIcon';
-import { BiInput, BiLines, EventsEditor, ListEditor, Section, TermsEditor } from './fields';
+import { BiInput, BiLines, EventsEditor, ListEditor, Section } from './fields';
 import { FileField, QuizImport } from './FileUpload';
 import { mergeTranslation } from '@/lib/quizImport';
 import { deleteFile } from '@/lib/files';
@@ -25,25 +24,14 @@ const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x));
 /** Make sure the structures a type needs exist (used for new materials and type switches). */
 const emptyChoice = (): ChoiceItem => ({ q: blank(), options: [blank(), blank()], answer: 0, explain: blank() });
 
-/** quick games reuse the editors of the engines whose data they share */
-const editEngine = (k: GameKind) => (k === 'quickpair' ? 'matching' : k === 'quicktf' ? 'truefalse' : k === 'quickorder' ? 'timeline' : META[k]?.engine);
-
 function withTypeDefaults(d: Resource): Resource {
   const r = { ...d };
   if (r.type === 'video') { r.events ??= []; r.durationMin ??= 10; }
   if (r.type === 'quiz') r.quiz ??= { mcq: [emptyQ()], chrono: [] };
   if (r.type === 'game') {
-    const engine = r.game ? editEngine(r.game) : undefined;
-    if (engine === 'timeline') r.events ??= [];
-    if (engine === 'matching') r.terms ??= [];
-    if (engine === 'era') { r.eras ??= []; r.mapQuestions ??= []; }
-    if (engine === 'map') r.mapQuestions ??= [];
-    if (engine === 'whoami') r.persons ??= [{ answer: blank(), facts: [], distractors: [] }];
-    if (engine === 'truefalse') r.statements ??= [{ text: blank(), isTrue: true, explain: blank() }];
-    if (engine === 'chest') r.words ??= [{ answer: blank(), clue: blank() }];
-    if (engine === 'source') r.quotes ??= [{ text: blank(), answer: blank(), distractors: [], note: blank() }];
-    if (engine === 'choice') r.rounds ??= [emptyChoice()];
-    if (engine === 'route') r.routes ??= [{ title: blank(), stops: [] }];
+    const data = r.game ? META[r.game]?.data : undefined;
+    if (data === 'rounds') r.rounds ??= [emptyChoice()];
+    if (data === 'statements') r.statements ??= [{ text: blank(), isTrue: true, explain: blank() }];
   }
   return r;
 }
@@ -98,12 +86,8 @@ function clean(r: Resource): Resource {
       chrono: (out.quiz.chrono ?? []).filter((e) => hasText(e.text)),
     };
   }
-  if (out.eras) out.eras = out.eras.filter((e) => hasText(e.name)).map((e) => ({ ...e, clues: e.clues.filter(hasText) }));
-  if (out.mapQuestions) out.mapQuestions = out.mapQuestions.filter((q) => hasText(q.prompt));
-  if (out.persons) out.persons = out.persons.filter((p) => hasText(p.answer)).map((p) => ({ ...p, facts: p.facts.filter(hasText).slice(0, 4), distractors: p.distractors.filter(hasText) }));
   if (out.statements) out.statements = out.statements.filter((x) => hasText(x.text));
-  if (out.words) out.words = out.words.filter((x) => hasText(x.answer));
-  if (out.quotes) out.quotes = out.quotes.filter((x) => hasText(x.text) && hasText(x.answer)).map((x) => ({ ...x, distractors: x.distractors.filter(hasText) }));
+  if (out.rounds) out.rounds = out.rounds.filter((x) => hasText(x.q) && x.options.filter(hasText).length >= 2).map((x) => ({ ...x, hints: x.hints?.filter(hasText).length ? x.hints.filter(hasText) : undefined }));
   if (!hasText(out.era)) delete out.era;
   return out;
 }
@@ -196,7 +180,7 @@ export default function MaterialEditor() {
   };
 
   const trackOptions: Track[] = hasTracks(draft.grade) ? (draft.type === 'game' ? ['uzbekistan', 'world', 'general'] : ['uzbekistan', 'world']) : ['general'];
-  const engine = draft.game ? editEngine(draft.game) : undefined;
+  const engine = draft.game ? META[draft.game]?.data : undefined;
   const KindButton = ({ k, label }: { k: GameKind | 'link'; label: string }) => {
     const on = (draft.game ?? 'link') === k;
     return (
@@ -221,7 +205,7 @@ export default function MaterialEditor() {
             <span className="label">{t('upload.type')}</span>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
               {RESOURCE_TYPES.map((x) => (
-                <button type="button" key={x} onClick={() => setDraft((d) => withTypeDefaults({ ...d, type: x as ResourceType, game: x === 'game' ? d.game ?? 'timeline' : d.game }))}
+                <button type="button" key={x} onClick={() => setDraft((d) => withTypeDefaults({ ...d, type: x as ResourceType, game: x === 'game' ? d.game ?? 'duel' : d.game }))}
                   aria-pressed={draft.type === x}
                   className={`flex flex-col items-center gap-1 rounded-xl border-2 px-2 py-3 text-xs font-semibold transition ${draft.type === x ? 'border-bronze bg-bronze-pale text-bronze-dark' : 'border-parchment-300 bg-parchment-50 text-navy-500 hover:border-bronze/50'}`}>
                   <TypeIcon type={x} size={20} />{t(`typeSingle.${x}`)}
@@ -374,57 +358,14 @@ export default function MaterialEditor() {
               <div>
                 <span className="label">{t('editor.gameKind')}</span>
                 <div className="space-y-2">
-                  {GAME_CATEGORIES.map((c) => (
-                    <div key={c}>
-                      <p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-navy-500">{tr(CATEGORY_LABEL[c])}</p>
-                      <div className="flex flex-wrap gap-1.5">
-                        {GAME_META.filter((g) => g.cat === c).map((g) => <KindButton key={g.kind} k={g.kind} label={tr(g.title)} />)}
-                      </div>
-                    </div>
-                  ))}
+                  <div className="flex flex-wrap gap-1.5">
+                    {GAME_META.map((g) => <KindButton key={g.kind} k={g.kind} label={tr(g.title)} />)}
+                  </div>
                   <KindButton k="link" label={t('tabsGame.link')} />
                 </div>
               </div>
               {draft.game && META[draft.game] && <p className="rounded-lg bg-parchment-100 px-3 py-2 text-sm text-ink">{tr(META[draft.game].rules)}</p>}
-              {engine === 'timeline' && <EventsEditor label={t('editor.timelineEvents')} items={draft.events ?? []} onChange={(events) => set({ events })} />}
-              {engine === 'matching' && <TermsEditor label={t('editor.pairs')} items={draft.terms ?? []} onChange={(terms) => set({ terms })} />}
-              {(engine === 'era' || engine === 'map') && (
-                <>
-                  {engine === 'era' && <ListEditor label={t('editor.eras')} items={draft.eras ?? []} onChange={(eras) => set({ eras })}
-                    make={() => ({ id: `era-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, name: blank(), period: '', clues: [] })}
-                    render={(e, setE) => (
-                      <div className="space-y-2">
-                        <div className="grid gap-2 sm:grid-cols-[1fr_180px]">
-                          <BiInput value={e.name} onChange={(name) => setE({ ...e, name })} placeholder={t('editor.eraName')} />
-                          <input className="input font-crest" value={e.period} onChange={(ev) => setE({ ...e, period: ev.target.value })} placeholder={t('editor.period')} aria-label={t('editor.period')} />
-                        </div>
-                        <BiLines label={t('editor.clues')} value={e.clues} onChange={(clues) => setE({ ...e, clues })} rows={3} />
-                      </div>
-                    )} />}
-                  <ListEditor label={t('editor.mapQuestions')} items={draft.mapQuestions ?? []} onChange={(mapQuestions) => set({ mapQuestions })}
-                    make={() => ({ city: CITIES[0].id, prompt: blank() })}
-                    render={(q, setQ) => (
-                      <div className="grid gap-2 sm:grid-cols-[170px_1fr]">
-                        <select className="input" value={q.city} onChange={(e) => setQ({ ...q, city: e.target.value })} aria-label={t('editor.city')}>
-                          {CITIES.map((c) => <option key={c.id} value={c.id}>{c.name.uz} / {c.name.kaa}</option>)}
-                        </select>
-                        <BiInput value={q.prompt} onChange={(prompt) => setQ({ ...q, prompt })} placeholder={t('editor.prompt')} />
-                      </div>
-                    )} />
-                </>
-              )}
-              {engine === 'whoami' && (
-                <ListEditor label={t('editor.persons')} items={draft.persons ?? []} onChange={(persons) => set({ persons })}
-                  make={() => ({ answer: blank(), facts: [], distractors: [] })}
-                  render={(p, setP) => (
-                    <div className="space-y-2">
-                      <BiInput value={p.answer} onChange={(answer) => setP({ ...p, answer })} placeholder={t('editor.personName')} />
-                      <BiLines label={t('editor.facts')} value={p.facts} onChange={(facts) => setP({ ...p, facts })} rows={4} />
-                      <BiLines label={t('editor.distractors')} value={p.distractors} onChange={(distractors) => setP({ ...p, distractors })} rows={3} />
-                    </div>
-                  )} />
-              )}
-              {engine === 'truefalse' && (
+              {engine === 'statements' && (
                 <ListEditor label={t('editor.statements')} items={draft.statements ?? []} onChange={(statements) => set({ statements })}
                   make={() => ({ text: blank(), isTrue: true, explain: blank() })}
                   render={(x, setX) => (
@@ -434,7 +375,7 @@ export default function MaterialEditor() {
                         {[true, false].map((v) => (
                           <button type="button" key={String(v)} role="radio" aria-checked={x.isTrue === v} onClick={() => setX({ ...x, isTrue: v })}
                             className={`rounded-md px-3 py-1 text-xs font-bold ${x.isTrue === v ? (v ? 'bg-emerald-600 text-white' : 'bg-[#7C2D12] text-white') : 'text-navy-500'}`}>
-                            {v ? t('games.truefalse.true') : t('games.truefalse.false')}
+                            {v ? t('contest.yes') : t('contest.no')}
                           </button>
                         ))}
                       </div>
@@ -442,29 +383,7 @@ export default function MaterialEditor() {
                     </div>
                   )} />
               )}
-              {engine === 'chest' && (
-                <ListEditor label={t('editor.words')} items={draft.words ?? []} onChange={(words) => set({ words })}
-                  make={() => ({ answer: blank(), clue: blank() })}
-                  render={(x, setX) => (
-                    <div className="space-y-2">
-                      <BiInput value={x.answer} onChange={(answer) => setX({ ...x, answer })} placeholder={t('editor.word')} />
-                      <BiInput value={x.clue} onChange={(clue) => setX({ ...x, clue })} placeholder={t('editor.clue')} multiline rows={2} />
-                    </div>
-                  )} />
-              )}
-              {engine === 'source' && (
-                <ListEditor label={t('editor.quotes')} items={draft.quotes ?? []} onChange={(quotes) => set({ quotes })}
-                  make={() => ({ text: blank(), answer: blank(), distractors: [], note: blank() })}
-                  render={(x, setX) => (
-                    <div className="space-y-2">
-                      <BiInput value={x.text} onChange={(text) => setX({ ...x, text })} placeholder={t('editor.quote')} multiline rows={2} />
-                      <BiInput value={x.answer} onChange={(answer) => setX({ ...x, answer })} placeholder={t('editor.quoteAnswer')} />
-                      <BiLines label={t('editor.distractors')} value={x.distractors} onChange={(distractors) => setX({ ...x, distractors })} rows={3} />
-                      <BiInput value={x.note} onChange={(note) => setX({ ...x, note })} placeholder={t('editor.note')} multiline rows={2} />
-                    </div>
-                  )} />
-              )}
-              {engine === 'choice' && (
+              {engine === 'rounds' && (
                 <ListEditor label={t('editor.rounds')} items={draft.rounds ?? []} onChange={(rounds) => set({ rounds })} make={emptyChoice}
                   render={(x, setX) => (
                     <div className="space-y-2">
@@ -478,16 +397,8 @@ export default function MaterialEditor() {
                         </label>
                         <label className="flex items-center gap-1.5 text-sm text-navy-500"><input type="checkbox" className="accent-bronze" checked={!!x.ordered} onChange={(e) => setX({ ...x, ordered: e.target.checked || undefined })} />{t('editor.keepOrder')}</label>
                       </div>
+                      {draft.game === 'mystery' && <BiLines label={t('contest.hintsField')} value={x.hints ?? []} onChange={(hints) => setX({ ...x, hints })} rows={3} />}
                       <BiInput value={x.explain} onChange={(explain) => setX({ ...x, explain })} placeholder={t('editor.explain')} multiline rows={2} />
-                    </div>
-                  )} />
-              )}
-              {engine === 'route' && (
-                <ListEditor label={t('editor.routes')} items={draft.routes ?? []} onChange={(routes) => set({ routes })} make={() => ({ title: blank(), stops: [] })}
-                  render={(x, setX) => (
-                    <div className="space-y-2">
-                      <BiInput value={x.title} onChange={(title) => setX({ ...x, title })} placeholder={t('editor.routeTitle')} />
-                      <BiLines label={t('editor.stops')} value={x.stops} onChange={(stops) => setX({ ...x, stops })} rows={5} />
                     </div>
                   )} />
               )}

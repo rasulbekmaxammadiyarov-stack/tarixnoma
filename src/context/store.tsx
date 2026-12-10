@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { overlayUz, uzLatinDeep, uzStrings } from '@/lib/uzLatin';
-import { builtinResources, isV3Game, isV4Game, normalize } from '@/data/resources';
+import { builtinResources, normalize } from '@/data/resources';
+import { isOldGame } from '@/data/gameMeta';
 import { GRADES, RESOURCE_TYPES, type ClassGroup, type Grade, type LessonPack, type Resource, type RosterSnapshot, type ScoreEntry, type TopicEntry, type Scoreboard } from '@/data/types';
 import { debounce, mergeStable, useLiveTable } from '@/lib/liveSync';
 import { visibleIn } from '@/lib/langFilter';
@@ -28,7 +29,7 @@ const ARCHIVE_KEY = 'tarixnoma.rosterArchive';
 /** cloud mode: last copy of the Supabase curriculum (never mixed with local defaults) */
 export const CLOUD_CACHE_KEY = 'tarixnoma.cloud.cache';
 const ARCHIVE_MAX = 60;
-const DB_VERSION = 7;
+const DB_VERSION = 8;
 const builtinCount = builtinResources().length;
 
 interface DbFile { app: 'tarixnoma'; version: number; savedAt: number; resources: Resource[]; bookmarks?: string[]; classes?: ClassGroup[]; packs?: LessonPack[]; rosterArchive?: RosterSnapshot[]; topics?: TopicEntry[] }
@@ -62,15 +63,13 @@ export const isOldSample = (r: Resource) => (r.type === 'lesson' || r.type === '
 /** Bring an older saved database up to date without touching the teacher's edits. */
 function migrate(list: Resource[], version = 2): Resource[] {
   if (version >= DB_VERSION) return list;
+  // v8: the old game system (built-in game sets, removed kinds) is replaced by the contest games
+  if (version < 8) list = list.filter((r) => !(r.type === 'game' && (r.builtin || isOldGame(r))));
   // v7: built-in lesson / slide samples go (files only from now on)
   if (version < 7) list = list.filter((r) => !isOldSample(r));
   // v5/v6: untouched built-in materials get the Uzbek texts in the updated alphabet (v6: ng kept as ng)
   if (version < 6) list = upgradeUz(list).list;
-  const have = new Set(list.map((r) => r.id));
-  // v3: the four projector games; v4: 24 new game types per grade
-  // (only added, never overwriting existing records)
-  const added = builtinResources().filter((r) => !have.has(r.id) && ((version < 3 && isV3Game(r.id)) || (version < 4 && isV4Game(r.id))));
-  return [...list, ...added];
+  return list;
 }
 
 /** Built-in materials nobody edited → Uzbek in the updated alphabet; teachers' own text is never changed. */
@@ -229,19 +228,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           if (cancelled) return;
         }
         if (rows.length) {
-          // v4 games: the first admin login after the update adds them (once — never re-adds deleted ones)
-          if (isAdmin && !rows.some((r) => isV4Game(r.id))) {
-            const add = builtinResources().filter((r) => isV4Game(r.id));
-            const up = upgradeUz(rows);
-            await remoteMaterials.upsert([...up.changed, ...add]);
-            if (cancelled) return;
-            setResources([...up.list, ...add]); setCloud('synced'); toast(t('remote.seeded', { n: add.length }));
-            return;
-          }
           // old built-in lesson / slide samples: hidden for everyone, the first admin visit deletes them
-          const old = rows.filter(isOldSample);
+          const old = rows.filter((r) => isOldSample(r) || isOldGame(r));
           if (old.length) {
-            rows = rows.filter((r) => !isOldSample(r));
+            rows = rows.filter((r) => !isOldSample(r) && !isOldGame(r));
             if (isAdmin) await remoteMaterials.removeMany(old.map((r) => r.id));
             if (cancelled) return;
           }

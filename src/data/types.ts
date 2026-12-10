@@ -59,35 +59,19 @@ export interface Topic {
  * Every game type (30). The catalog in src/games/catalog.ts says which engine plays each kind,
  * its category, default timer and points; the content lives on the material record.
  */
-export const GAME_KINDS = [
-  // quick duel & logic
-  'truefalse', 'whoisright', 'oddone', 'causeeffect', 'whichfirst', 'flashfact',
-  // chronology
-  'timeline', 'yearrange', 'dateduel', 'centuries', 'brokenchrono', 'erakey',
-  // people, sources & terms
-  'whoami', 'source', 'chest', 'matching', 'nickname', 'termdef',
-  // map, places & symbols
-  'map', 'era', 'route', 'monument', 'neighbors', 'mapfact',
-  // team attack & fast rounds
-  'blitz', 'auction', 'threehints', 'fixtext', 'chain', 'superfinal',
-  // simple topic games: strict +10 per correct item
-  'quickpair', 'quicktf', 'quickorder',
-] as const;
+/**
+ * Classroom contest games (2–3 players or teams, strict +10 per correct answer). Every kind plays
+ * a different mechanic on the same simple data: `rounds` (question + options, optional hints) or
+ * `statements` (true / false).
+ */
+export const GAME_KINDS = ['duel', 'tfblitz', 'chronorace', 'auction', 'mystery', 'causes', 'place'] as const;
 export type GameKind = (typeof GAME_KINDS)[number];
 
 export interface QuizData { mcq: MCQ[]; chrono?: HistEvent[] }
 /** Text of one slide (read from an uploaded .pptx for the safe in-site view). */
 export interface Slide { title: L; bullets: L[] }
-export interface EraItem { id: string; name: L; period: string; clues: L[] }
-export interface MapQuestion { city: string; prompt: L }
-/** "Kim menman?" — facts are revealed one by one (most vague first). */
-export interface PersonItem { answer: L; facts: L[]; distractors: L[] }
 /** "Haqiqatmi yoki Afsona?" duel statement. */
 export interface Statement { text: L; isTrue: boolean; explain: L }
-/** "Tarixiy Sandiq" — guess the word letter by letter. */
-export interface WordItem { answer: L; clue: L }
-/** "Manba egasini top!" — quote/excerpt and its author or period. */
-export interface QuoteItem { text: L; answer: L; distractors: L[]; note: L }
 /**
  * One question with options — the shared format of most games (Kim haq?, Ortiqchasini chiqar,
  * Yilni top, Atama izohi, Blits, Auksion, Super-final …). `answer` is the index of the right option.
@@ -100,9 +84,9 @@ export interface ChoiceItem {
   explain?: L;
   /** keep the options in the given order (years, centuries) instead of shuffling them */
   ordered?: boolean;
+  /** "Sirli sandiq": clues revealed one by one before the options */
+  hints?: L[];
 }
-/** "Yo‘nalish bo‘ylab sayohat": stops of a historical route in the right order. */
-export interface RouteItem { title: L; stops: L[]; note?: L }
 
 /**
  * A PDF textbook file. Large books are stored as parts of PART_SIZE bytes (cloud mode) so they fit the
@@ -244,16 +228,9 @@ export interface Resource {
   quiz?: QuizData;
   /* games */
   game?: GameKind;
-  eras?: EraItem[];
-  mapQuestions?: MapQuestion[];
-  persons?: PersonItem[];
   statements?: Statement[];
-  words?: WordItem[];
-  quotes?: QuoteItem[];
   /** question-with-options games */
   rounds?: ChoiceItem[];
-  /** route games */
-  routes?: RouteItem[];
   createdAt?: number;
   updatedAt?: number;
 }

@@ -144,7 +144,7 @@ export default function ScoreboardPanel() {
                 <>
                   {entries.length === 0 && <p className="mb-2 text-xs text-navy-500">{t('score.emptyHint')}</p>}
                   <div className="mb-2 flex flex-wrap gap-1.5">
-                    <button className="chip hover:border-bronze" onClick={() => add([t('games.truefalse.teamA'), t('games.truefalse.teamB')])}><Shield size={12} />{t('games.truefalse.teamA')} — {t('games.truefalse.teamB')}</button>
+                    <button className="chip hover:border-bronze" onClick={() => add([t('contest.teamA'), t('contest.teamB')])}><Shield size={12} />{t('contest.teamA')} — {t('contest.teamB')}</button>
                     {lastDraw && <button className="chip hover:border-bronze" onClick={() => add(lastDraw.names)} title={lastDraw.names.join(', ')}><Users size={12} />{t('score.lastDraw')}</button>}
                     <button className="chip hover:border-bronze" onClick={() => setScore((s) => ({ ...s, tab: 'classes' }))}><GraduationCap size={12} />{t('score.fromClass')}</button>
                   </div>

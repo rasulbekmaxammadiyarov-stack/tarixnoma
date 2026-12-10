@@ -3,7 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { ArrowDown, ArrowLeft, ArrowUp, BookOpen, ChevronRight, FolderPlus, Languages, Link2, ListPlus, Pencil, Plus, Trash2 } from 'lucide-react';
 import { booksFor, GAME_KINDS, RESOURCE_TYPES, type Book, type BookEntry, type Grade, type Lang, type Resource, type ResourceType, type TopicEntry } from '@/data/types';
 import { useBooks } from '@/context/books';
-import { CATEGORY_LABEL, GAME_CATEGORIES, META, type GameCategory } from '@/data/gameMeta';
+import { GAME_META } from '@/data/gameMeta';
+import type { GameKind } from '@/data/types';
 import { looseMaterials, trackOfBook } from '@/data/subjects';
 import { visibleIn } from '@/lib/langFilter';
 import Modal from '../Modal';
@@ -162,10 +163,10 @@ function LooseSection({ grade, book, items }: { grade: Grade; book: Book; items:
   const { t, tr } = useI18n();
   const { canManage } = useAuth();
   const [type, setType] = useState<ResourceType | 'all'>('all');
-  const [cat, setCat] = useState<GameCategory | ''>('');
+  const [cat, setCat] = useState<GameKind | ''>('');
   const [attaching, setAttaching] = useState<Resource | null>(null);
   const types = RESOURCE_TYPES.filter((ty) => items.some((r) => r.type === ty));
-  const shown = items.filter((r) => (type === 'all' || r.type === type) && (r.type !== 'game' || !cat || META[r.game!]?.cat === cat));
+  const shown = items.filter((r) => (type === 'all' || r.type === type) && (r.type !== 'game' || !cat || r.game === cat));
   const games = items.filter((r) => r.type === 'game');
   return (
     <section className="mt-10" data-loose={book}>
@@ -185,11 +186,11 @@ function LooseSection({ grade, book, items }: { grade: Grade; book: Book; items:
         ))}
       </div>
       {(type === 'game' || (type === 'all' && games.length > 0)) && games.length > 3 && (
-        <div className="mt-2 flex flex-wrap gap-1.5" role="radiogroup" aria-label={t('arena.catAll')}>
-          {(['', ...GAME_CATEGORIES] as const).map((c) => (
+        <div className="mt-2 flex flex-wrap gap-1.5" role="radiogroup" aria-label={t('contest.allGames')}>
+          {(['', ...GAME_META.map((g) => g.kind).filter((k) => games.some((r) => r.game === k))] as const).map((c) => (
             <button key={c || 'all'} role="radio" aria-checked={cat === c} onClick={() => setCat(c)}
               className={`rounded-full border px-2.5 py-1 text-xs font-semibold transition ${cat === c ? 'border-bronze bg-bronze-pale text-bronze-dark' : 'border-parchment-300 text-navy-500 hover:border-bronze'}`}>
-              {c ? tr(CATEGORY_LABEL[c]) : t('arena.catAll')}
+              {c ? tr(GAME_META.find((g) => g.kind === c)!.title) : t('contest.allGames')}
             </button>
           ))}
         </div>
@@ -264,7 +265,7 @@ function TopicView({ topic, materials, nav, onEdit, pageBadge }: { topic: TopicE
     toast(t('topics.packCreated', { n: items.length }));
     navigate('/packs');
   };
-  const add = (ty: ResourceType) => startNew({ grade: topic.grade, type: ty, topicId: topic.id, track: trackOfBook(topic.grade, topic.book), ...(ty === 'game' ? { game: 'whoisright' } : {}) });
+  const add = (ty: ResourceType) => startNew({ grade: topic.grade, type: ty, topicId: topic.id, track: trackOfBook(topic.grade, topic.book), ...(ty === 'game' ? { game: 'duel' as const } : {}) });
 
   return (
     <div data-topic-view={topic.id}>
