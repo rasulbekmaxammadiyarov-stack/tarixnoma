@@ -29,7 +29,7 @@ const ARCHIVE_KEY = 'tarixnoma.rosterArchive';
 /** cloud mode: last copy of the Supabase curriculum (never mixed with local defaults) */
 export const CLOUD_CACHE_KEY = 'tarixnoma.cloud.cache';
 const ARCHIVE_MAX = 60;
-const DB_VERSION = 8;
+const DB_VERSION = 9;
 const builtinCount = builtinResources().length;
 
 interface DbFile { app: 'tarixnoma'; version: number; savedAt: number; resources: Resource[]; bookmarks?: string[]; classes?: ClassGroup[]; packs?: LessonPack[]; rosterArchive?: RosterSnapshot[]; topics?: TopicEntry[] }
@@ -63,6 +63,8 @@ export const isOldSample = (r: Resource) => (r.type === 'lesson' || r.type === '
 /** Bring an older saved database up to date without touching the teacher's edits. */
 function migrate(list: Resource[], version = 2): Resource[] {
   if (version >= DB_VERSION) return list;
+  // v9: every interactive game is removed (all grades, subjects, topics, languages)
+  if (version < 9) list = list.filter((r) => r.type !== 'game');
   // v8: the old game system (built-in game sets, removed kinds) is replaced by the contest games
   if (version < 8) list = list.filter((r) => !(r.type === 'game' && (r.builtin || isOldGame(r))));
   // v7: built-in lesson / slide samples go (files only from now on)
