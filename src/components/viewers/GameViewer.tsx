@@ -8,14 +8,14 @@ import { useStore } from '@/context/store';
 import Modal from '../Modal';
 import ResourceActions from '../ResourceActions';
 import Contest from '@/games/Contest';
+import { contentCount } from '@/games/deck';
 import DrawButton, { ScoreButton } from '../DrawButton';
 
 /** Does the material have enough content for its engine? */
 export function gameReady(r: Resource): boolean {
   const meta = r.game ? META[r.game] : undefined;
   if (!meta) return true;
-  const count = meta.data === 'statements' ? (r.statements?.length ?? 0) : (r.rounds ?? []).filter((x) => x.options.length >= 2).length;
-  return count >= meta.min;
+  return contentCount(r, meta) >= meta.min;
 }
 
 export default function GameViewer({ r, onClose }: { r: Resource; onClose: () => void }) {

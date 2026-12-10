@@ -56,15 +56,15 @@ export interface Topic {
 }
 
 /**
- * Every game type (30). The catalog in src/games/catalog.ts says which engine plays each kind,
- * its category, default timer and points; the content lives on the material record.
+ * Classroom games (32 kinds; 1 player or 2–3 players / teams; points per correct answer depend on the level). The kinds
+ * share four simple data shapes — `rounds` (question + options, optional hints), `statements` (true / false),
+ * `terms` (pairs) and `events` (ordered lines / dated events) — and src/data/gameMeta.ts says which board plays each.
  */
-/**
- * Classroom contest games (1 player or 2–3 players / teams; points per correct answer depend on the level). Every kind plays
- * a different mechanic on the same simple data: `rounds` (question + options, optional hints) or
- * `statements` (true / false).
- */
-export const GAME_KINDS = ['duel', 'tfblitz', 'chronorace', 'auction', 'mystery', 'causes', 'place'] as const;
+export const GAME_KINDS = [
+  'match', 'termdef', 'truefalse', 'chronology', 'clues', 'oddone', 'cloze', 'causes', 'whichyear', 'century', 'whois', 'state',
+  'myth', 'blitz', 'flashcards', 'memory', 'sentence', 'finderror', 'earlier', 'later', 'treaty', 'dynasty', 'battle', 'culture',
+  'quickquiz', 'auction', 'chain', 'compare', 'howmany', 'chest', 'teamduel', 'tournament',
+] as const;
 export type GameKind = (typeof GAME_KINDS)[number];
 
 export interface QuizData { mcq: MCQ[]; chrono?: HistEvent[] }

@@ -3,14 +3,17 @@ import { GAME_META, LEVEL_POINTS, META, isOldGame, pointsFor } from '@/data/game
 import { GAME_KINDS, type Resource } from '@/data/types';
 import { GAME_ICON } from '@/games/icons';
 import { buildDeck, easier, placesOf, verdictOf } from '@/games/Contest';
+import { contentCount, parseLines, shortOk, toLines } from '@/games/deck';
+import { SAMPLES } from '@/games/samples';
 import { builtinResources } from '@/data/resources';
 
 const base = { id: 'g', type: 'game', grade: 8, track: 'world', title: { uz: 'a', kaa: 'a' }, description: { uz: '', kaa: '' }, tags: [] } as unknown as Resource;
 const L = (s: string) => ({ uz: s, kaa: s, ru: s });
 
 describe('contest games', () => {
-  it('seven different mechanics, all trilingual, no fixed +10 in the rules', () => {
-    expect(GAME_KINDS.length).toBe(7);
+  it('32 different game kinds, all trilingual, no fixed +10 in the rules', () => {
+    expect(GAME_KINDS.length).toBeGreaterThanOrEqual(30);
+    expect(GAME_META.map((g) => g.kind).sort()).toEqual([...GAME_KINDS].sort());
     for (const g of GAME_META) {
       expect(GAME_ICON[g.kind]).toBeTruthy();
       for (const l of ['uz', 'kaa', 'ru'] as const) { expect(g.title[l]).toBeTruthy(); expect(g.rules[l]).not.toContain('+10'); }
@@ -39,17 +42,41 @@ describe('contest games', () => {
   });
   it('old game kinds are recognised for removal', () => {
     expect(isOldGame({ type: 'game', game: 'matching' })).toBe(true);
-    expect(isOldGame({ type: 'game', game: 'duel' })).toBe(false);
+    expect(isOldGame({ type: 'game', game: 'duel' })).toBe(true);
+    expect(isOldGame({ type: 'game', game: 'whichyear' })).toBe(false);
     expect(isOldGame({ type: 'quiz' })).toBe(false);
   });
   it('deck keeps the right answer when options are shuffled', () => {
-    const r = { ...base, game: 'duel', rounds: Array.from({ length: 12 }, (_, i) => ({ q: L(`q${i}`), options: [L(`ok${i}`), L('b'), L('c'), L('d')], answer: 0 })) } as Resource;
+    const r = { ...base, game: 'whichyear', rounds: Array.from({ length: 12 }, (_, i) => ({ q: L(`q${i}`), options: [L(`ok${i}`), L('b'), L('c'), L('d')], answer: 0 })) } as Resource;
     const deck = buildDeck(r);
     expect(deck).toHaveLength(12);
-    for (const it of deck) expect(it.options[it.answer].uz.startsWith('ok')).toBe(true);
-    const tf = buildDeck({ ...base, game: 'tfblitz', statements: [{ text: L('s'), isTrue: false, explain: L('e') }] } as Resource);
-    expect(tf[0]).toMatchObject({ answer: 1, tf: true });
-    expect(META.tfblitz.data).toBe('statements');
+    for (const it of deck) { if (it.t !== 'choice') throw new Error(it.t); expect(it.options[it.answer].uz.startsWith('ok')).toBe(true); }
+    const tf = buildDeck({ ...base, game: 'truefalse', statements: [{ text: L('s'), isTrue: false, explain: L('e') }] } as Resource);
+    expect(tf[0]).toMatchObject({ t: 'tf', answer: 1 });
+    expect(META.truefalse.data).toBe('statements');
+  });
+  it('every sample parses without errors and gives a playable game in each language', () => {
+    for (const g of GAME_META) {
+      for (const lang of ['uz', 'kaa', 'ru'] as const) {
+        const p = parseLines(g.format, SAMPLES[g.format][lang], lang);
+        expect(p.errors, `${g.kind} ${lang}`).toEqual([]);
+        const r = { ...base, game: g.kind, lang, ...p } as Resource;
+        expect(contentCount(r, g), `${g.kind} ${lang}`).toBeGreaterThanOrEqual(g.min);
+        for (const level of ['easy', 'medium', 'hard'] as const) expect(buildDeck(r, level, true, lang).length, `${g.kind} ${level}`).toBeGreaterThan(0);
+      }
+    }
+  });
+  it('quick entry fills only the chosen language and round-trips', () => {
+    const p = parseLines('choice', 'Savol? | xato | *töğri | xato || izoh\nbuzuq qator', 'uz');
+    expect(p.errors).toEqual([2]);
+    expect(p.rounds![0]).toMatchObject({ answer: 1, q: { uz: 'Savol?', kaa: '', ru: '' } });
+    const r = { ...base, game: 'whichyear', ...p } as Resource;
+    expect(toLines('choice', r, 'uz')).toBe('Savol? | xato | *töğri | xato || izoh');
+    const y = parseLines('years', '-330 | A\n1370 | B', 'ru');
+    expect(y.events!.map((e) => e.year)).toEqual([-330, 1370]);
+    expect(y.events![0].text).toEqual({ uz: '', kaa: '', ru: 'A' });
+    expect(parseLines('tf', '+ ha\n- yöq || izoh', 'kaa').statements!.map((x) => x.isTrue)).toEqual([true, false]);
+    expect(shortOk('  samarqand ', ['Samarqand'])).toBe(true);
   });
   it('ranking: ties share a place', () => {
     expect(placesOf([30, 50, 30]).map((x) => [x.player, x.place])).toEqual([[1, 1], [0, 2], [2, 2]]);

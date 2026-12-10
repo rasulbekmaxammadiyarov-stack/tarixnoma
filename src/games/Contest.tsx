@@ -1,57 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
-  ArrowRight, Check, ChevronRight, Crown, Flag, Gauge, Gavel, Hand, KeyRound, Lightbulb, MapPin, Maximize2, Medal, Minimize2, PackageOpen, Play,
-  RotateCcw, SkipForward, Swords, ThumbsDown, ThumbsUp, Trophy, UserRound, Users, X,
+  Check, ChevronRight, Coins, Gauge, Gavel, Hand, KeyRound, Lightbulb, Link2, Maximize2, Medal, Minimize2, PackageOpen, Play,
+  RotateCcw, SkipForward, Sparkles, Swords, ThumbsDown, ThumbsUp, Timer, Trophy, UserRound, Users, X,
 } from 'lucide-react';
 import type { L, Resource } from '@/data/types';
 import { LEVELS, pointsFor, type GameMeta, type Level } from '@/data/gameMeta';
 import { useI18n } from '@/i18n';
-import { shuffle } from '@/lib/export';
 import { GameIcon } from './icons';
+import { buildDeck, isSimple, placesOf, textOf, verdictOf, type Item } from './deck';
+import { ColumnsBoard, FlashBoard, MatchBoard, MemoryBoard, OrderBoard, ShortBoard } from './boards';
 
-/* ───────────────────────── pure helpers (unit-tested) ───────────────────────── */
-
-/** One question as every mechanic plays it. True / false statements become two options. */
-export interface Item { q: L; options: L[]; answer: number; explain?: L; hints?: L[]; ordered?: boolean; tf?: boolean }
-
-/** Easy level: one wrong option of a 4+ option question is taken away (order kept). */
-export function easier(x: Item): Item {
-  if (x.tf || x.options.length < 4) return x;
-  const wrong = x.options.map((_, i) => i).filter((i) => i !== x.answer);
-  const drop = wrong[Math.floor(Math.random() * wrong.length)];
-  const keep = x.options.map((_, i) => i).filter((i) => i !== drop);
-  return { ...x, options: keep.map((i) => x.options[i]), answer: keep.indexOf(x.answer) };
-}
-
-/** Questions of a material in a fresh random order; options shuffled unless their order matters. */
-export function buildDeck(r: Resource, random = true, level: Level = 'medium'): Item[] {
-  const deck = rawDeck(r, random);
-  return level === 'easy' ? deck.map(easier) : deck;
-}
-function rawDeck(r: Resource, random: boolean): Item[] {
-  const mix = <X,>(a: X[]) => (random ? shuffle(a) : a);
-  if (r.game === 'tfblitz') {
-    return mix((r.statements ?? []).map((s) => ({ q: s.text, options: [], answer: s.isTrue ? 0 : 1, explain: s.explain, tf: true })));
-  }
-  return mix((r.rounds ?? []).filter((x) => x.options.length >= 2).map((x) => {
-    if (x.ordered || !random) return { ...x };
-    const order = shuffle(x.options.map((_, i) => i));
-    return { ...x, options: order.map((i) => x.options[i]), answer: order.indexOf(x.answer) };
-  }));
-}
-
-/** Solo verdict by share of correct answers. */
-export const verdictOf = (right: number, total: number): 'great' | 'good' | 'try' => {
-  const k = total > 0 ? right / total : 0;
-  return k >= 0.8 ? 'great' : k >= 0.5 ? 'good' : 'try';
-};
-
-/** Places for the final ranking: equal scores share a place (1, 1, 2 …). */
-export function placesOf(scores: number[]): { player: number; score: number; place: number }[] {
-  const sorted = scores.map((score, player) => ({ player, score })).sort((a, b) => b.score - a.score || a.player - b.player);
-  let place = 0; let last = Number.NaN;
-  return sorted.map((x) => { if (x.score !== last) { place += 1; last = x.score; } return { ...x, place }; });
-}
+export { buildDeck, easier, placesOf, verdictOf } from './deck';
 
 /* ───────────────────────── settings ───────────────────────── */
 
@@ -81,14 +40,17 @@ const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
 const LEVEL_KEY: Record<Level, string> = { easy: 'contest.levelEasy', medium: 'contest.levelMedium', hard: 'contest.levelHard' };
 const LEVEL_TONE: Record<Level, string> = { easy: 'bg-emerald-600', medium: 'bg-amber-600', hard: 'bg-red-700' };
 
+type Status = 'ask' | 'right' | 'partial' | 'wrong' | 'retry' | 'reveal';
+
 /* ───────────────────────── the contest frame ───────────────────────── */
 
 export default function Contest({ r, meta }: { r: Resource; meta: GameMeta }) {
   const { t, tr, lang, setLang } = useI18n();
-  const [setup, setSetup] = useState<Setup>(loadSetup);
-  const [phase, setPhase] = useState<'setup' | 'play' | 'end'>('setup');
+  const [setup, setSetupRaw] = useState<Setup>(() => { const s = loadSetup(); return meta.team ? { ...s, count: s.count === 1 ? 2 : s.count, mode: 'buzz' } : s; });
+  const [phase, setPhase] = useState<'setup' | 'play' | 'pause' | 'end'>('setup');
   const [deck, setDeck] = useState<Item[]>([]);
   const [qi, setQi] = useState(0);
+  const [played, setPlayed] = useState(0);
   const [scores, setScores] = useState<number[]>([0, 0, 0]);
   const [rights, setRights] = useState<number[]>([0, 0, 0]);
   const [turn, setTurn] = useState(0);
@@ -96,62 +58,119 @@ export default function Contest({ r, meta }: { r: Resource; meta: GameMeta }) {
   const [answering, setAnswering] = useState<number | null>(null);
   const [locked, setLocked] = useState<number[]>([]);
   const [picked, setPicked] = useState<number | null>(null);
-  const [status, setStatus] = useState<'ask' | 'right' | 'wrong' | 'retry' | 'reveal'>('ask');
+  const [status, setStatus] = useState<Status>('ask');
+  const [gain, setGain] = useState(0);
   const [hints, setHints] = useState(1);
+  const [stake, setStake] = useState<1 | 2 | null>(null);
+  const [aloudShown, setAloudShown] = useState(false);
+  const [opened, setOpened] = useState<number[]>([]);
+  const [chestOpen, setChestOpen] = useState(false);
+  const [left, setLeft] = useState(meta.timer ?? 0);
   const [full, setFull] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
   const n = setup.count;
   const solo = n === 1;
-  /** a solo game always runs "in turn" — there is nobody to buzz */
-  const mode: Mode = solo ? 'turn' : setup.mode;
+  const simpleGame = meta.board === 'choice' || meta.board === 'tf' || meta.board === 'short';
+  /** "who answers first" only fits one-click answers; solo, blitz and the other boards go in turn */
+  const mode: Mode = solo || !simpleGame || meta.timer ? 'turn' : setup.mode;
+  const setSetup = (s: Setup) => setSetupRaw(s);
   const pts = pointsFor(setup.level);
   const levelName = t(LEVEL_KEY[setup.level]);
+  /** facts are shown in the material's own language; only the interface follows the site language */
+  const cx = useCallback((v: L | undefined) => (r.lang ? textOf(v, r.lang) : v ? tr(v) : ''), [r.lang, tr]);
   const nameOf = useCallback((i: number) => setup.names[i]?.trim() || t(setup.who === 'team' && setup.count > 1 ? 'contest.team' : 'contest.pupil', { n: i + 1 }), [setup, t]);
   const item = deck[qi];
   const active = mode === 'turn' ? turn : answering;
-  const done = status === 'right' || status === 'wrong' || status === 'reveal';
+  const done = status === 'right' || status === 'partial' || status === 'wrong' || status === 'reveal';
+  const mult = (item && 'gold' in item && item.gold ? 2 : 1) * (stake ?? 1);
 
-  const resetQuestion = () => { setAnswering(null); setLocked([]); setPicked(null); setStatus('ask'); setHints(1); };
+  const resetQuestion = () => { setAnswering(null); setLocked([]); setPicked(null); setStatus('ask'); setHints(1); setGain(0); setStake(null); setAloudShown(false); };
   const start = () => {
     saveSetup(setup);
-    setDeck(buildDeck(r, true, setup.level)); setQi(0); setScores([0, 0, 0]); setRights([0, 0, 0]); setTurn(0); resetQuestion(); setPhase('play');
+    setDeck(buildDeck(r, setup.level, true, r.lang)); setQi(0); setPlayed(0); setScores([0, 0, 0]); setRights([0, 0, 0]); setTurn(0);
+    setOpened([]); setChestOpen(false); setLeft(meta.timer ?? 0); resetQuestion(); setPhase('play');
   };
-  const restart = () => start();
+
+  /** score the active player: fraction of the turn done right (1 = all) */
+  const award = (who: number, fraction: number) => {
+    const g = Math.round(pts * fraction * mult);
+    setScores((s) => s.map((v, i) => (i === who ? v + g : v)));
+    if (fraction >= 1) setRights((s) => s.map((v, i) => (i === who ? v + 1 : v)));
+    setGain(g);
+    setPlayed((p) => p + 1);
+    setStatus(fraction >= 1 ? 'right' : fraction > 0 ? 'partial' : 'wrong');
+  };
 
   const choose = (opt: number) => {
-    if (!item || done || status === 'retry' || active === null || active === undefined) return;
-    setPicked(opt);
-    if (opt === item.answer) {
-      setScores((s) => s.map((v, i) => (i === active ? v + pts : v)));
+    if (!item || active === null || active === undefined) return;
+    // short answer: the teacher accepts a different spelling after a wrong check
+    if (opt === -2) {
+      if (status !== 'wrong') return;
+      const g = Math.round(pts * mult);
+      setScores((s) => s.map((v, i) => (i === active ? v + g : v)));
       setRights((s) => s.map((v, i) => (i === active ? v + 1 : v)));
-      setStatus('right');
-    } else if (mode === 'buzz') {
+      setGain(g); setStatus('right');
+      return;
+    }
+    if (done || status === 'retry') return;
+    setPicked(opt);
+    const answer = isSimple(item) ? item.answer : 0;
+    if (opt === answer) award(active, 1);
+    else if (mode === 'buzz') {
       const nextLocked = [...locked, active];
       setLocked(nextLocked);
       setAnswering(null);
-      setStatus(nextLocked.length >= n ? 'reveal' : 'retry');
-    } else setStatus('wrong');
+      if (nextLocked.length >= n) { setStatus('reveal'); setPlayed((p) => p + 1); } else setStatus('retry');
+    } else award(active, 0);
   };
+  const finishBoard = (fraction: number) => { if (!done && active !== null && active !== undefined) award(active, fraction); };
   const buzz = (p: number) => {
     if (mode !== 'buzz' || done || locked.includes(p)) return;
     setAnswering(p); setPicked(null); setStatus('ask');
   };
-  const skip = () => { if (!done) { setPicked(null); setStatus('reveal'); } };
-  const next = () => {
+  const skip = () => { if (!done) { setPicked(null); setStatus('reveal'); setPlayed((p) => p + 1); } };
+  const next = useCallback(() => {
+    if (meta.chest) {
+      const o = [...opened, qi];
+      setOpened(o); setChestOpen(false); resetQuestion(); setTurn((v) => (v + 1) % n);
+      if (o.length >= deck.length) setPhase('end');
+      return;
+    }
     if (qi + 1 >= deck.length) { setPhase('end'); return; }
-    setQi((i) => i + 1); setTurn((v) => (v + 1) % n); resetQuestion();
-  };
+    setQi((i) => i + 1);
+    if (!meta.timer) setTurn((v) => (v + 1) % n);
+    resetQuestion();
+  }, [meta.chest, meta.timer, opened, qi, deck.length, n]); // eslint-disable-line react-hooks/exhaustive-deps
+  const openChest = (i: number) => { if (opened.includes(i)) return; setQi(i); resetQuestion(); setChestOpen(true); };
+
+  // blitz: each player has `timer` seconds; answers move on by themselves
+  useEffect(() => {
+    if (!meta.timer || phase !== 'play') return;
+    const id = window.setInterval(() => setLeft((s) => Math.max(0, s - 1)), 1000);
+    return () => window.clearInterval(id);
+  }, [meta.timer, phase]);
+  useEffect(() => {
+    if (!meta.timer || phase !== 'play' || left > 0) return;
+    if (turn + 1 < n) { setPhase('pause'); } else setPhase('end');
+  }, [left, meta.timer, phase, turn, n]);
+  useEffect(() => {
+    if (!meta.timer || phase !== 'play' || !done) return;
+    const id = window.setTimeout(() => next(), 650);
+    return () => window.clearTimeout(id);
+  }, [meta.timer, phase, done, next]);
+  const nextPlayer = () => { setTurn((v) => v + 1); setLeft(meta.timer ?? 0); if (qi + 1 < deck.length) setQi((i) => i + 1); resetQuestion(); setPhase('play'); };
 
   // keyboard: 1–3 = who answers (buzz), A–D = option, Enter = next
-  const keys = useRef({ choose, buzz, next, done, phase }); keys.current = { choose, buzz, next, done, phase };
+  const keys = useRef({ choose, buzz, next, done, phase, simple: !!item && (item.t === 'choice' || item.t === 'tf') && (!meta.auction || stake === 1) });
+  keys.current = { choose, buzz, next, done, phase, simple: !!item && (item.t === 'choice' || item.t === 'tf') && (!meta.auction || stake === 1) };
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null;
       if (!el || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName) || keys.current.phase !== 'play') return;
       const k = e.key.toUpperCase();
       if (/^[1-3]$/.test(k)) keys.current.buzz(Number(k) - 1);
-      else if (LETTERS.slice(0, 4).includes(k)) keys.current.choose(LETTERS.indexOf(k));
+      else if (keys.current.simple && LETTERS.slice(0, 4).includes(k)) keys.current.choose(LETTERS.indexOf(k));
       else if (k === 'ENTER' && keys.current.done) keys.current.next();
     };
     window.addEventListener('keydown', on);
@@ -169,8 +188,13 @@ export default function Contest({ r, meta }: { r: Resource; meta: GameMeta }) {
     void ref.current?.requestFullscreen?.().catch(() => { /* CSS fallback stays on */ });
   };
 
+  const total = useMemo(() => buildDeck(r, setup.level, false, r.lang).length, [r, setup.level]);
+  const showBoard = phase === 'play' && item && (!meta.chest || chestOpen);
+  const answerText = (it: Item) => (it.t === 'tf' ? t(meta.myth ? (it.answer === 0 ? 'contest.fact' : 'contest.mythWord') : (it.answer === 0 ? 'contest.yes' : 'contest.no'))
+    : it.t === 'choice' ? cx(it.options[it.answer]) : it.t === 'short' ? cx(it.accept[0]) : '');
+
   return (
-    <div ref={ref} data-game-shell={meta.kind} data-contest={meta.kind} data-phase={phase} data-projector={full || undefined}
+    <div ref={ref} data-game-shell={meta.kind} data-contest={meta.kind} data-board-kind={meta.board} data-phase={phase} data-projector={full || undefined}
       className={full ? 'fixed inset-0 z-[90] overflow-auto bg-parchment p-4 sm:p-8' : ''}>
       {/* header: game, rules, level, language, restart, full screen */}
       <div className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-parchment-300 bg-gradient-to-r from-parchment-50 to-bronze-pale/60 px-4 py-3">
@@ -189,23 +213,29 @@ export default function Contest({ r, meta }: { r: Resource; meta: GameMeta }) {
                 className={`px-2.5 py-2 text-sm font-bold transition ${lang === l ? 'bg-navy text-bronze-light' : 'text-navy hover:bg-parchment-100'}`}>{label}</button>
             ))}
           </div>
-          {phase !== 'setup' && <button className="btn-outline" onClick={restart} data-contest-restart><RotateCcw size={18} />{t('contest.restart')}</button>}
+          {phase !== 'setup' && <button className="btn-outline" onClick={start} data-contest-restart><RotateCcw size={18} />{t('contest.restart')}</button>}
           <button className="btn-ghost" onClick={toggleFull} aria-label={t('contest.fullscreen')} title={t('contest.fullscreen')}>{full ? <Minimize2 size={20} /> : <Maximize2 size={20} />}</button>
         </div>
       </div>
 
       <div className={full ? 'mx-auto max-w-6xl' : ''}>
-        {phase === 'setup' && <SetupScreen setup={setup} onChange={setSetup} onStart={start} total={buildDeck(r, false).length} />}
+        {phase === 'setup' && <SetupScreen setup={setup} onChange={setSetup} onStart={start} total={total} allowSolo={!meta.team} allowBuzz={simpleGame && !meta.timer} />}
 
-        {phase === 'play' && item && (
+        {(phase === 'play' || phase === 'pause') && (
           <>
             {solo
-              ? <SoloBar name={nameOf(0)} score={scores[0]} right={rights[0]} asked={qi + (done ? 1 : 0)} />
-              : <Scoreboard n={n} nameOf={nameOf} scores={scores} active={active ?? null} locked={locked} mode={mode} canBuzz={!done} onBuzz={buzz} />}
-            {meta.kind === 'chronorace' && <RaceTrack n={n} nameOf={nameOf} rights={rights} total={deck.length} />}
+              ? <SoloBar name={nameOf(0)} score={scores[0]} right={rights[0]} asked={played} />
+              : <Scoreboard n={n} nameOf={nameOf} scores={scores} active={active ?? null} locked={locked} mode={mode} canBuzz={!done && !!showBoard} onBuzz={buzz} />}
 
             <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-              <span className="rounded-full bg-navy px-3 py-1 font-display text-lg font-semibold text-parchment" data-contest-progress>{t('contest.question', { i: qi + 1, n: deck.length })}</span>
+              <span className="rounded-full bg-navy px-3 py-1 font-display text-lg font-semibold text-parchment" data-contest-progress>
+                {meta.chest ? t('contest.opened', { i: opened.length, n: deck.length }) : t('contest.question', { i: qi + 1, n: deck.length })}
+              </span>
+              {meta.timer ? (
+                <span className={`inline-flex items-center gap-2 rounded-full px-4 py-1.5 font-display text-2xl font-bold ${left <= 10 ? 'animate-pulse bg-red-700 text-white' : 'bg-bronze-pale text-navy'}`} data-timer={left}>
+                  <Timer size={22} />{left}
+                </span>
+              ) : null}
               {!solo && <span className="text-lg font-semibold text-navy" data-contest-turn>
                 {mode === 'turn' || answering !== null
                   ? <span className="inline-flex items-center gap-2"><Hand size={20} className="text-bronze" />{t('contest.turnOf', { name: nameOf(active ?? 0) })}</span>
@@ -213,44 +243,222 @@ export default function Contest({ r, meta }: { r: Resource; meta: GameMeta }) {
               </span>}
             </div>
 
-            <div key={qi} className="mt-3 animate-slide-up">
-              <Board kind={meta.kind} item={item} lot={qi + 1} picked={picked} status={status} hints={setup.level === 'easy' ? Math.max(2, hints) : hints} onHint={() => setHints((h) => h + 1)}
-                canAnswer={!done && status !== 'retry' && active !== null} onChoose={choose} />
-            </div>
+            {phase === 'pause' && (
+              <div className="mt-4 animate-pop rounded-2xl border-2 border-bronze bg-bronze-pale p-6 text-center" data-contest-pause>
+                <Timer size={40} className="mx-auto text-bronze-dark" />
+                <p className="mt-2 font-display text-2xl font-bold text-navy">{t('contest.timeUp', { name: nameOf(turn) })}</p>
+                <button className="btn-gold mt-4 px-8 py-3 text-xl" onClick={nextPlayer} data-contest-nextplayer><Play size={22} />{t('contest.turnOf', { name: nameOf(turn + 1) })}</button>
+              </div>
+            )}
+
+            {phase === 'play' && meta.chest && !chestOpen && (
+              <ChestGrid count={deck.length} opened={opened} gold={deck.map((d) => 'gold' in d && !!d.gold)} onOpen={openChest} />
+            )}
+
+            {showBoard && (
+              <div key={`${qi}-${opened.length}`} className="mt-3 animate-slide-up">
+                {isSimple(item) ? (
+                  <SimpleBoard meta={meta} item={item} cx={cx} lot={qi + 1} picked={picked} status={status} done={done}
+                    hints={setup.level === 'easy' ? Math.max(2, hints) : hints} onHint={() => setHints((h) => h + 1)}
+                    canAnswer={!done && status !== 'retry' && active !== null && (!meta.auction || stake !== null)} onChoose={choose}
+                    stake={stake} onStake={setStake} aloudShown={aloudShown} onAloud={() => setAloudShown(true)} />
+                ) : item.t === 'match' ? <MatchBoard item={item} cx={cx} onDone={finishBoard} done={done} />
+                  : item.t === 'columns' ? <ColumnsBoard item={item} cx={cx} onDone={finishBoard} done={done} />
+                    : item.t === 'memory' ? <MemoryBoard item={item} cx={cx} onDone={finishBoard} done={done} />
+                      : item.t === 'flash' ? <FlashBoard item={item} cx={cx} onDone={finishBoard} done={done} />
+                        : <OrderBoard item={item} cx={cx} onDone={finishBoard} done={done} />}
+              </div>
+            )}
 
             {/* feedback & navigation */}
-            {status === 'retry' && (
+            {showBoard && status === 'retry' && (
               <div className="mt-4 animate-fade-in rounded-2xl border-2 border-red-500 bg-red-50 p-4 text-xl font-semibold text-red-800" data-contest-feedback="retry">
                 <X size={22} className="mr-2 inline" />{t('contest.retry', { name: nameOf(locked[locked.length - 1]) })}
               </div>
             )}
-            {done && (
-              <div className={`mt-4 animate-pop rounded-2xl border-2 p-4 ${status === 'right' ? 'border-emerald-600 bg-emerald-50' : 'border-red-500 bg-red-50'}`} data-contest-feedback={status}>
-                <div className={`flex flex-wrap items-center gap-2 text-2xl font-bold ${status === 'right' ? 'text-emerald-800' : 'text-red-800'}`}>
-                  {status === 'right' ? <Check size={28} /> : <X size={28} />}
-                  {status === 'right' ? (solo ? t('contest.rightSolo', { p: pts }) : t('contest.right', { name: nameOf(active ?? 0), p: pts })) : t('contest.answerWas', { a: item.tf ? t(item.answer === 0 ? 'contest.yes' : 'contest.no') : tr(item.options[item.answer]) })}
+            {showBoard && done && !meta.timer && (
+              <div className={`mt-4 animate-pop rounded-2xl border-2 p-4 ${status === 'right' ? 'border-emerald-600 bg-emerald-50' : status === 'partial' ? 'border-amber-500 bg-amber-50' : 'border-red-500 bg-red-50'}`} data-contest-feedback={status}>
+                <div className={`flex flex-wrap items-center gap-2 text-2xl font-bold ${status === 'right' ? 'text-emerald-800' : status === 'partial' ? 'text-amber-800' : 'text-red-800'}`}>
+                  {status === 'right' ? <Check size={28} /> : status === 'partial' ? <Sparkles size={26} /> : <X size={28} />}
+                  {status === 'right' || status === 'partial'
+                    ? (solo ? t('contest.rightSolo', { p: gain }) : t('contest.right', { name: nameOf(active ?? 0), p: gain }))
+                    : isSimple(item) ? t('contest.answerWas', { a: answerText(item) }) : t('contest.noPoints')}
                 </div>
-                {item.explain && tr(item.explain) && <p className="mt-2 text-lg leading-relaxed text-ink sm:text-xl" data-contest-explain>{tr(item.explain)}</p>}
+                {isSimple(item) && item.explain && cx(item.explain) && <p className="mt-2 text-lg leading-relaxed text-ink sm:text-xl" data-contest-explain>{cx(item.explain)}</p>}
               </div>
             )}
-            <div className="mt-4 flex flex-wrap justify-end gap-2">
-              {!done && <button className="btn-ghost text-base" onClick={skip} data-contest-skip><SkipForward size={18} />{t('contest.skip')}</button>}
-              {done && <button className="btn-gold px-6 py-3 text-xl" onClick={next} data-contest-next>{qi + 1 >= deck.length ? <><Trophy size={22} />{t('contest.finish')}</> : <>{t('contest.next')}<ChevronRight size={22} /></>}</button>}
-            </div>
+            {showBoard && done && meta.timer ? (
+              <div className={`mt-3 text-center text-2xl font-bold ${status === 'right' ? 'text-emerald-700' : 'text-red-700'}`} data-contest-feedback={status}>
+                {status === 'right' ? `+${gain}` : answerText(item)}
+              </div>
+            ) : null}
+            {showBoard && !meta.timer && (
+              <div className="mt-4 flex flex-wrap justify-end gap-2">
+                {!done && isSimple(item) && <button className="btn-ghost text-base" onClick={skip} data-contest-skip><SkipForward size={18} />{t('contest.skip')}</button>}
+                {done && <button className="btn-gold px-6 py-3 text-xl" onClick={next} data-contest-next>
+                  {meta.chest ? (opened.length + 1 >= deck.length ? <><Trophy size={22} />{t('contest.finish')}</> : <>{t('contest.toChests')}<ChevronRight size={22} /></>)
+                    : qi + 1 >= deck.length ? <><Trophy size={22} />{t('contest.finish')}</> : <>{t('contest.next')}<ChevronRight size={22} /></>}
+                </button>}
+              </div>
+            )}
           </>
         )}
 
         {phase === 'end' && (solo
-          ? <SoloResult name={nameOf(0)} score={scores[0]} right={rights[0]} total={deck.length} max={deck.length * pts} onAgain={start} onSetup={() => setPhase('setup')} />
-          : <Podium n={n} nameOf={nameOf} scores={scores} rights={rights} total={deck.length} max={deck.length * pts} onAgain={start} onSetup={() => setPhase('setup')} />)}
+          ? <SoloResult name={nameOf(0)} score={scores[0]} right={rights[0]} total={Math.max(played, 1)} onAgain={start} onSetup={() => setPhase('setup')} />
+          : <Podium n={n} nameOf={nameOf} scores={scores} rights={rights} total={played} onAgain={start} onSetup={() => setPhase('setup')} />)}
       </div>
+    </div>
+  );
+}
+
+/* ───────────────────────── mystery chests: pick a question ───────────────────────── */
+
+function ChestGrid({ count, opened, gold, onOpen }: { count: number; opened: number[]; gold: boolean[]; onOpen: (i: number) => void }) {
+  const { t } = useI18n();
+  return (
+    <div className="mt-4" data-chests>
+      <p className="mb-3 text-lg font-semibold text-navy">{t('contest.pickChest')}</p>
+      <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6">
+        {Array.from({ length: count }, (_, i) => {
+          const was = opened.includes(i);
+          return (
+            <button key={i} type="button" disabled={was} onClick={() => onOpen(i)} data-chest={i} data-gold={was && gold[i] ? '1' : undefined}
+              className={`relative grid h-24 place-items-center rounded-2xl border-2 font-crest text-3xl font-bold transition ${was ? 'border-parchment-300 bg-parchment-200 text-navy-300' : 'border-bronze bg-gradient-to-b from-amber-200 to-amber-500 text-navy shadow-card hover:-translate-y-1 hover:shadow-lift'}`}>
+              {was ? <PackageOpen size={32} /> : i + 1}
+              {was && gold[i] && <Coins size={18} className="absolute right-2 top-2 text-amber-600" />}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/* ───────────────────────── one-click boards: options, true/false, typed answer ───────────────────────── */
+
+function SimpleBoard({ meta, item, cx, lot, picked, status, done, hints, onHint, canAnswer, onChoose, stake, onStake, aloudShown, onAloud }: {
+  meta: GameMeta; item: Extract<Item, { t: 'choice' | 'tf' | 'short' }>; cx: (v: L | undefined) => string; lot: number; picked: number | null; status: Status; done: boolean;
+  hints: number; onHint: () => void; canAnswer: boolean; onChoose: (i: number) => void; stake: 1 | 2 | null; onStake: (s: 1 | 2) => void; aloudShown: boolean; onAloud: () => void;
+}) {
+  const { t } = useI18n();
+  const reveal = done;
+  const gold = 'gold' in item && item.gold;
+  const tone = (i: number) => {
+    if (reveal && i === item.answer) return 'border-emerald-600 bg-emerald-50 text-emerald-900 ring-4 ring-emerald-200';
+    if (picked === i && i !== item.answer) return 'border-red-500 bg-red-50 text-red-900 animate-shake';
+    return 'border-parchment-300 bg-white text-ink hover:border-bronze hover:shadow-card';
+  };
+  const opt = (i: number, body: ReactNode, extra = '') => (
+    <button key={i} type="button" onClick={() => onChoose(i)} disabled={!canAnswer} data-option={i} data-correct={reveal && i === item.answer ? 'true' : undefined}
+      className={`flex min-h-[68px] w-full items-center gap-3 rounded-2xl border-2 px-4 py-3 text-left text-xl font-semibold leading-snug transition disabled:cursor-default sm:text-2xl ${tone(i)} ${extra}`}>
+      {body}
+    </button>
+  );
+  const letter = (i: number) => <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-navy font-display text-lg font-bold text-parchment">{LETTERS[i]}</span>;
+  const head = (icon: ReactNode, label: string, text: string, cls = '') => (
+    <div className={`relative rounded-2xl border-2 border-navy/10 bg-white p-5 shadow-card sm:p-7 ${cls}`}>
+      <div className="mb-2 flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-bronze-dark">{icon}{label}</div>
+      {text && <div className="font-display text-2xl font-semibold leading-snug text-navy sm:text-[32px]" data-contest-q>{text}</div>}
+      {gold && <span className="absolute right-4 top-4 inline-flex items-center gap-1 rounded-full bg-amber-400 px-3 py-1 text-sm font-bold text-navy" data-gold-q><Coins size={16} />×2</span>}
+      {meta.auction && status === 'right' && <span className="absolute right-4 top-4 rotate-[-8deg] animate-pop rounded-lg border-4 border-emerald-600 px-3 py-1 font-crest text-xl font-bold text-emerald-700" data-sold>{t('contest.sold')}</span>}
+    </div>
+  );
+
+  if (item.t === 'tf') {
+    return (
+      <div>
+        {head(<Lightbulb size={16} />, t(meta.myth ? 'contest.factOrMyth' : 'contest.statement'), cx(item.q))}
+        <div className="mt-4 grid grid-cols-2 gap-4">
+          {[0, 1].map((i) => {
+            const ok = reveal && item.answer === i; const bad = picked === i && i !== item.answer;
+            const base = i === 0 ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-red-700 hover:bg-red-800';
+            return (
+              <button key={i} type="button" onClick={() => onChoose(i)} disabled={!canAnswer} data-option={i} data-tf={i === 0 ? 'true' : 'false'} data-correct={ok ? 'true' : undefined}
+                className={`flex min-h-[96px] items-center justify-center gap-3 rounded-2xl text-3xl font-bold text-white shadow-card transition disabled:cursor-default ${reveal && !ok ? 'bg-navy-300' : base} ${ok ? 'ring-8 ring-emerald-200' : ''} ${bad ? 'animate-shake ring-8 ring-red-200' : ''}`}>
+                {i === 0 ? <ThumbsUp size={34} /> : <ThumbsDown size={34} />}{t(meta.myth ? (i === 0 ? 'contest.fact' : 'contest.mythWord') : (i === 0 ? 'contest.yes' : 'contest.no'))}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
+  if (item.t === 'short') {
+    return (
+      <div>
+        {head(<Swords size={16} />, t('contest.duelQ'), cx(item.q))}
+        <div className="mt-4"><ShortBoard item={item} cx={cx} canAnswer={canAnswer} onChoose={onChoose} done={done} picked={picked} /></div>
+        {reveal && <p className="mt-3 text-xl font-semibold text-emerald-800" data-short-answer>{t('contest.answerWas', { a: item.accept.map(cx).join(' / ') })}</p>}
+      </div>
+    );
+  }
+
+  // choice boards
+  const qText = cx(item.q);
+  const label = item.qKey ? t(item.qKey) : meta.ask && !qText ? t(meta.ask) : meta.auction ? t('contest.lot', { n: lot }) : t('contest.duelQ');
+  const hs = item.hints ?? [];
+  const shown = reveal ? hs.length : Math.min(hints, hs.length);
+  const two = item.options.length === 2 && meta.pairOf;
+  // auction: first the stake; with ×2 the options stay hidden and the answer is said aloud
+  const stakeStep = meta.auction && stake === null && !reveal;
+  const aloud = meta.auction && stake === 2;
+  return (
+    <div>
+      {item.prev && <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-bronze-pale px-4 py-1.5 text-lg font-semibold text-bronze-dark" data-chain-prev><Link2 size={18} />{t('contest.prevAnswer', { a: cx(item.prev) })}</div>}
+      {two ? <div className="mb-3 text-center font-display text-2xl font-semibold text-navy sm:text-3xl" data-contest-q>{label}</div>
+        : head(meta.hints ? <PackageOpen size={18} /> : meta.auction ? <Gavel size={16} /> : <Swords size={16} />, label,
+          meta.cloze ? qText.replace(/_{2,}/g, '＿＿＿') : qText, meta.auction ? 'border-bronze/40 bg-gradient-to-br from-bronze-pale to-white' : '')}
+      {hs.length > 0 && (
+        <ol className="mt-3 space-y-2">
+          {hs.map((h, i) => (
+            <li key={i} data-hint={i} data-open={i < shown || undefined}
+              className={`flex items-center gap-3 rounded-xl px-4 py-3 text-xl font-semibold transition sm:text-2xl ${i < shown ? 'animate-fade-in bg-bronze-pale text-navy' : 'bg-parchment-200 text-navy-300'}`}>
+              <KeyRound size={20} className="shrink-0 text-bronze" /><span>{i < shown ? cx(h) : t('contest.hintLocked', { n: i + 1 })}</span>
+            </li>
+          ))}
+          {!reveal && shown < hs.length && <li><button type="button" className="btn-outline" onClick={onHint} data-contest-hint><Lightbulb size={18} />{t('contest.nextHint')}</button></li>}
+        </ol>
+      )}
+      {stakeStep && (
+        <div className="mt-4 grid gap-3 sm:grid-cols-2" data-stake>
+          <button type="button" className="rounded-2xl border-2 border-navy bg-white px-4 py-4 text-xl font-bold text-navy hover:shadow-card" onClick={() => onStake(1)} data-stake-btn="1">{t('contest.stakeSafe')}</button>
+          <button type="button" className="rounded-2xl border-2 border-red-700 bg-red-50 px-4 py-4 text-xl font-bold text-red-800 hover:shadow-card" onClick={() => onStake(2)} data-stake-btn="2">{t('contest.stakeRisk')}</button>
+        </div>
+      )}
+      {aloud && !reveal && (
+        <div className="mt-4 rounded-2xl border-2 border-dashed border-red-700 bg-red-50 p-4 text-center" data-aloud>
+          <p className="text-xl font-semibold text-red-900">{t('contest.sayAloud')}</p>
+          {!aloudShown ? <button type="button" className="btn-gold mt-3 px-6 py-3 text-lg" onClick={onAloud} data-aloud-show>{t('contest.showAnswer')}</button> : (
+            <>
+              <p className="mt-3 font-display text-3xl font-bold text-navy" data-aloud-answer>{cx(item.options[item.answer])}</p>
+              <div className="mt-3 flex justify-center gap-3">
+                <button type="button" className="flex items-center gap-2 rounded-2xl bg-emerald-600 px-6 py-3 text-xl font-bold text-white" onClick={() => onChoose(item.answer)} data-aloud-right><Check size={22} />{t('contest.yes')}</button>
+                <button type="button" className="flex items-center gap-2 rounded-2xl bg-red-700 px-6 py-3 text-xl font-bold text-white" onClick={() => onChoose(-1)} data-aloud-wrong><X size={22} />{t('contest.no')}</button>
+              </div>
+            </>
+          )}
+        </div>
+      )}
+      {!stakeStep && !(aloud && !reveal) && (two ? (
+        <div className="grid items-stretch gap-3 sm:grid-cols-[1fr_auto_1fr]">
+          {opt(0, <span className="w-full text-center">{cx(item.options[0])}</span>, 'min-h-[140px] justify-center')}
+          <span className="grid place-items-center font-crest text-3xl font-bold text-bronze">VS</span>
+          {opt(1, <span className="w-full text-center">{cx(item.options[1])}</span>, 'min-h-[140px] justify-center')}
+        </div>
+      ) : (
+        <div className={`mt-4 grid gap-3 ${item.ordered && item.options.every((o) => cx(o).length < 14) ? 'grid-cols-2 sm:grid-cols-4' : 'sm:grid-cols-2'}`}>
+          {item.options.map((o, i) => opt(i, <>{letter(i)}<span>{cx(o)}</span></>))}
+        </div>
+      ))}
     </div>
   );
 }
 
 /* ───────────────────────── setup ───────────────────────── */
 
-function SetupScreen({ setup, onChange, onStart, total }: { setup: Setup; onChange: (s: Setup) => void; onStart: () => void; total: number }) {
+function SetupScreen({ setup, onChange, onStart, total, allowSolo, allowBuzz }: { setup: Setup; onChange: (s: Setup) => void; onStart: () => void; total: number; allowSolo: boolean; allowBuzz: boolean }) {
   const { t } = useI18n();
   const set = (p: Partial<Setup>) => onChange({ ...setup, ...p });
   const solo = setup.count === 1;
@@ -268,8 +476,8 @@ function SetupScreen({ setup, onChange, onStart, total }: { setup: Setup; onChan
       <div className="mt-5 grid gap-3 sm:grid-cols-2">
         <div>
           <span className="label">{t('contest.howMany')}</span>
-          <div className="grid grid-cols-3 gap-2">
-            {([1, 2, 3] as const).map((c) => <Seg key={c} on={setup.count === c} onClick={() => set({ count: c })} data={`count-${c}`}>{c === 1 ? <UserRound size={20} /> : <Users size={20} />}{c}</Seg>)}
+          <div className={`grid gap-2 ${allowSolo ? 'grid-cols-3' : 'grid-cols-2'}`}>
+            {([1, 2, 3] as const).filter((c) => allowSolo || c > 1).map((c) => <Seg key={c} on={setup.count === c} onClick={() => set({ count: c })} data={`count-${c}`}>{c === 1 ? <UserRound size={20} /> : <Users size={20} />}{c}</Seg>)}
           </div>
         </div>
         {solo ? (
@@ -309,7 +517,7 @@ function SetupScreen({ setup, onChange, onStart, total }: { setup: Setup; onChan
         </div>
       </div>
 
-      {!solo && <div className="mt-4">
+      {!solo && allowBuzz && <div className="mt-4">
         <span className="label">{t('contest.mode')}</span>
         <div className="grid gap-2 sm:grid-cols-2">
           <Seg on={setup.mode === 'turn'} onClick={() => set({ mode: 'turn' })} data="mode-turn"><RotateCcw size={20} />{t('contest.modeTurn')}</Seg>
@@ -355,170 +563,11 @@ function Scoreboard({ n, nameOf, scores, active, locked, mode, canBuzz, onBuzz }
   );
 }
 
-function RaceTrack({ n, nameOf, rights, total }: { n: number; nameOf: (i: number) => string; rights: number[]; total: number }) {
-  return (
-    <div className="mt-3 space-y-1.5 rounded-2xl border border-parchment-300 bg-parchment-50 p-3" data-race>
-      {Array.from({ length: n }, (_, i) => {
-        const pct = Math.min(100, (rights[i] / Math.max(1, total)) * 100);
-        return (
-          <div key={i} className="flex items-center gap-2">
-            <span className="w-24 truncate text-sm font-semibold text-navy sm:w-32">{nameOf(i)}</span>
-            <div className="relative h-7 flex-1 rounded-full bg-[repeating-linear-gradient(90deg,#E7DAC3_0_2px,transparent_2px_10%)] ring-1 ring-parchment-300">
-              <span className={`absolute top-1/2 grid h-7 w-7 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full ${TONE[i].bg} text-xs font-bold text-white shadow-card transition-all duration-500`} style={{ left: `calc(${pct}% * 0.94 + 3%)` }}>{i + 1}</span>
-            </div>
-            <Flag size={18} className="text-bronze" />
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-/* ───────────────────────── one question, drawn per mechanic ───────────────────────── */
-
-function Board({ kind, item, lot, picked, status, hints, onHint, canAnswer, onChoose }: {
-  kind: GameMeta['kind']; item: Item; lot: number; picked: number | null; status: string; hints: number; onHint: () => void; canAnswer: boolean; onChoose: (i: number) => void;
-}) {
-  const { t, tr } = useI18n();
-  const reveal = status === 'right' || status === 'wrong' || status === 'reveal';
-  const tone = (i: number) => {
-    if (reveal && i === item.answer) return 'border-emerald-600 bg-emerald-50 text-emerald-900 ring-4 ring-emerald-200';
-    if (picked === i && i !== item.answer) return 'border-red-500 bg-red-50 text-red-900 animate-shake';
-    return 'border-parchment-300 bg-white text-ink hover:border-bronze hover:shadow-card';
-  };
-  const opt = (i: number, body: ReactNode, extra = '') => (
-    <button key={i} type="button" onClick={() => onChoose(i)} disabled={!canAnswer} data-option={i} data-correct={reveal && i === item.answer ? 'true' : undefined}
-      className={`flex min-h-[68px] w-full items-center gap-3 rounded-2xl border-2 px-4 py-3 text-left text-xl font-semibold leading-snug transition disabled:cursor-default sm:text-2xl ${tone(i)} ${extra}`}>
-      {body}
-    </button>
-  );
-  const letter = (i: number) => <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-navy font-display text-lg font-bold text-parchment">{LETTERS[i]}</span>;
-  const question = (icon: ReactNode, label: string, text: string, cls = '') => (
-    <div className={`rounded-2xl border-2 border-navy/10 bg-white p-5 shadow-card sm:p-7 ${cls}`}>
-      <div className="mb-2 flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-bronze-dark">{icon}{label}</div>
-      <div className="font-display text-2xl font-semibold leading-snug text-navy sm:text-[32px]" data-contest-q>{text}</div>
-    </div>
-  );
-
-  if (kind === 'tfblitz') {
-    return (
-      <div>
-        {question(<Lightbulb size={16} />, t('contest.statement'), tr(item.q))}
-        <div className="mt-4 grid grid-cols-2 gap-4">
-          {[0, 1].map((i) => {
-            const ok = reveal && item.answer === i; const bad = picked === i && i !== item.answer;
-            const base = i === 0 ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-red-700 hover:bg-red-800';
-            return (
-              <button key={i} type="button" onClick={() => onChoose(i)} disabled={!canAnswer} data-option={i} data-tf={i === 0 ? 'true' : 'false'} data-correct={ok ? 'true' : undefined}
-                className={`flex min-h-[96px] items-center justify-center gap-3 rounded-2xl text-3xl font-bold text-white shadow-card transition disabled:cursor-default ${reveal && !ok ? 'bg-navy-300' : base} ${ok ? 'ring-8 ring-emerald-200' : ''} ${bad ? 'animate-shake ring-8 ring-red-200' : ''}`}>
-                {i === 0 ? <ThumbsUp size={34} /> : <ThumbsDown size={34} />}{i === 0 ? t('contest.yes') : t('contest.no')}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-    );
-  }
-
-  if (kind === 'chronorace') {
-    return (
-      <div>
-        <div className="mb-3 text-center font-display text-2xl font-semibold text-navy sm:text-3xl" data-contest-q>{tr(item.q)}</div>
-        <div className="grid items-stretch gap-3 sm:grid-cols-[1fr_auto_1fr]">
-          {opt(0, <span className="w-full text-center">{tr(item.options[0])}</span>, 'min-h-[140px] justify-center')}
-          <span className="grid place-items-center font-crest text-3xl font-bold text-bronze">VS</span>
-          {opt(1, <span className="w-full text-center">{tr(item.options[1])}</span>, 'min-h-[140px] justify-center')}
-        </div>
-      </div>
-    );
-  }
-
-  if (kind === 'auction') {
-    return (
-      <div>
-        <div className="relative rounded-2xl border-2 border-bronze/40 bg-gradient-to-br from-bronze-pale to-white p-5 shadow-card sm:p-7">
-          <div className="mb-2 flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-bronze-dark"><Gavel size={16} />{t('contest.lot', { n: lot })}</div>
-          <div className="font-display text-2xl font-semibold leading-snug text-navy sm:text-[32px]" data-contest-q>{tr(item.q)}</div>
-          {status === 'right' && <span className="absolute right-4 top-4 rotate-[-8deg] animate-pop rounded-lg border-4 border-emerald-600 px-3 py-1 font-crest text-xl font-bold text-emerald-700 sm:text-2xl" data-sold>{t('contest.sold')}</span>}
-        </div>
-        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {item.options.map((o, i) => opt(i, <span className="w-full text-center font-crest text-2xl sm:text-3xl">{tr(o)}</span>, 'justify-center'))}
-        </div>
-      </div>
-    );
-  }
-
-  if (kind === 'mystery') {
-    const hs = item.hints ?? [];
-    const shown = reveal ? hs.length : Math.min(hints, hs.length);
-    return (
-      <div>
-        <div className="rounded-2xl border-2 border-navy/10 bg-white p-5 shadow-card sm:p-6">
-          <div className="mb-3 flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-bronze-dark"><PackageOpen size={18} />{tr(item.q)}</div>
-          <ol className="space-y-2">
-            {hs.map((h, i) => (
-              <li key={i} data-hint={i} data-open={i < shown || undefined}
-                className={`flex items-center gap-3 rounded-xl px-4 py-3 text-xl font-semibold transition sm:text-2xl ${i < shown ? 'animate-fade-in bg-bronze-pale text-navy' : 'bg-parchment-200 text-navy-300'}`}>
-                <KeyRound size={20} className="shrink-0 text-bronze" /><span>{i < shown ? tr(h) : t('contest.hintLocked', { n: i + 1 })}</span>
-              </li>
-            ))}
-          </ol>
-          {!reveal && shown < hs.length && <button type="button" className="btn-outline mt-3" onClick={onHint} data-contest-hint><Lightbulb size={18} />{t('contest.nextHint')}</button>}
-        </div>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">{item.options.map((o, i) => opt(i, <>{letter(i)}<span>{tr(o)}</span></>))}</div>
-      </div>
-    );
-  }
-
-  if (kind === 'causes') {
-    return (
-      <div className="grid gap-4 lg:grid-cols-[1fr_auto_1.2fr] lg:items-center">
-        {question(<Crown size={16} />, t('contest.cause'), tr(item.q), 'border-bronze/30')}
-        <ArrowRight size={40} className="mx-auto rotate-90 text-bronze lg:rotate-0" />
-        <div className="space-y-3">
-          <div className="text-sm font-bold uppercase tracking-wider text-bronze-dark">{t('contest.effect')}</div>
-          {item.options.map((o, i) => opt(i, <>{letter(i)}<span>{tr(o)}</span></>))}
-        </div>
-      </div>
-    );
-  }
-
-  if (kind === 'place') {
-    const spots = [['12%', '18%'], ['58%', '12%'], ['20%', '60%'], ['64%', '58%'], ['40%', '36%']];
-    return (
-      <div>
-        {question(<MapPin size={16} />, t('contest.where'), tr(item.q))}
-        <div className="relative mt-4 hidden h-[340px] overflow-hidden rounded-2xl border-2 border-bronze/30 bg-[radial-gradient(circle_at_30%_30%,#F2EADD,#E7DAC3_60%,#D6C3A1)] sm:block" data-map>
-          <svg className="absolute inset-0 h-full w-full opacity-40" viewBox="0 0 100 60" preserveAspectRatio="none" aria-hidden>
-            <path d="M5 20 Q20 5 40 12 T75 10 Q95 15 92 35 T70 55 Q50 52 35 56 T8 45 Q2 32 5 20Z" fill="#FAF6F0" stroke="#B45309" strokeWidth=".4" />
-            <path d="M0 30 H100 M50 0 V60" stroke="#B45309" strokeWidth=".15" strokeDasharray="1 1" />
-          </svg>
-          {item.options.map((o, i) => (
-            <button key={i} type="button" onClick={() => onChoose(i)} disabled={!canAnswer} data-option={i} data-correct={reveal && i === item.answer ? 'true' : undefined}
-              style={{ left: spots[i % spots.length][0], top: spots[i % spots.length][1] }}
-              className={`absolute flex items-center gap-2 rounded-2xl border-2 px-3 py-2 text-lg font-bold shadow-card transition disabled:cursor-default ${tone(i)}`}>
-              <MapPin size={24} className={reveal && i === item.answer ? 'text-emerald-600' : 'text-red-600'} />{tr(o)}
-            </button>
-          ))}
-        </div>
-        <div className="mt-3 grid gap-3 sm:hidden">{item.options.map((o, i) => opt(i, <><MapPin size={22} className="shrink-0 text-red-600" /><span>{tr(o)}</span></>))}</div>
-      </div>
-    );
-  }
-
-  // duel (default)
-  return (
-    <div>
-      {question(<Swords size={16} />, t('contest.duelQ'), tr(item.q))}
-      <div className="mt-4 grid gap-3 sm:grid-cols-2">{item.options.map((o, i) => opt(i, <>{letter(i)}<span>{tr(o)}</span></>))}</div>
-    </div>
-  );
-}
 
 /* ───────────────────────── final ranking ───────────────────────── */
 
-function Podium({ n, nameOf, scores, rights, total, max, onAgain, onSetup }: {
-  n: number; nameOf: (i: number) => string; scores: number[]; rights: number[]; total: number; max: number; onAgain: () => void; onSetup: () => void;
+function Podium({ n, nameOf, scores, rights, total, onAgain, onSetup }: {
+  n: number; nameOf: (i: number) => string; scores: number[]; rights: number[]; total: number; onAgain: () => void; onSetup: () => void;
 }) {
   const { t } = useI18n();
   const ranking = useMemo(() => placesOf(scores.slice(0, n)), [scores, n]);
@@ -544,7 +593,7 @@ function Podium({ n, nameOf, scores, rights, total, max, onAgain, onSetup }: {
         ))}
       </div>
       <ol className="mx-auto mt-6 max-w-md space-y-1 text-left text-lg">
-        {ranking.map((x) => <li key={x.player} className="flex justify-between border-b border-parchment-200 py-1"><span><b>{t('contest.place', { n: x.place })}</b> — {nameOf(x.player)}</span><span><span className="mr-3 text-base text-navy-500" data-rights>{t('contest.correctCount')}: {rights[x.player]} / {total}</span><span className="font-bold">{x.score} / {max}</span></span></li>)}
+        {ranking.map((x) => <li key={x.player} className="flex justify-between border-b border-parchment-200 py-1"><span><b>{t('contest.place', { n: x.place })}</b> — {nameOf(x.player)}</span><span><span className="mr-3 text-base text-navy-500" data-rights>{t('contest.correctCount')}: {rights[x.player]} / {total}</span><span className="font-bold" data-final-score>{x.score}</span></span></li>)}
       </ol>
       <div className="mt-6 flex flex-wrap justify-center gap-3">
         <button className="btn-gold px-6 py-3 text-lg" onClick={onAgain} data-contest-again><RotateCcw size={20} />{t('contest.again')}</button>
@@ -568,8 +617,8 @@ function SoloBar({ name, score, right, asked }: { name: string; score: number; r
   );
 }
 
-function SoloResult({ name, score, right, total, max, onAgain, onSetup }: {
-  name: string; score: number; right: number; total: number; max: number; onAgain: () => void; onSetup: () => void;
+function SoloResult({ name, score, right, total, onAgain, onSetup }: {
+  name: string; score: number; right: number; total: number; onAgain: () => void; onSetup: () => void;
 }) {
   const { t } = useI18n();
   const pct = total > 0 ? Math.round((right / total) * 100) : 0;
@@ -584,7 +633,6 @@ function SoloResult({ name, score, right, total, max, onAgain, onSetup }: {
         <div className="animate-pop rounded-2xl bg-navy p-4 text-parchment">
           <div className="text-sm font-bold uppercase tracking-wider text-bronze-light">{t('contest.finalScore')}</div>
           <div className="font-display text-5xl font-bold" data-solo-score>{score}</div>
-          <div className="text-base opacity-80">/ {max}</div>
         </div>
         <div className="animate-pop rounded-2xl bg-emerald-50 p-4 text-emerald-900 ring-2 ring-emerald-200">
           <div className="text-sm font-bold uppercase tracking-wider">{t('contest.correctCount')}</div>

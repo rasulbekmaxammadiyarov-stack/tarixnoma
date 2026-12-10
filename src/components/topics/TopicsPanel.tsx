@@ -206,7 +206,7 @@ function TopicView({ topic, materials, nav, onEdit, pageBadge }: { topic: TopicE
     toast(t('topics.packCreated', { n: items.length }));
     navigate('/packs');
   };
-  const add = (ty: ResourceType) => startNew({ grade: topic.grade, type: ty, topicId: topic.id, track: trackOfBook(topic.grade, topic.book), ...(ty === 'game' ? { game: 'duel' as const } : {}) });
+  const add = (ty: ResourceType) => startNew({ grade: topic.grade, type: ty, topicId: topic.id, track: trackOfBook(topic.grade, topic.book), ...(ty === 'game' ? { game: 'whichyear' as const } : {}) });
 
   return (
     <div data-topic-view={topic.id}>

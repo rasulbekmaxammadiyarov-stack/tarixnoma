@@ -4,11 +4,13 @@ import { useI18n } from '@/i18n';
 import { useStore } from '@/context/store';
 import { useDialog } from '@/context/dialog';
 import { ruText } from '@/i18n/ruContent';
-import { GRADES, RESOURCE_TYPES, hasTracks, l, type ChoiceItem, type FileRef, type GameKind, type Grade, type L, type MCQ, type Resource, type ResourceType, type Track } from '@/data/types';
-import { GAME_META, META } from '@/data/gameMeta';
+import { GRADES, RESOURCE_TYPES, hasTracks, l, type FileRef, type GameKind, type Grade, type L, type Lang, type MCQ, type Resource, type ResourceType, type Track } from '@/data/types';
+import { META } from '@/data/gameMeta';
+import { contentCount, parseLines, toLines } from '@/games/deck';
+import GameFields from './GameFields';
 import Modal from '../Modal';
 import TypeIcon from '../TypeIcon';
-import { BiInput, BiLines, EventsEditor, ListEditor, Section } from './fields';
+import { BiInput, EventsEditor, ListEditor, Section } from './fields';
 import { FileField, QuizImport } from './FileUpload';
 import { mergeTranslation } from '@/lib/quizImport';
 import { deleteFile } from '@/lib/files';
@@ -22,17 +24,11 @@ const emptyQ = (): MCQ => ({ q: blank(), options: [blank(), blank(), blank(), bl
 const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x));
 
 /** Make sure the structures a type needs exist (used for new materials and type switches). */
-const emptyChoice = (): ChoiceItem => ({ q: blank(), options: [blank(), blank()], answer: 0, explain: blank() });
 
 function withTypeDefaults(d: Resource): Resource {
   const r = { ...d };
   if (r.type === 'video') { r.events ??= []; r.durationMin ??= 10; }
   if (r.type === 'quiz') r.quiz ??= { mcq: [emptyQ()], chrono: [] };
-  if (r.type === 'game') {
-    const data = r.game ? META[r.game]?.data : undefined;
-    if (data === 'rounds') r.rounds ??= [emptyChoice()];
-    if (data === 'statements') r.statements ??= [{ text: blank(), isTrue: true, explain: blank() }];
-  }
   return r;
 }
 
@@ -87,26 +83,43 @@ function clean(r: Resource): Resource {
     };
   }
   if (out.statements) out.statements = out.statements.filter((x) => hasText(x.text));
-  if (out.rounds) out.rounds = out.rounds.filter((x) => hasText(x.q) && x.options.filter(hasText).length >= 2).map((x) => ({ ...x, hints: x.hints?.filter(hasText).length ? x.hints.filter(hasText) : undefined }));
+  const minOpts = out.type === 'game' && out.game && META[out.game]?.format === 'short' ? 1 : 2;
+  if (out.rounds) out.rounds = out.rounds.filter((x) => (hasText(x.q) || !!x.hints?.some(hasText)) && x.options.filter(hasText).length >= minOpts).map((x) => ({ ...x, hints: x.hints?.filter(hasText).length ? x.hints.filter(hasText) : undefined }));
   if (!hasText(out.era)) delete out.era;
   return out;
 }
 
 export default function MaterialEditor() {
-  const { t, tr, lang } = useI18n();
+  const { t, lang } = useI18n();
   const { topicsOf } = useTopics();
   const { editing, closeEditor, saveResource, open } = useStore();
   const { confirm, toast } = useDialog();
   const isEdit = editing?.mode === 'edit';
 
   const initial = useMemo<Resource>(() => {
-    if (editing?.mode === 'edit') return withTypeDefaults(hydrateRu(clone(editing.resource)));
+    if (editing?.mode === 'edit') {
+      const r = withTypeDefaults(hydrateRu(clone(editing.resource)));
+      return r.type === 'game' && !r.lang ? { ...r, lang } : r;
+    }
     const d = editing?.mode === 'new' ? editing.defaults ?? {} : {};
     return withTypeDefaults({
-      id: '', type: 'lesson', grade: 7, track: 'uzbekistan', title: blank(), description: blank(), tags: [], ...d,
+      id: '', type: 'lesson', grade: 7, track: 'uzbekistan', title: blank(), description: blank(), tags: [], ...(d.type === 'game' ? { lang } : {}), ...d,
     } as Resource);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editing]);
   const [draft, setDraft] = useState<Resource>(initial);
+  // games: one quick-entry text box, parsed into the material's lists in its own language only
+  const gameLang = (draft.lang ?? lang) as Lang;
+  const [gameText, setGameText] = useState(() => (initial.type === 'game' && initial.game && META[initial.game] ? toLines(META[initial.game].format, initial, (initial.lang ?? lang) as Lang) : ''));
+  const [gameErrors, setGameErrors] = useState<number[]>([]);
+  const applyGame = (text: string, kind: GameKind | undefined, lg: Lang, patch: Partial<Resource> = {}) => {
+    setGameText(text);
+    const meta = kind ? META[kind] : undefined;
+    if (!meta) { setDraft((d) => ({ ...d, ...patch, game: kind })); return; }
+    const p = parseLines(meta.format, text, lg);
+    setGameErrors(p.errors);
+    setDraft((d) => ({ ...d, ...patch, game: kind, lang: lg, rounds: p.rounds, statements: p.statements, terms: p.terms, events: p.events }));
+  };
   // id used for uploads before a new material is saved
   const newId = useMemo(() => `custom-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, [editing]);
   const materialId = isEdit ? draft.id : newId;
@@ -156,7 +169,14 @@ export default function MaterialEditor() {
       document.querySelector('[data-file-field]')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); return;
     }
     const now = Date.now();
-    let r = clean(finalizeText(draft));
+    if (draft.type === 'game' && draft.game && META[draft.game]) {
+      const fail = (msg: string, sel: string) => { setError(msg); document.querySelector(sel)?.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+      if (!draft.topicId) return fail(t('gameEdit.needTopic'), '[data-topic-select]');
+      if (!draft.lang) return fail(t('gameEdit.needLang'), '[data-lang-select]');
+      if (contentCount(draft, META[draft.game]) < META[draft.game].min) return fail(t('gameEdit.needMore', { min: META[draft.game].min }), '[data-game-lines]');
+    }
+    // games keep only the language they were written in (no copying into other languages)
+    let r = clean(finalizeText(draft, draft.type !== 'game'));
     r = {
       ...r,
       track: hasTracks(r.grade) ? (r.track === 'general' && r.type !== 'game' ? 'uzbekistan' : r.track) : 'general',
@@ -180,16 +200,6 @@ export default function MaterialEditor() {
   };
 
   const trackOptions: Track[] = hasTracks(draft.grade) ? (draft.type === 'game' ? ['uzbekistan', 'world', 'general'] : ['uzbekistan', 'world']) : ['general'];
-  const engine = draft.game ? META[draft.game]?.data : undefined;
-  const KindButton = ({ k, label }: { k: GameKind | 'link'; label: string }) => {
-    const on = (draft.game ?? 'link') === k;
-    return (
-      <button type="button" aria-pressed={on} onClick={() => setDraft((d) => withTypeDefaults({ ...d, game: k === 'link' ? undefined : k }))}
-        className={`rounded-lg border-2 px-2.5 py-1 text-[13px] font-semibold ${on ? 'border-bronze bg-bronze-pale text-bronze-dark' : 'border-parchment-300 text-navy-500 hover:border-bronze/50'}`}>
-        {label}
-      </button>
-    );
-  };
 
   return (
     <Modal
@@ -205,7 +215,7 @@ export default function MaterialEditor() {
             <span className="label">{t('upload.type')}</span>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
               {RESOURCE_TYPES.map((x) => (
-                <button type="button" key={x} onClick={() => setDraft((d) => withTypeDefaults({ ...d, type: x as ResourceType, game: x === 'game' ? d.game ?? 'duel' : d.game }))}
+                <button type="button" key={x} onClick={() => setDraft((d) => withTypeDefaults({ ...d, type: x as ResourceType, game: x === 'game' ? (d.game && META[d.game] ? d.game : 'whichyear') : d.game, lang: x === 'game' ? d.lang ?? lang : d.lang }))}
                   aria-pressed={draft.type === x}
                   className={`flex flex-col items-center gap-1 rounded-xl border-2 px-2 py-3 text-xs font-semibold transition ${draft.type === x ? 'border-bronze bg-bronze-pale text-bronze-dark' : 'border-parchment-300 bg-parchment-50 text-navy-500 hover:border-bronze/50'}`}>
                   <TypeIcon type={x} size={20} />{t(`typeSingle.${x}`)}
@@ -266,10 +276,14 @@ export default function MaterialEditor() {
             </label>
             <label className="block">
               <span className="label">{t('files.materialLang')}</span>
-              <select className="input" value={draft.lang ?? ''} onChange={(e) => set({ lang: (e.target.value || undefined) as Resource['lang'] })} data-lang-select>
-                <option value="">{t('files.allLangs')}</option>
+              <select className="input" value={draft.lang ?? ''} data-lang-select onChange={(e) => {
+                const v = (e.target.value || undefined) as Resource['lang'];
+                if (draft.type === 'game' && v) applyGame(gameText, draft.game, v); else set({ lang: v });
+              }}>
+                {draft.type !== 'game' && <option value="">{t('files.allLangs')}</option>}
                 {LANGS.map((x) => <option key={x} value={x}>{t(`files.lang_${x}`)}</option>)}
               </select>
+              {draft.type === 'game' && <span className="mt-0.5 block text-[11px] text-navy-500">{t('gameEdit.langNote')}</span>}
             </label>
           </div>
           <div id="editor-title">
@@ -355,54 +369,9 @@ export default function MaterialEditor() {
 
           {draft.type === 'game' && (
             <>
-              <div>
-                <span className="label">{t('editor.gameKind')}</span>
-                <div className="space-y-2">
-                  <div className="flex flex-wrap gap-1.5">
-                    {GAME_META.map((g) => <KindButton key={g.kind} k={g.kind} label={tr(g.title)} />)}
-                  </div>
-                  <KindButton k="link" label={t('tabsGame.link')} />
-                </div>
-              </div>
-              {draft.game && META[draft.game] && <p className="rounded-lg bg-parchment-100 px-3 py-2 text-sm text-ink">{tr(META[draft.game].rules)}</p>}
-              {engine === 'statements' && (
-                <ListEditor label={t('editor.statements')} items={draft.statements ?? []} onChange={(statements) => set({ statements })}
-                  make={() => ({ text: blank(), isTrue: true, explain: blank() })}
-                  render={(x, setX) => (
-                    <div className="space-y-2">
-                      <BiInput value={x.text} onChange={(text) => setX({ ...x, text })} placeholder={t('editor.statement')} multiline rows={2} />
-                      <div className="inline-flex rounded-lg border border-parchment-300 bg-parchment-100 p-0.5" role="radiogroup" aria-label={t('editor.statement')}>
-                        {[true, false].map((v) => (
-                          <button type="button" key={String(v)} role="radio" aria-checked={x.isTrue === v} onClick={() => setX({ ...x, isTrue: v })}
-                            className={`rounded-md px-3 py-1 text-xs font-bold ${x.isTrue === v ? (v ? 'bg-emerald-600 text-white' : 'bg-[#7C2D12] text-white') : 'text-navy-500'}`}>
-                            {v ? t('contest.yes') : t('contest.no')}
-                          </button>
-                        ))}
-                      </div>
-                      <BiInput value={x.explain} onChange={(explain) => setX({ ...x, explain })} placeholder={t('editor.explain')} multiline rows={2} />
-                    </div>
-                  )} />
-              )}
-              {engine === 'rounds' && (
-                <ListEditor label={t('editor.rounds')} items={draft.rounds ?? []} onChange={(rounds) => set({ rounds })} make={emptyChoice}
-                  render={(x, setX) => (
-                    <div className="space-y-2">
-                      <BiInput value={x.q} onChange={(q) => setX({ ...x, q })} placeholder={t('editor.question')} multiline rows={2} />
-                      <BiLines label={t('editor.optionsLines')} value={x.options} onChange={(options) => setX({ ...x, options, answer: Math.min(x.answer, Math.max(0, options.length - 1)) })} rows={4} />
-                      <div className="flex flex-wrap items-center gap-3">
-                        <label className="flex items-center gap-2 text-sm text-navy">{t('editor.correctOption')}
-                          <select className="input !w-auto !py-1" value={x.answer} onChange={(e) => setX({ ...x, answer: Number(e.target.value) })}>
-                            {x.options.map((o, k) => <option key={k} value={k}>{k + 1}. {(o.uz || o.kaa || '').slice(0, 40)}</option>)}
-                          </select>
-                        </label>
-                        <label className="flex items-center gap-1.5 text-sm text-navy-500"><input type="checkbox" className="accent-bronze" checked={!!x.ordered} onChange={(e) => setX({ ...x, ordered: e.target.checked || undefined })} />{t('editor.keepOrder')}</label>
-                      </div>
-                      {draft.game === 'mystery' && <BiLines label={t('contest.hintsField')} value={x.hints ?? []} onChange={(hints) => setX({ ...x, hints })} rows={3} />}
-                      <BiInput value={x.explain} onChange={(explain) => setX({ ...x, explain })} placeholder={t('editor.explain')} multiline rows={2} />
-                    </div>
-                  )} />
-              )}
-              {!draft.game && <p className="rounded-lg bg-bronze-pale px-3 py-2 text-sm text-bronze-dark">{t('upload.gameNote')}</p>}
+              <GameFields kind={draft.game && META[draft.game] ? draft.game : undefined} lang={gameLang} text={gameText} count={draft.game && META[draft.game] ? contentCount(draft, META[draft.game]) : 0} errors={gameErrors}
+                onKind={(k) => { applyGame(gameText, k, gameLang); setError(''); }} onText={(x) => { applyGame(x, draft.game, gameLang); setError(''); }} />
+              {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-red-700" role="alert" data-game-error>{error}</p>}
             </>
           )}
         </Section>
