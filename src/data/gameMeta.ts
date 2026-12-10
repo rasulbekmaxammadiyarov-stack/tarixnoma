@@ -20,7 +20,7 @@ export const CATEGORY_LABEL: Record<GameCategory, L> = {
   team: x('Jamoaviy hujum va tezkor raundlar', 'Toparlıq hújim hám tez raundlar', 'Командная атака и быстрые раунды'),
 };
 
-export type GameEngine = 'choice' | 'truefalse' | 'timeline' | 'matching' | 'era' | 'map' | 'whoami' | 'chest' | 'source' | 'route';
+export type GameEngine = 'choice' | 'truefalse' | 'timeline' | 'matching' | 'era' | 'map' | 'whoami' | 'chest' | 'source' | 'route' | 'quick';
 /** How a choice game plays and scores. */
 export type ChoiceStyle = 'standard' | 'duo' | 'list' | 'blitz' | 'auction' | 'chain' | 'final';
 export type TimerMode = 'question' | 'round' | 'off';
@@ -116,6 +116,14 @@ export const GAME_META: GameMeta[] = [
     x('Guruhlar navbat bilan javob beradi. Har to‘g‘ri javob zanjirni uzaytiradi: +10, +20, +30… Xato zanjirni uzadi.', 'Toparlar gezek penen juwap beredi. Hár durıs juwap shınjırdı uzaytadı: +10, +20, +30… Qáte shınjırdı úzedi.', 'Группы отвечают по очереди. Каждый верный ответ удлиняет цепь: +10, +20, +30… Ошибка рвёт цепь.'), Q(20), 10, { style: 'chain' }),
   m('superfinal', 'team', 'choice', x('Super-final (Hal qiluvchi bahs)', 'Super-final (Sheshiwshi bahs)', 'Суперфинал (решающий спор)'),
     x('Eng qiyin savollar. Har to‘g‘ri javob — +20, xato — −10. 45 soniya o‘ylash vaqti. G‘olib shu yerda aniqlanadi!', 'Eń qıyın sorawlar. Hár durıs juwap — +20, qáte — −10. 45 sekund oylanıw waqtı. Jeńimpaz usı jerde anıqlanadı!', 'Самые трудные вопросы. Верно — +20, ошибка — −10. 45 секунд на раздумье. Здесь определяется победитель!'), Q(45), 20, { style: 'final' }),
+
+  /* ── 6. Simple topic games (one board, strict +10 per correct item, no deductions) ── */
+  m('quickpair', 'people', 'quick', x('Juftini top', 'Jubın tap', 'Найди пару'),
+    x('Chap ustundan bittasini, so‘ng o‘ng ustundan uning juftini bosing. Har to‘g‘ri juftlik — +10 ball. Xato uchun ball ayirilmaydi.', 'Shep baǵanadan birewin, keyin oń baǵanadan onıń jubın basıń. Hár durıs juplıq — +10 ball. Qáte ushın ball alınbaydı.', 'Нажмите элемент слева, затем его пару справа. Каждая верная пара — +10 баллов. За ошибку баллы не снимаются.'), OFF),
+  m('quicktf', 'duel', 'quick', x('To‘g‘rimi yoki Xato?', 'Durıspa yamasa Qáte?', 'Верно или неверно?'),
+    x('Gapni o‘qing va «To‘g‘ri» yoki «Xato» tugmasini bosing. Har to‘g‘ri javob — +10 ball, so‘ng qisqa izoh.', 'Gápti oqıń hám «Durıs» yamasa «Qáte» túymesin basıń. Hár durıs juwap — +10 ball, keyin qısqa túsinik.', 'Прочитайте утверждение и нажмите «Верно» или «Неверно». Каждый верный ответ — +10 баллов, затем короткое пояснение.'), OFF),
+  m('quickorder', 'chrono', 'quick', x('Ketma-ketlikni joylashtir', 'Izbe-izlikti jaylastır', 'Расставь по порядку'),
+    x('Voqealarni bosib 1, 2, 3, 4 tartib raqamini qo‘ying (yoki sudrang) va «Tekshirish»ni bosing. Har to‘g‘ri joy — +10 ball.', 'Waqıyalardı basıp 1, 2, 3, 4 tártip nomerin qoyıń (yamasa súyreń) hám «Tekseriw»di basıń. Hár durıs orın — +10 ball.', 'Нажимайте события, чтобы пронумеровать их 1, 2, 3, 4 (или перетащите), и нажмите «Проверить». Каждое верное место — +10 баллов.'), OFF),
 ];
 
 export const META: Record<GameKind, GameMeta> = Object.fromEntries(GAME_META.map((g) => [g.kind, g])) as Record<GameKind, GameMeta>;

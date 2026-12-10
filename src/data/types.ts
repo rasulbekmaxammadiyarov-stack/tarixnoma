@@ -70,6 +70,8 @@ export const GAME_KINDS = [
   'map', 'era', 'route', 'monument', 'neighbors', 'mapfact',
   // team attack & fast rounds
   'blitz', 'auction', 'threehints', 'fixtext', 'chain', 'superfinal',
+  // simple topic games: strict +10 per correct item
+  'quickpair', 'quicktf', 'quickorder',
 ] as const;
 export type GameKind = (typeof GAME_KINDS)[number];
 

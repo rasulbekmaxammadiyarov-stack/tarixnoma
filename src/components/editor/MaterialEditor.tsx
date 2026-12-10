@@ -25,12 +25,15 @@ const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x));
 /** Make sure the structures a type needs exist (used for new materials and type switches). */
 const emptyChoice = (): ChoiceItem => ({ q: blank(), options: [blank(), blank()], answer: 0, explain: blank() });
 
+/** quick games reuse the editors of the engines whose data they share */
+const editEngine = (k: GameKind) => (k === 'quickpair' ? 'matching' : k === 'quicktf' ? 'truefalse' : k === 'quickorder' ? 'timeline' : META[k]?.engine);
+
 function withTypeDefaults(d: Resource): Resource {
   const r = { ...d };
   if (r.type === 'video') { r.events ??= []; r.durationMin ??= 10; }
   if (r.type === 'quiz') r.quiz ??= { mcq: [emptyQ()], chrono: [] };
   if (r.type === 'game') {
-    const engine = r.game ? META[r.game]?.engine : undefined;
+    const engine = r.game ? editEngine(r.game) : undefined;
     if (engine === 'timeline') r.events ??= [];
     if (engine === 'matching') r.terms ??= [];
     if (engine === 'era') { r.eras ??= []; r.mapQuestions ??= []; }
@@ -193,7 +196,7 @@ export default function MaterialEditor() {
   };
 
   const trackOptions: Track[] = hasTracks(draft.grade) ? (draft.type === 'game' ? ['uzbekistan', 'world', 'general'] : ['uzbekistan', 'world']) : ['general'];
-  const engine = draft.game ? META[draft.game]?.engine : undefined;
+  const engine = draft.game ? editEngine(draft.game) : undefined;
   const KindButton = ({ k, label }: { k: GameKind | 'link'; label: string }) => {
     const on = (draft.game ?? 'link') === k;
     return (

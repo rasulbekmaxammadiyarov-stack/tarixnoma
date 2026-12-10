@@ -167,6 +167,23 @@
     "tryAgain": "Yana bir bor urinib köring"
   },
   "games": {
+    "quick": {
+      "score": "Ball",
+      "restart": "Qayta boşlaş",
+      "check": "Tekşiriş",
+      "yes": "Töğri",
+      "no": "Xato",
+      "next": "Keyingi",
+      "right": "Töğri! +10",
+      "wrong": "Xato",
+      "done": "Öyin tugadi!",
+      "result": "Natija: {s} / {max} ball",
+      "order": "Töğri tartib",
+      "pick": "Avval çap ustundan birini tanlang",
+      "tapOrder": "Voqealarni tartib bilan bosing: birinçisi — 1",
+      "clear": "Tozalaş",
+      "of": "{i} / {n}"
+    },
     "timeline": {
       "title": "Vaqt çiziği quruvçisi",
       "desc": "Tarixiy voqealarni sudrab, töğri xronologik tartibda joylaştiring.",

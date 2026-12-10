@@ -167,6 +167,23 @@
     "tryAgain": "Jáne bir ret urınıp kóriń"
   },
   "games": {
+    "quick": {
+      "score": "Ball",
+      "restart": "Qaytadan baslaw",
+      "check": "Tekseriw",
+      "yes": "Durıs",
+      "no": "Qáte",
+      "next": "Keyingi",
+      "right": "Durıs! +10",
+      "wrong": "Qáte",
+      "done": "Oyın tamamlandı!",
+      "result": "Nátiyje: {s} / {max} ball",
+      "order": "Durıs tártip",
+      "pick": "Aldın shep baǵanadan birewin tańlań",
+      "tapOrder": "Waqıyalardı tártip penen basıń: birinshisi — 1",
+      "clear": "Tazalaw",
+      "of": "{i} / {n}"
+    },
     "timeline": {
       "title": "Waqıt sızıǵın dúziwshi",
       "desc": "Tariyxıy waqıyalardı súyrep, durıs xronologiyalıq tártipte jaylastırıń.",

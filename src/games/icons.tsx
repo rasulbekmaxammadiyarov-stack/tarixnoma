@@ -1,5 +1,5 @@
 import {
-  ArrowUpDown, BookA, CalendarDays, CalendarRange, Castle, CircleSlash2, Compass, Crown, Feather, FileWarning, Flag, Gavel,
+  ArrowUpDown, BookA, CheckCheck, ListOrdered, Puzzle, CalendarDays, CalendarRange, Castle, CircleSlash2, Compass, Crown, Feather, FileWarning, Flag, Gavel,
   GitFork, Hourglass, KeyRound, Landmark, Lightbulb, Link, Link2, MapPin, Medal, PackageOpen, Route, Ruler, Scale, Search, Shuffle, Swords, Timer, Zap,
   type LucideIcon,
 } from 'lucide-react';
@@ -11,6 +11,7 @@ export const GAME_ICON: Record<GameKind, LucideIcon> = {
   whoami: Search, source: Feather, chest: PackageOpen, matching: Link2, nickname: Crown, termdef: BookA,
   map: MapPin, era: Flag, route: Route, monument: Landmark, neighbors: Compass, mapfact: Castle,
   blitz: Timer, auction: Gavel, threehints: Lightbulb, fixtext: FileWarning, chain: Link, superfinal: Medal,
+  quickpair: Puzzle, quicktf: CheckCheck, quickorder: ListOrdered,
 };
 
 export function GameIcon({ kind, size = 18, className }: { kind?: GameKind; size?: number; className?: string }) {

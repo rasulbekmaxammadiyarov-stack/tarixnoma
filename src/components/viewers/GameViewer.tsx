@@ -16,6 +16,7 @@ import HistoryChest from '@/games/HistoryChest';
 import SourceQuiz from '@/games/SourceQuiz';
 import ChoiceGame from '@/games/ChoiceGame';
 import RouteGame from '@/games/RouteGame';
+import QuickGame from '@/games/QuickGames';
 import GameShell from '@/games/GameShell';
 import DrawButton, { ScoreButton } from '../DrawButton';
 
@@ -33,6 +34,10 @@ export function gameReady(r: Resource): boolean {
     case 'chest': return (r.words?.length ?? 0) >= 1;
     case 'source': return (r.quotes?.length ?? 0) >= 1;
     case 'route': return (r.routes ?? []).some((x) => x.stops.length >= 3);
+    case 'quick':
+      if (r.game === 'quickpair') return (r.terms?.length ?? 0) >= 2;
+      if (r.game === 'quicktf') return (r.statements?.length ?? 0) >= 1;
+      return new Set((r.events ?? []).map((e) => e.year)).size >= 3;
     case 'choice': return (r.rounds ?? []).some((x) => x.options.length >= 2);
     default: return true;
   }
@@ -55,6 +60,8 @@ export default function GameViewer({ r, onClose }: { r: Resource; onClose: () =>
       <p className="mx-auto max-w-md text-navy-500">{t('games.notEnough')}</p>
       {canManage && <button className="btn-gold mt-4" onClick={() => startEdit(r)}><Pencil size={16} />{t('common.edit')}</button>}
     </div>
+  ) : meta.engine === 'quick' ? (
+    <QuickGame r={r} meta={meta} />
   ) : (
     <GameShell meta={meta}>
       {meta.engine === 'timeline' && <TimelineBuilder events={r.events ?? []} />}
