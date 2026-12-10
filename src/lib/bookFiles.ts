@@ -127,6 +127,8 @@ export async function uploadBook(bookId: string, file: File, onProgress: (p: num
 export async function deleteBookFile(f?: BookFile | null) {
   if (!f) return;
   urls.delete(f.parts.join('|'));
+  persisted.delete(fileKey(f));
+  if (hasCaches()) void caches.open(CACHE_NAME).then(async (c) => { for (const r of await c.keys()) if (r.url.includes(`/__tarixnoma-book/${encodeURIComponent(fileKey(f))}/`)) await c.delete(r); }).catch(() => {});
   try {
     if (f.store === 'cloud') await supabase?.storage.from(BOOK_BUCKET).remove(f.parts);
     else await idbDo('readwrite', (s) => s.delete(f.parts[0]));
@@ -148,7 +150,118 @@ async function partUrls(f: BookFile): Promise<string[]> {
 }
 const blobs = new Map<string, Blob>();
 
-/** A reader for [begin, end) byte ranges of the book. */
+/** One HTTP range request for [begin, end) across the 40 MB parts (no cache). */
+async function fetchRange(f: BookFile, begin: number, end: number): Promise<Uint8Array> {
+  const list = await partUrls(f);
+  const out = new Uint8Array(end - begin);
+  const jobs: Promise<void>[] = [];
+  for (let i = Math.floor(begin / f.partSize); i * f.partSize < end && i < list.length; i++) {
+    const ps = i * f.partSize;
+    const a = Math.max(begin, ps) - ps, b = Math.min(end, ps + f.partSize) - ps; // within the part
+    jobs.push(fetch(list[i], { headers: { Range: `bytes=${a}-${b - 1}` } }).then(async (res) => {
+      if (!res.ok) throw new Error(res.status === 400 || res.status === 403 ? 'denied' : 'network');
+      const buf = new Uint8Array(await res.arrayBuffer());
+      // a server that ignores Range returns the whole part
+      out.set(res.status === 206 ? buf.subarray(0, b - a) : buf.subarray(a, b), ps + a - begin);
+    }));
+  }
+  await Promise.all(jobs);
+  return out;
+}
+
+/*
+ * Block cache for cloud books: the file is read in aligned 512 KB blocks (the reader's chunk size). Blocks stay
+ * in memory (LRU, up to 96 MB) for the session and are also kept in the browser's Cache Storage (up to 60 MB per
+ * book), so a book opened once reopens on any page in a moment — even after a reload. Textbooks may be saved on
+ * the device anyway (CLAUDE.md), so keeping their bytes in the browser cache breaks no rule.
+ */
+export const BLOCK = 512 * 1024;
+const MEM_MAX = 96 * 1024 * 1024;
+const PERSIST_MAX = 120; // blocks per book in Cache Storage
+const CACHE_NAME = 'tarixnoma-book-blocks-v1';
+const mem = new Map<string, Uint8Array>();
+let memBytes = 0;
+const inflight = new Map<string, Promise<void>>();
+const persisted = new Map<string, Promise<Set<number>>>();
+const fileKey = (f: BookFile) => f.parts[0] ?? f.name;
+const cacheUrl = (fk: string, i: number) => `${location.origin}/__tarixnoma-book/${encodeURIComponent(fk)}/${i}`;
+const hasCaches = () => typeof caches !== 'undefined' && typeof location !== 'undefined';
+
+function remember(k: string, bytes: Uint8Array) {
+  const old = mem.get(k); if (old) { memBytes -= old.byteLength; mem.delete(k); }
+  mem.set(k, bytes); memBytes += bytes.byteLength;
+  for (const [key, v] of mem) { if (memBytes <= MEM_MAX) break; mem.delete(key); memBytes -= v.byteLength; }
+}
+function stored(fk: string): Promise<Set<number>> {
+  let p = persisted.get(fk);
+  if (!p) {
+    p = (async () => {
+      const set = new Set<number>();
+      if (!hasCaches()) return set;
+      try {
+        const prefix = cacheUrl(fk, 0).slice(0, -1);
+        for (const req of await (await caches.open(CACHE_NAME)).keys()) if (req.url.startsWith(prefix)) set.add(Number(req.url.slice(prefix.length)));
+      } catch { /* storage blocked */ }
+      return set;
+    })();
+    persisted.set(fk, p);
+  }
+  return p;
+}
+async function fromDisk(fk: string, i: number): Promise<Uint8Array | null> {
+  if (!hasCaches() || !(await stored(fk)).has(i)) return null;
+  try { const r = await (await caches.open(CACHE_NAME)).match(cacheUrl(fk, i)); return r ? new Uint8Array(await r.arrayBuffer()) : null; } catch { return null; }
+}
+async function toDisk(fk: string, i: number, bytes: Uint8Array) {
+  if (!hasCaches()) return;
+  try {
+    const set = await stored(fk);
+    if (set.has(i) || set.size >= PERSIST_MAX) return;
+    set.add(i);
+    await (await caches.open(CACHE_NAME)).put(cacheUrl(fk, i), new Response(bytes.slice().buffer, { headers: { 'Content-Type': 'application/octet-stream' } }));
+  } catch { /* quota / private mode: memory cache still works */ }
+}
+
+/** make sure blocks [from, to] are in memory: disk first, then one network request per missing run */
+async function loadBlocks(f: BookFile, from: number, to: number): Promise<void> {
+  const fk = fileKey(f);
+  const waits: Promise<void>[] = [];
+  const missing: number[] = [];
+  for (let i = from; i <= to; i++) {
+    const k = `${fk}:${i}`;
+    if (mem.has(k)) continue;
+    const w = inflight.get(k); if (w) { waits.push(w); continue; }
+    missing.push(i);
+  }
+  if (missing.length) {
+    // registered at once, so parallel reads of the same blocks wait for this one job instead of fetching again
+    const job = (async () => {
+      const disk = await Promise.all(missing.map((i) => fromDisk(fk, i)));
+      const net: number[] = [];
+      missing.forEach((i, j) => { const d = disk[j]; if (d) remember(`${fk}:${i}`, d); else net.push(i); });
+      // consecutive blocks → one request
+      const runs: Promise<void>[] = [];
+      for (let j = 0; j < net.length;) {
+        let e = j; while (e + 1 < net.length && net[e + 1] === net[e] + 1) e++;
+        const a = net[j], z = net[e];
+        runs.push(fetchRange(f, a * BLOCK, Math.min(f.size, (z + 1) * BLOCK)).then((bytes) => {
+          for (let i = a; i <= z; i++) {
+            const part = bytes.slice((i - a) * BLOCK, Math.min(bytes.length, (i - a + 1) * BLOCK));
+            remember(`${fk}:${i}`, part); void toDisk(fk, i, part);
+          }
+        }));
+        j = e + 1;
+      }
+      await Promise.all(runs);
+    })();
+    for (const i of missing) inflight.set(`${fk}:${i}`, job);
+    void job.catch(() => {}).finally(() => { for (const i of missing) if (inflight.get(`${fk}:${i}`) === job) inflight.delete(`${fk}:${i}`); });
+    waits.push(job);
+  }
+  await Promise.all(waits);
+}
+
+/** A reader for [begin, end) byte ranges of the book (cloud reads go through the block cache). */
 export function bookSource(f: BookFile) {
   return async function read(begin: number, end: number): Promise<Uint8Array> {
     end = Math.min(end, f.size);
@@ -161,27 +274,30 @@ export function bookSource(f: BookFile) {
       }
       return new Uint8Array(await blob.slice(begin, end).arrayBuffer());
     }
-    const list = await partUrls(f);
-    const out = new Uint8Array(end - begin);
-    const jobs: Promise<void>[] = [];
-    for (let i = Math.floor(begin / f.partSize); i * f.partSize < end && i < list.length; i++) {
-      const ps = i * f.partSize;
-      const a = Math.max(begin, ps) - ps, b = Math.min(end, ps + f.partSize) - ps; // within the part
-      jobs.push(fetch(list[i], { headers: { Range: `bytes=${a}-${b - 1}` } }).then(async (res) => {
-        if (!res.ok) throw new Error(res.status === 400 || res.status === 403 ? 'denied' : 'network');
-        const buf = new Uint8Array(await res.arrayBuffer());
-        // a server that ignores Range returns the whole part
-        out.set(res.status === 206 ? buf.subarray(0, b - a) : buf.subarray(a, b), ps + a - begin);
-      }));
+    if (end <= begin) return new Uint8Array(0);
+    const from = Math.floor(begin / BLOCK), to = Math.floor((end - 1) / BLOCK);
+    const fk = fileKey(f);
+    for (let attempt = 0; attempt < 2; attempt++) {
+      await loadBlocks(f, from, to);
+      const out = new Uint8Array(end - begin);
+      let ok = true;
+      for (let i = from; i <= to && ok; i++) {
+        const b = mem.get(`${fk}:${i}`);
+        if (!b) { ok = false; break; }
+        const bs = i * BLOCK;
+        const a = Math.max(begin, bs), z = Math.min(end, bs + b.length);
+        out.set(b.subarray(a - bs, z - bs), a - begin);
+      }
+      if (ok) return out;
     }
-    await Promise.all(jobs);
-    return out;
+    return fetchRange(f, begin, end); // evicted under memory pressure: read straight
   };
 }
 
 /** Whole file. */
 export async function bookBlob(f: BookFile): Promise<Blob> {
-  const read = bookSource(f);
+  // a download reads past the reader's block cache, so it neither floods nor evicts it
+  const read = f.store === 'cloud' ? (s: number, e: number) => fetchRange(f, s, e) : bookSource(f);
   const chunks: BlobPart[] = [];
   for (let s = 0; s < f.size; s += f.partSize) chunks.push((await read(s, Math.min(f.size, s + f.partSize))) as unknown as BlobPart);
   return new Blob(chunks, { type: 'application/pdf' });

@@ -918,7 +918,8 @@
     "firstPage": "Kitobning 1-beti PDF faylda neçançi sahifa",
     "firstPageHint": "Muqova va kiriş sahifalari raqamlanmagan bölsa, mavzu betlari toğri oçilişi uçun kiriting. Odatda 1.",
     "openedAt": "{n}-bet",
-    "scrollHint": "Betlarni siçqonça ğildiragi yoki barmoq bilan surib varaqlang"
+    "scrollHint": "Betlarni siçqonça ğildiragi yoki barmoq bilan surib varaqlang",
+    "opening": "{n}-bet oçilmoqda…"
   },
   "security": {
     "captureBlocked": "Skrinşot va yozib oliş taqiqlangan. Uriniş qayd etildi.",

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowDown, ArrowLeft, ArrowUp, BookOpen, ChevronRight, FolderPlus, Languages, Link2, ListPlus, Pencil, Plus, Trash2 } from 'lucide-react';
 import { booksFor, GAME_KINDS, RESOURCE_TYPES, type Book, type BookEntry, type Grade, type Lang, type Resource, type ResourceType, type TopicEntry } from '@/data/types';
@@ -17,8 +17,34 @@ import { useTopics } from '@/context/topics';
 import ResourceCard, { EmptyState } from '../ResourceCard';
 import TypeIcon from '../TypeIcon';
 import TopicEditor from './TopicEditor';
+import BookOpening from '../books/BookOpening';
 
-const BookReader = lazy(() => import('../books/BookReader'));
+const loadReader = () => import('../books/BookReader');
+const BookReader = lazy(loadReader);
+
+/**
+ * Get the reader ready in the background: its code (+ pdf.js) and, given a book, the open document and the
+ * topic's page — so the page badge opens the book almost at once. Never blocks the UI; failures are ignored.
+ */
+function prepareBook(textbook?: BookEntry, pdfPage?: number) {
+  void loadReader().catch(() => {});
+  if (textbook) void import('@/lib/bookDoc').then((m) => m.warmBook(textbook, pdfPage)).catch(() => {});
+}
+const idle = (fn: () => void, ms: number) => {
+  const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void };
+  let idleId: number | undefined;
+  const timer = window.setTimeout(() => { idleId = w.requestIdleCallback ? w.requestIdleCallback(fn, { timeout: 2000 }) : (fn(), undefined); }, ms);
+  return () => { window.clearTimeout(timer); if (idleId !== undefined) w.cancelIdleCallback?.(idleId); };
+};
+
+/** the reader frame shown the very moment a page badge is pressed, while the reader's code is still loading */
+function ReaderLoading({ book, n, onClose }: { book: BookEntry; n: number; onClose: () => void }) {
+  return (
+    <Modal title={book.title} onClose={onClose} size="xl">
+      <div className="p-3 sm:p-4"><div className="relative h-[calc(100vh-230px)] min-h-[50vh] rounded-xl bg-[#1A1612]"><BookOpening n={n} /></div></div>
+    </Modal>
+  );
+}
 const LANG_ORDER: Lang[] = ['kaa', 'uz', 'ru'];
 
 /** the textbook a topic's page badge opens: this subject's first book in the active language, else in another language */
@@ -32,7 +58,7 @@ function useTextbook(grade: Grade, book: Book) {
  * "14-b." next to a topic: opens the textbook right on that page (pageOffset covers an unnumbered cover / intro).
  * Shown only when the topic has a page; without an uploaded textbook it is shown muted and explains why.
  */
-function PageBadge({ topic, textbook, onOpen, size = 'md' }: { topic: TopicEntry; textbook?: BookEntry; onOpen: (b: BookEntry, pdfPage: number) => void; size?: 'md' | 'lg' }) {
+function PageBadge({ topic, textbook, onOpen, size = 'md' }: { topic: TopicEntry; textbook?: BookEntry; onOpen: (b: BookEntry, pdfPage: number, printed: number) => void; size?: 'md' | 'lg' }) {
   const { t } = useI18n();
   const { toast } = useDialog();
   if (!topic.bookPage) return null;
@@ -40,7 +66,9 @@ function PageBadge({ topic, textbook, onOpen, size = 'md' }: { topic: TopicEntry
   const label = textbook ? t('topics.openPage', { n }) : t('topics.noBook');
   return (
     <button type="button" title={label} aria-label={`${t('topics.openPage', { n })}${textbook ? '' : ` — ${t('topics.noBook')}`}`} data-page-badge={n} data-has-book={textbook ? '1' : '0'}
-      onClick={(e) => { e.stopPropagation(); if (textbook) onOpen(textbook, n + (textbook.pageOffset ?? 0)); else toast(t('topics.noBook'), 'error'); }}
+      onPointerEnter={() => { if (textbook) prepareBook(textbook, n + (textbook.pageOffset ?? 0)); }}
+      onFocus={() => { if (textbook) prepareBook(textbook, n + (textbook.pageOffset ?? 0)); }}
+      onClick={(e) => { e.stopPropagation(); if (textbook) onOpen(textbook, n + (textbook.pageOffset ?? 0), n); else toast(t('topics.noBook'), 'error'); }}
       className={`tnum inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bronze ${size === 'lg' ? 'min-h-[40px] px-3.5 text-sm' : 'min-h-[36px] px-3 text-[13px]'} ${textbook ? 'border-bronze/50 bg-bronze-pale text-bronze-dark hover:border-bronze hover:bg-bronze hover:text-white' : 'border-parchment-300 bg-parchment-100 text-navy-300'}`}>
       <BookOpen size={size === 'lg' ? 16 : 14} />{t('topics.pageBadge', { n })}
     </button>
@@ -80,11 +108,21 @@ export default function TopicsPanel({ grade, nav }: { grade: Grade; nav: TopicsN
 
   const editor = editing && <TopicEditor initial={editing.topic} defaults={{ grade, book }} onClose={() => setEditing(null)} />;
   const textbook = useTextbook(grade, topic?.book ?? book);
-  const [reading, setReading] = useState<{ book: BookEntry; page: number } | null>(null);
-  const openPage = (b: BookEntry, page: number) => setReading({ book: b, page });
+  const [reading, setReading] = useState<{ book: BookEntry; page: number; printed: number } | null>(null);
+  const openPage = (b: BookEntry, page: number, printed: number) => setReading({ book: b, page, printed });
+  const close = () => setReading(null);
   const reader = reading && (
-    <Suspense fallback={null}><BookReader key={`${reading.book.id}:${reading.page}`} book={reading.book} initialPage={reading.page} onClose={() => setReading(null)} /></Suspense>
+    <Suspense fallback={<ReaderLoading book={reading.book} n={reading.printed} onClose={close} />}>
+      <BookReader key={`${reading.book.id}:${reading.page}`} book={reading.book} initialPage={reading.page} label={reading.printed} onClose={close} />
+    </Suspense>
   );
+  // on a topic with a textbook page: quietly prepare the reader + book + that page once the screen is idle
+  const warmPage = topic?.bookPage && textbook ? topic.bookPage + (textbook.pageOffset ?? 0) : 0;
+  useEffect(() => {
+    if (warmPage && textbook) return idle(() => prepareBook(textbook, warmPage), 700);
+    if (textbook && list.some((x) => x.bookPage)) return idle(() => prepareBook(), 1500); // list: only the reader code
+    return undefined;
+  }, [textbook?.id, textbook?.file.parts.join('|'), warmPage]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (topic && topic.grade === grade) {
     return <>{editor}{reader}<TopicView topic={topic} materials={ofTopic(topic.id)} nav={nav} onEdit={() => setEditing({ topic })}

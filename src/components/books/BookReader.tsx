@@ -3,11 +3,13 @@ import { useProtectedView } from '@/lib/security';
 import { ChevronLeft, ChevronRight, Download, Loader2, Maximize2, Minimize2, MouseIcon, MoveHorizontal, StretchVertical, ZoomIn, ZoomOut } from 'lucide-react';
 import type { BookEntry } from '@/data/types';
 import { useI18n } from '@/i18n';
-import { bookSource, downloadBook } from '@/lib/bookFiles';
-import { openRange, type PdfDoc } from '@/lib/pdfRange';
+import { downloadBook } from '@/lib/bookFiles';
+import type { PdfDoc } from '@/lib/pdfRange';
+import { openBook } from '@/lib/bookDoc';
 import { formatSize } from '@/lib/files';
 import Modal, { useFullscreen } from '../Modal';
 import FileProblem from '../viewers/FileProblem';
+import BookOpening from './BookOpening';
 
 const GAP = 12;
 /** pages drawn on each side of the visible ones (the rest are empty placeholders of the same size) */
@@ -20,7 +22,7 @@ const AROUND = 2;
  * textbook opens straight on any page. No text layer (no copying), no browser PDF toolbar (no print),
  * right-click blocked. Everyone who may open a textbook can save it.
  */
-export default function BookReader({ book, onClose, initialPage }: { book: BookEntry; onClose: () => void; initialPage?: number }) {
+export default function BookReader({ book, onClose, initialPage, label }: { book: BookEntry; onClose: () => void; initialPage?: number; label?: number }) {
   const { t } = useI18n();
   useProtectedView();
   const [doc, setDoc] = useState<PdfDoc | null>(null);
@@ -38,16 +40,18 @@ export default function BookReader({ book, onClose, initialPage }: { book: BookE
   const typing = useRef(false);
   const target = useRef<number | null>(Math.max(1, Math.floor(initialPage ?? 1)));
 
+  // the book stays open after the reader closes (lib/bookDoc), so the next page jump needs no new download.
+  // The page size comes from the asked page itself — page 1 is not fetched just to measure it.
   useEffect(() => {
-    let live = true; let opened: PdfDoc | null = null;
-    openRange(book.file.size, bookSource(book.file))
+    let live = true;
+    openBook(book)
       .then(async (d) => {
-        opened = d;
-        const p1 = await d.getPage(1); const v = p1.getViewport({ scale: 1 });
-        if (live) { setRatio(v.height / v.width); setDoc(d); } else void d.destroy();
+        const want = Math.min(Math.max(1, target.current ?? 1), d.numPages);
+        const v = (await d.getPage(want)).getViewport({ scale: 1 });
+        if (live) { setRatio(v.height / v.width); setDoc(d); }
       })
       .catch((e: Error) => live && setErr(e?.message === 'denied' || e?.message === 'missing' ? e.message : 'pdf'));
-    return () => { live = false; void opened?.destroy(); };
+    return () => { live = false; };
   }, [book.id, book.file.parts.join('|')]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const pages = doc?.numPages ?? book.file.pages ?? 0;
@@ -181,10 +185,10 @@ export default function BookReader({ book, onClose, initialPage }: { book: BookE
         {err ? <FileProblem code={err} /> : (
           <div ref={stage} onScroll={onScroll} onContextMenu={(e) => e.preventDefault()} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} data-book-stage tabIndex={0}
             className={`relative overflow-auto overscroll-contain rounded-xl bg-[#1A1612] outline-none ${fs.isFs ? 'flex-1' : 'h-[calc(100vh-230px)] min-h-[50vh]'}`}>
-            {!doc || !slot ? <div className="absolute inset-0 grid place-items-center"><Loader2 className="animate-spin text-bronze-light" size={36} aria-label={t('files.loading')} /></div> : (
+            {!doc || !slot ? <BookOpening n={label ?? page} /> : (
               <div className="relative mx-auto" style={{ height: pages * slot - GAP + 16, width: pw + 16 }} data-book-strip>
                 {shown.map((n) => (
-                  <PageView key={n} doc={doc} n={n} w={pw} h={ph} top={8 + (n - 1) * slot} label={`${book.title} — ${t('books.openedAt', { n })} / ${pages}`} />
+                  <PageView key={n} doc={doc} n={n} w={pw} h={ph} top={8 + (n - 1) * slot} delay={40 + Math.abs(n - page) * 140} label={`${book.title} — ${t('books.openedAt', { n })} / ${pages}`} />
                 ))}
               </div>
             )}
@@ -196,7 +200,8 @@ export default function BookReader({ book, onClose, initialPage }: { book: BookE
 }
 
 /** one page: drawn when it comes near the view, dropped when it leaves (only ~7 canvases exist at a time) */
-const PageView = memo(function PageView({ doc, n, w, h, top, label }: { doc: PdfDoc; n: number; w: number; h: number; top: number; label: string }) {
+const PageView = memo(function PageView({ doc, n, w, h, top, delay, label }: { doc: PdfDoc; n: number; w: number; h: number; top: number; delay: number; label: string }) {
+  const wait = useRef(delay); // the page in view draws first, its neighbours a moment later
   const canvas = useRef<HTMLCanvasElement>(null);
   const [done, setDone] = useState(false);
   useEffect(() => {
@@ -216,7 +221,7 @@ const PageView = memo(function PageView({ doc, n, w, h, top, label }: { doc: Pdf
         task = p.render({ canvasContext: c.getContext('2d')!, viewport: vp });
         task.promise.then(() => { if (!cancelled) setDone(true); }).catch(() => {});
       }).catch(() => {});
-    }, 60);
+    }, wait.current);
     return () => {
       cancelled = true; window.clearTimeout(timer); task?.cancel();
       const c = canvas.current; if (c) { c.width = 0; c.height = 0; } // free the memory at once
@@ -231,3 +236,4 @@ const PageView = memo(function PageView({ doc, n, w, h, top, label }: { doc: Pdf
     </div>
   );
 });
+
