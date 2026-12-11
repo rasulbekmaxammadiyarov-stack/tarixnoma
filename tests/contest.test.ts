@@ -83,3 +83,19 @@ describe('contest games', () => {
     expect(placesOf([10, 20]).map((x) => x.place)).toEqual([1, 2]);
   });
 });
+
+import { duelWinner, styled } from '@/games/Contest';
+describe('contest styles: solo / duel / team', () => {
+  it('count and who follow the style', () => {
+    const base = { names: [], mode: 'turn', level: 'medium' } as const;
+    expect(styled({ ...base, style: 'solo', count: 3, who: 'team' })).toMatchObject({ count: 1, who: 'pupil' });
+    expect(styled({ ...base, style: 'duel', count: 3, who: 'team' })).toMatchObject({ count: 2, who: 'pupil' });
+    expect(styled({ ...base, style: 'team', count: 1, who: 'pupil' })).toMatchObject({ count: 2, who: 'team' });
+    expect(styled({ ...base, style: 'team', count: 3, who: 'pupil' })).toMatchObject({ count: 3, who: 'team' });
+  });
+  it('the duel winner keeps lives first, then points; equal = draw', () => {
+    expect(duelWinner([50, 10], [0, 1])).toEqual({ winner: 1, by: 'lives' });
+    expect(duelWinner([20, 30], [2, 1])).toEqual({ winner: 1, by: 'score' });
+    expect(duelWinner([30, 30], [1, 2])).toEqual({ winner: -1, by: 'tie' });
+  });
+});
