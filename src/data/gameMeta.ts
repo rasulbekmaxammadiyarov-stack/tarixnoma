@@ -12,8 +12,8 @@ const x = (uz: string, kaa: string, ru: string): L => ({ uz: uzLatin(uz), kaa, r
 /** Game level: decides the points for a correct answer (a wrong answer always gives 0, nothing is subtracted). */
 export type Level = 'easy' | 'medium' | 'hard';
 export const LEVELS: Level[] = ['easy', 'medium', 'hard'];
-export const LEVEL_POINTS: Record<Level, number> = { easy: 5, medium: 10, hard: 15 };
-export const pointsFor = (level: Level) => LEVEL_POINTS[level] ?? LEVEL_POINTS.medium;
+/** every correct answer gives the same points, whatever the question's difficulty; a wrong answer gives 0 */
+export const POINTS = 10;
 
 export type GameGroup = 'memory' | 'dates' | 'quick' | 'people' | 'contest' | 'analysis';
 export const GAME_GROUPS: GameGroup[] = ['memory', 'dates', 'quick', 'people', 'contest', 'analysis'];
@@ -128,11 +128,11 @@ export const GAME_META: GameMeta[] = [
     x('To‘rttadan bittasi bu guruhga mos emas — o‘shani toping.', 'Tórtewden biri bul toparǵa sáykes emes — sonı tabıń.', 'Одно из четырёх не подходит к остальным — найдите его.'), { ask: 'contest.oddOneQ' }),
   /* ── Jamoaviy va bellashuv ── */
   m('auction', 'contest', 'choice', 'choice', x('Auksion: tavakkal savol', 'Auksion: táwekel soraw', 'Аукцион: вопрос с риском'),
-    x('Avval tanlang: variantlar bilan (×1) yoki tavakkal — variantsiz og‘zaki javob (×2). Xato javob ball ayirmaydi.',
-      'Aldın tańlań: variantlar menen (×1) yamasa táwekel — variantsız awızeki juwap (×2). Qáte juwap ball almaydı.',
-      'Сначала выберите: с вариантами (×1) или риск — устный ответ без вариантов (×2). Ошибка баллы не отнимает.'), { auction: true }),
+    x('Avval tanlang: variantlar bilan yoki tavakkal — variantsiz, oğzaki javob. Har töğri javob +10 ball, xato javob ball ayirmaydi.',
+      'Aldın tańlań: variantlar menen yamasa táwekel — variantsız, awızeki juwap. Hár durıs juwap +10 ball, qáte juwap ball almaydı.',
+      'Сначала выберите: с вариантами или риск — устный ответ без вариантов. За каждый верный ответ +10 баллов, ошибка баллы не отнимает.'), { auction: true }),
   m('chest', 'contest', 'choice', 'choice', x('Sirli sandiq: savol tanla', 'Sırlı sandıq: soraw tańla', 'Таинственный сундук: выбери вопрос'),
-    x('Raqamli sandiqlardan birini tanlang va savolini oching. Oltin sandiq — ikki barobar ball!', 'Nomerli sandıqlardan birin tańlań hám sorawın ashıń. Altın sandıq — eki ese ball!', 'Выберите один из пронумерованных сундуков и откройте вопрос. Золотой сундук — двойные баллы!'), { chest: true }),
+    x('Raqamli sandiqlardan birini tanlang va savolini oching. Har töğri javob +10 ball.', 'Nomerli sandıqlardan birin tańlań hám sorawın ashıń. Hár durıs juwap +10 ball.', 'Выберите один из пронумерованных сундуков и откройте вопрос. За каждый верный ответ +10 баллов.'), { chest: true }),
   m('teamduel', 'contest', 'choice', 'choice', x('Jamoaviy duel', 'Komandalıq duel', 'Командная дуэль'),
     x('1 ga 1, 2 yoki 3 jamoa: kim birinchi qo‘l ko‘tarsa, o‘sha javob beradi. Xato bo‘lsa, navbat raqibga o‘tadi.',
       '1 ge 1, 2 yamasa 3 komanda: kim birinshi qol kóterse, sol juwap beredi. Qáte bolsa, gezek qarsılasqa ótedi.',

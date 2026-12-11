@@ -29,10 +29,15 @@ export const textOf = (v: L | undefined, lang?: Lang, fallback: Lang = 'uz') => 
   return (v[k] ?? '') || v[fallback] || v.uz || v.kaa || v.ru || '';
 };
 
-/** split a list into chunks of `k`; a last chunk smaller than 2 joins the previous one */
-function chunks<X>(list: X[], k: number): X[][] {
+/** difficulty of the i-th turn in a mixed game: easy, medium and hard questions take turns */
+export const MIX: Level[] = ['medium', 'easy', 'hard'];
+export const levelAt = (i: number): Level => MIX[i % MIX.length];
+
+/** split a list into chunks; the size of chunk j is `k(j)`; a last chunk smaller than 2 joins the previous one */
+function chunks<X>(list: X[], k: number | ((j: number) => number)): X[][] {
   const out: X[][] = [];
-  for (let i = 0; i < list.length; i += k) out.push(list.slice(i, i + k));
+  const size = typeof k === 'number' ? () => k : k;
+  for (let i = 0; i < list.length; i += size(out.length)) out.push(list.slice(i, i + size(out.length)));
   if (out.length > 1 && out[out.length - 1].length < 2) { const tail = out.pop()!; out[out.length - 1].push(...tail); }
   return out;
 }
@@ -71,12 +76,17 @@ export function contentCount(r: Resource, meta: GameMeta): number {
   }
 }
 
-/** The turns of a game for a level, in a fresh random order (unless the kind keeps its order). */
-export function buildDeck(r: Resource, level: Level = 'medium', random = true, lang?: Lang): Item[] {
+/**
+ * The turns of a game in a fresh random order (unless the kind keeps its order).
+ * 'mixed' (default): easy, medium and hard turns are mixed in one game; points never depend on it.
+ */
+export function buildDeck(r: Resource, level: Level | 'mixed' = 'mixed', random = true, lang?: Lang): Item[] {
   const meta = r.game ? META[r.game] : undefined;
   if (!meta) return [];
   const mix = <X,>(a: X[]) => (random ? shuffle(a) : a);
-  const ez = <X extends Item>(it: X): X => (level === 'easy' && it.t === 'choice' ? (easier(it) as X) : it);
+  const lv = (i: number): Level => (level === 'mixed' ? levelAt(i) : level);
+  const ez = <X extends Item>(it: X, i: number): X => (lv(i) === 'easy' && it.t === 'choice' ? (easier(it) as X) : it);
+  const sz = (board: keyof typeof SIZE) => (j: number) => SIZE[board][lv(j)];
   const rounds = r.rounds ?? [];
   const terms = r.terms ?? [];
   const events = r.events ?? [];
@@ -84,8 +94,8 @@ export function buildDeck(r: Resource, level: Level = 'medium', random = true, l
     case 'tf': return mix((r.statements ?? []).map(tfOf));
     case 'short':
       return mix(rounds.filter((x) => x.options.length >= 1).map((x) => ({ t: 'short' as const, q: x.q, accept: x.options, answer: 0, explain: x.explain })));
-    case 'match': return chunks(mix(terms), SIZE.match[level]).map((c) => ({ t: 'match' as const, pairs: c.map((p) => ({ a: p.term, b: p.def })) }));
-    case 'memory': return chunks(mix(terms), SIZE.memory[level]).map((c) => ({ t: 'memory' as const, pairs: c.map((p) => ({ a: p.term, b: p.def })) }));
+    case 'match': return chunks(mix(terms), sz('match')).map((c) => ({ t: 'match' as const, pairs: c.map((p) => ({ a: p.term, b: p.def })) }));
+    case 'memory': return chunks(mix(terms), sz('memory')).map((c) => ({ t: 'memory' as const, pairs: c.map((p) => ({ a: p.term, b: p.def })) }));
     case 'flash': return mix(terms).map((p) => ({ t: 'flash' as const, front: p.term, back: p.def }));
     case 'columns': {
       const names: L[] = [];
@@ -93,7 +103,7 @@ export function buildDeck(r: Resource, level: Level = 'medium', random = true, l
       if (names.length < 2) return [];
       const cols: [L, L] = [names[0], names[1]];
       const items = terms.map((p) => ({ x: p.term, col: textOf(p.def, lang) === textOf(cols[0], lang) ? 0 : textOf(p.def, lang) === textOf(cols[1], lang) ? 1 : -1 })).filter((x) => x.col >= 0);
-      return chunks(mix(items), SIZE.columns[level]).map((c) => ({ t: 'columns' as const, cols, items: c }));
+      return chunks(mix(items), sz('columns')).map((c) => ({ t: 'columns' as const, cols, items: c }));
     }
     case 'order': {
       if (meta.format === 'sentences') {
@@ -104,11 +114,11 @@ export function buildDeck(r: Resource, level: Level = 'medium', random = true, l
       }
       // chronology: several random sets of dated events, each to put in order
       const dated = events.filter((e) => Number.isFinite(e.year));
-      const k = Math.min(SIZE.order[level], dated.length);
-      if (k < 2) return [];
-      const count = Math.max(1, Math.min(8, Math.ceil((dated.length * 1.5) / k)));
+      if (Math.min(SIZE.order.easy, dated.length) < 2) return [];
+      const count = Math.max(1, Math.min(8, Math.ceil((dated.length * 1.5) / Math.min(SIZE.order.medium, dated.length))));
       const out: Item[] = [];
       for (let i = 0; i < count; i++) {
+        const k = Math.min(SIZE.order[lv(i)], dated.length);
         const pick: HistEvent[] = [];
         for (const e of shuffle(dated)) { if (pick.length >= k) break; if (!pick.some((p) => p.year === e.year)) pick.push(e); }
         pick.sort((a, b) => a.year - b.year);
@@ -138,21 +148,15 @@ export function buildDeck(r: Resource, level: Level = 'medium', random = true, l
     return out;
   }
   if (meta.format === 'mixed') {
-    const list: Item[] = [...rounds.filter((x) => x.options.length >= 2).map((x) => ez(choiceOf(x, random))), ...(r.statements ?? []).map(tfOf)];
-    return mix(list);
+    const list: Item[] = [...rounds.filter((x) => x.options.length >= 2).map((x) => choiceOf(x, random)), ...(r.statements ?? []).map(tfOf)];
+    return mix(list).map((it, i) => ez(it, i));
   }
   const playable = rounds.filter((x) => x.options.length >= 2);
   if (meta.chain) {
     // fixed order; each question shows the previous answer it grows from
-    return playable.map((x, i) => ({ ...ez(choiceOf(x, random)), prev: i > 0 ? playable[i - 1].options[playable[i - 1].answer] : undefined }));
+    return playable.map((x, i) => ({ ...ez(choiceOf(x, random), i), prev: i > 0 ? playable[i - 1].options[playable[i - 1].answer] : undefined }));
   }
-  const deck = mix(playable.map((x) => ez({ ...choiceOf(x, random), qKey: meta.qKey })));
-  if (meta.chest) {
-    // about a quarter of the chests are golden (double points)
-    const golden = new Set(shuffle(deck.map((_, i) => i)).slice(0, Math.max(1, Math.round(deck.length / 4))));
-    return deck.map((it, i) => (golden.has(i) ? { ...it, gold: true } : it));
-  }
-  return deck;
+  return mix(playable.map((x) => ({ ...choiceOf(x, random), qKey: meta.qKey }))).map((it, i) => ez(it, i));
 }
 
 /** Solo verdict by share of correct answers. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GAME_META, LEVEL_POINTS, META, isOldGame, pointsFor } from '@/data/gameMeta';
+import { GAME_META, META, POINTS, isOldGame } from '@/data/gameMeta';
 import { GAME_KINDS, type Resource } from '@/data/types';
 import { GAME_ICON } from '@/games/icons';
 import { buildDeck, easier, placesOf, verdictOf } from '@/games/Contest';
@@ -11,17 +11,24 @@ const base = { id: 'g', type: 'game', grade: 8, track: 'world', title: { uz: 'a'
 const L = (s: string) => ({ uz: s, kaa: s, ru: s });
 
 describe('contest games', () => {
-  it('32 different game kinds, all trilingual, no fixed +10 in the rules', () => {
+  it('32 different game kinds, all trilingual, no ×2 or level points in the rules', () => {
     expect(GAME_KINDS.length).toBeGreaterThanOrEqual(30);
     expect(GAME_META.map((g) => g.kind).sort()).toEqual([...GAME_KINDS].sort());
     for (const g of GAME_META) {
       expect(GAME_ICON[g.kind]).toBeTruthy();
-      for (const l of ['uz', 'kaa', 'ru'] as const) { expect(g.title[l]).toBeTruthy(); expect(g.rules[l]).not.toContain('+10'); }
+      for (const l of ['uz', 'kaa', 'ru'] as const) { expect(g.title[l]).toBeTruthy(); expect(g.rules[l]).not.toMatch(/×2|\+5|\+15|ikki barobar|двойн/); }
     }
   });
-  it('points depend on the level: easy 5, medium 10, hard 15', () => {
-    expect(LEVEL_POINTS).toEqual({ easy: 5, medium: 10, hard: 15 });
-    expect(pointsFor('hard')).toBe(15);
+  it('every correct answer gives the same +10, whatever the difficulty', () => {
+    expect(POINTS).toBe(10);
+  });
+  it('a mixed game has easy, medium and hard turns', () => {
+    const r = { id: 'm', type: 'game', grade: 8, track: 'world', game: 'whichyear', lang: 'uz', title: { uz: 'x', kaa: '' }, description: { uz: '', kaa: '' }, tags: [],
+      rounds: Array.from({ length: 6 }, (_, i) => ({ q: { uz: `S${i}`, kaa: '' }, options: ['a', 'b', 'c', 'd'].map((o) => ({ uz: o + i, kaa: '' })), answer: 0 })) } as unknown as Resource;
+    const sizes = buildDeck(r, 'mixed', true, 'uz').map((it) => (it.t === 'choice' ? it.options.length : 0));
+    expect(sizes).toHaveLength(6);
+    expect(sizes.filter((n) => n === 3).length).toBe(2); // easy turns lose one wrong option
+    expect(sizes.filter((n) => n === 4).length).toBe(4);
   });
   it('easy level removes one wrong option and keeps the answer', () => {
     for (let k = 0; k < 20; k++) {
@@ -87,7 +94,7 @@ describe('contest games', () => {
 import { duelWinner, styled } from '@/games/Contest';
 describe('contest styles: solo / duel / team', () => {
   it('count and who follow the style', () => {
-    const base = { names: [], mode: 'turn', level: 'medium' } as const;
+    const base = { names: [], mode: 'turn' } as const;
     expect(styled({ ...base, style: 'solo', count: 3, who: 'team' })).toMatchObject({ count: 1, who: 'pupil' });
     expect(styled({ ...base, style: 'duel', count: 3, who: 'team' })).toMatchObject({ count: 2, who: 'pupil' });
     expect(styled({ ...base, style: 'team', count: 1, who: 'pupil' })).toMatchObject({ count: 2, who: 'team' });
