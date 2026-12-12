@@ -37,7 +37,7 @@ export interface ScoreRule {
   versus: boolean;
 }
 export function scoreRule(lang: string | undefined, meta: Pick<GameMeta, 'group' | 'hints'>, style: 'solo' | 'duel' | 'team'): ScoreRule {
-  if (lang !== 'kaa') return { typed: false, base: POINTS, streak: false, hintCut: false, versus: style !== 'solo' };
+  if (lang !== 'kaa' && lang !== 'ru') return { typed: false, base: POINTS, streak: false, hintCut: false, versus: style !== 'solo' };
   const hintCut = !!meta.hints;
   if (style !== 'solo') return { typed: true, base: DEEP_POINTS, streak: false, hintCut, versus: true };
   return meta.group === 'quick'

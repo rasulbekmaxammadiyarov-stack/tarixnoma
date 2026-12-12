@@ -107,9 +107,9 @@ describe('contest styles: solo / duel / team', () => {
   });
 });
 
-describe('QQ (kaa) type-based points', () => {
-  it('keeps the flat +10 for UZ / RU materials', () => {
-    for (const lang of ['uz', 'ru', undefined]) {
+describe('QQ (kaa) and RU type-based points', () => {
+  it('keeps the flat +10 for UZ and untagged materials', () => {
+    for (const lang of ['uz', undefined]) {
       for (const st of ['solo', 'duel', 'team'] as const) {
         const rule = scoreRule(lang, META.clues, st);
         expect(rule.typed).toBe(false);
@@ -121,6 +121,12 @@ describe('QQ (kaa) type-based points', () => {
     const rule = scoreRule('kaa', META.blitz, 'solo');
     expect([1, 2, 3, 4].map((k) => pointsFor(rule, 0, k))).toEqual([10, 10, 15, 15]);
     expect(pointsFor(scoreRule('kaa', META.truefalse, 'solo'), 0, 1)).toBe(10);
+  });
+  it('RU uses the same type-based points as QQ', () => {
+    expect([1, 2, 3].map((k) => pointsFor(scoreRule('ru', META.blitz, 'solo'), 0, k))).toEqual([10, 10, 15]);
+    expect(pointsFor(scoreRule('ru', META.chronology, 'solo'), 0, 5)).toBe(15);
+    expect([0, 1, 2].map((h) => pointsFor(scoreRule('ru', META.clues, 'solo'), h))).toEqual([15, 12, 10]);
+    for (const st of ['duel', 'team'] as const) expect(pointsFor(scoreRule('ru', META.blitz, st), 0, 5)).toBe(15);
   });
   it('deeper tasks: +15; clues: 15 / 12 / 10 by extra hints', () => {
     for (const k of ['chronology', 'compare', 'termdef', 'whichyear', 'sentence', 'chest'] as const) expect(pointsFor(scoreRule('kaa', META[k], 'solo'))).toBe(15);
