@@ -671,7 +671,7 @@ function DuelResult({ nameOf, scores, lives, rights, onAgain, onSetup }: {
           ))}
         </div>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
-          <button className="btn-gold px-6 py-3 text-lg" onClick={onAgain} data-duel-again><RotateCcw size={20} />{t('contest.restart')}</button>
+          <button className="btn-gold px-6 py-3 text-lg" onClick={onAgain} data-duel-again><RotateCcw size={20} />{t('contest.again')}</button>
           <button className="btn-outline px-6 py-3 text-lg" onClick={onSetup}><Users size={20} />{t('contest.newPlayers')}</button>
           <button className="btn-ghost px-4 py-3 text-lg" onClick={() => setOpen(false)} data-duel-close><X size={20} />{t('contest.close')}</button>
         </div>
