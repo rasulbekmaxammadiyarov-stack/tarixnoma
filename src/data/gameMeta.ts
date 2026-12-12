@@ -97,9 +97,9 @@ const m = (kind: GameKind, group: GameGroup, board: Board, format: Format, title
 
 export const GAME_META: GameMeta[] = [
   /* ── Xotira va juftliklar ── */
-  m('match', 'memory', 'match', 'pairs', x('Juftini top: shaxs — voqea', 'Jubın tap: tulǵa — waqıya', 'Найди пару: личность — событие'),
+  m('match', 'memory', 'match', 'pairs', x('Juftini top: shaxs — voqea', 'Juptı tap: tulǵa — waqıya', 'Найди пару: личность — событие'),
     x('Chapdagi shaxsni bosing, so‘ng unga mos voqea yoki sanani tanlang. Barcha juftlar to‘g‘ri bo‘lsa — to‘liq ball.',
-      'Shep tárepdegi tulǵanı basıń, keyin oǵan sáykes waqıyanı yamasa sánesin tańlań. Barlıq jublar durıs bolsa — tolıq ball.',
+      'Shep tárepdegi tulǵanı basıń, keyin oǵan sáykes waqıyanı yamasa sánesin tańlań. Barlıq juplar durıs bolsa — tolıq ball.',
       'Нажмите на личность слева, затем выберите подходящее событие или дату. Все пары верны — полный балл.')),
   m('termdef', 'memory', 'match', 'pairs', x('Atama va ta’rif', 'Termin hám táriyp', 'Термин и определение'),
     x('Har bir atamani to‘g‘ri ta’rifi bilan bog‘lang.', 'Hár bir termindi durıs táriypi menen baylanıstırıń.', 'Соедините каждый термин с его определением.')),
@@ -109,7 +109,7 @@ export const GAME_META: GameMeta[] = [
       'Прочитайте карточку, назовите ответ и переверните её. Учитель отмечает «Знает» или «Не знает».')),
   m('memory', 'memory', 'memory', 'pairs', x('Xotira kartochkalari', 'Yad kartochkaları', 'Карточки на память'),
     x('Kartochkalar yopiq. Ikkitasini oching: juft bo‘lsa ochiq qoladi. Kam urinishda topsangiz — ko‘proq ball.',
-      'Kartochkalar jabıq. Ekewin ashıń: jup bolsa ashıq qaladı. Az urınıwda tapsańız — kóbirek ball.',
+      'Kartochkalar jabıq. Ekewin ashıń: jup bolsa ashıq qaladı. Barlıq juplardı tapsańız — tolıq ball.',
       'Карточки закрыты. Откройте две: пара остаётся открытой. Меньше попыток — больше баллов.')),
   m('compare', 'analysis', 'columns', 'columns', x('Ikki ustunni solishtir', 'Eki baǵananı salıstır', 'Сравни два столбца'),
     x('Har bir belgini to‘g‘ri ustunga joylang (masalan, ikki davlat yoki ikki davrni taqqoslang).',
@@ -132,18 +132,18 @@ export const GAME_META: GameMeta[] = [
     x('Savollar zanjir bo‘lib keladi: har bir javob keyingi savolga ulanadi. Tartib o‘zgarmaydi.', 'Sorawlar shınjır bolıp keledi: hár juwap keyingi sorawǵa baylanısadı. Tártip ózgermeydi.', 'Вопросы идут цепочкой: каждый ответ ведёт к следующему вопросу. Порядок не меняется.'), { chain: true }),
   /* ── To‘g‘ri/Xato va tezkor qaror ── */
   m('truefalse', 'quick', 'tf', 'tf', x('To‘g‘rimi yoki xato?', 'Durıs pa yamasa qáte me?', 'Верно или неверно?'),
-    x('Gapni o‘qing va «To‘g‘ri» yoki «Xato»ni tanlang; so‘ng qisqa izoh.', 'Gápti oqıń hám «Durıs» yamasa «Qáte»ni tańlań; keyin qısqasha túsindirme.', 'Прочитайте утверждение и выберите «Верно» или «Неверно»; затем короткое пояснение.')),
+    x('Gapni o‘qing va «To‘g‘ri» yoki «Xato»ni tanlang; so‘ng qisqa izoh.', 'Gápti oqıń hám «Durıs» yamasa «Qáte»ni tańlań; keyin qısqasha túsinik beriledi.', 'Прочитайте утверждение и выберите «Верно» или «Неверно»; затем короткое пояснение.')),
   m('myth', 'quick', 'tf', 'tf', x('Haqiqat yoki afsona?', 'Haqıyqat pa yamasa ápsana ma?', 'Правда или миф?'),
-    x('Bu tarixiy haqiqatmi yoki afsona (mif)? To‘g‘ri tanlang.', 'Bul tariyxıy haqıyqat pa yamasa ápsana (mif) ma? Durıs tańlań.', 'Это исторический факт или миф? Сделайте верный выбор.'), { myth: true }),
+    x('Bu tarixiy haqiqatmi yoki afsona (mif)? To‘g‘ri tanlang.', 'Bul tariyxıy haqıyqat pa yamasa ápsana (mif) ma? Durıs juwaptı tańlań.', 'Это исторический факт или миф? Сделайте верный выбор.'), { myth: true }),
   m('blitz', 'quick', 'tf', 'tf', x('Blits: 60 soniya', 'Blic: 60 sekund', 'Блиц: 60 секунд'),
     x('Har bir o‘yinchiga 60 soniya: iloji boricha ko‘p gapga «To‘g‘ri» yoki «Xato» deb javob bering.', 'Hár oyınshıǵa 60 sekund: múmkinshilik bolǵansha kóp gápke «Durıs» yamasa «Qáte» dep juwap beriń.', 'У каждого игрока 60 секунд: ответьте «Верно» или «Неверно» на как можно больше утверждений.'), { timer: 60 }),
   m('finderror', 'analysis', 'choice', 'choice', x('Xatoni top', 'Qáteni tap', 'Найди ошибку'),
-    x('Matnda bitta tarixiy xato bor. Qaysi qism noto‘g‘ri ekanini tanlang.', 'Tekstte bir tariyxıy qáte bar. Qaysı bólimi nadurıs ekenin tańlań.', 'В тексте одна историческая ошибка. Выберите неверную часть.'), { qKey: 'contest.findErrorQ' }),
+    x('Matnda bitta tarixiy xato bor. Qaysi qism noto‘g‘ri ekanini tanlang.', 'Tekstte bir tariyxıy qáte bar. Qaysı bólimi qáte ekenin tańlań.', 'В тексте одна историческая ошибка. Выберите неверную часть.'), { qKey: 'contest.findErrorQ' }),
   m('quickquiz', 'quick', 'short', 'short', x('Qisqa javobli viktorina', 'Qısqa juwaplı viktorina', 'Викторина с коротким ответом'),
     x('Javobni o‘zingiz yozing (bir-ikki so‘z). Sayt tekshiradi; o‘qituvchi ham qabul qilishi mumkin.', 'Juwaptı ózińiz jazıń (bir-eki sóz). Sayt tekseredi; muǵallim de qabıl ete aladı.', 'Напишите ответ сами (одно-два слова). Сайт проверит; учитель тоже может засчитать.')),
   /* ── Shaxs, atama va ishoralar ── */
   m('clues', 'people', 'choice', 'clues', x('3 ishoradan top', '3 belgiden tap', 'Угадай по 3 подсказкам'),
-    x('Ishoralar birin-ketin ochiladi. Shaxs yoki atamani imkon qadar erta toping.', 'Belgiler birim-birim ashıladı. Tulǵanı yamasa termindi múmkinshiligi bolǵansha erte tabıń.', 'Подсказки открываются по одной. Угадайте личность или термин как можно раньше.'), { hints: true, ask: 'contest.whoAmI' }),
+    x('Ishoralar birin-ketin ochiladi. Shaxs yoki atamani imkon qadar erta toping.', 'Belgiler birinen soń biri ashıladı. Tulǵanı yamasa termindi múmkinshiligi bolǵansha erte tabıń.', 'Подсказки открываются по одной. Угадайте личность или термин как можно раньше.'), { hints: true, ask: 'contest.whoAmI' }),
   m('whois', 'people', 'choice', 'choice', x('Kim bu tarixiy shaxs?', 'Bul tariyxıy tulǵa kim?', 'Кто эта историческая личность?'),
     x('Ta’rif bo‘yicha tarixiy shaxsni toping.', 'Táriyp boyınsha tariyxıy tulǵanı tabıń.', 'Узнайте историческую личность по описанию.')),
   m('state', 'people', 'choice', 'choice', x('Qaysi davlat yoki imperiya?', 'Qaysı mámleket yamasa imperiya?', 'Какое государство или империя?'),
