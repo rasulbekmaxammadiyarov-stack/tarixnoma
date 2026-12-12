@@ -292,7 +292,14 @@
     "close": "Yopiş",
     "pointsBadge": "Har töğri javob: +{p} ball",
     "pointsRule": "Har töğri javob uçun +{p} ball. Xato javob — 0 ball, ball ayirilmaydi. Savollar oson, örta va qiyin aralaş keladi.",
-    "partialNoPoints": "Qisman töğri — ball berilmadi"
+    "partialNoPoints": "Qisman töğri — ball berilmadi",
+    "pointsQuick": "Tezkor savol (blits, Töğri / Xato): har töğri javob +{p} ball. Ketma-ket {k}-töğri javobdan boşlab har biriga +{b} bonus.",
+    "pointsDeep": "Çuqur topşiriq (xronologiya, juftlik, tanlov va boşqalar): har töğri javob +{p} ball.",
+    "pointsVersus": "Duel va jamoaviy öyin: har töğri javob (yutilgan raund) uçun +{p} ball.",
+    "pointsClues": "Işoralar: qöşimça işorasiz topilsa +{a}, bitta qöşimça işora bilan +{b}, ikki va undan köp bilan +{c} ball. Duel va jamoada har töğri javob — +{a} ball.",
+    "pointsNoMinus": "Xato javob — 0 ball, ball ayirilmaydi.",
+    "streakBadge": "seriya +{b}",
+    "streakGot": "Seriya bonusi +{b}!"
   },
   "bookmarks": {
     "title": "Saqlanganlar",

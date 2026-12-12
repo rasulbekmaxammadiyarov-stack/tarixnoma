@@ -15,6 +15,42 @@ export const LEVELS: Level[] = ['easy', 'medium', 'hard'];
 /** every correct answer gives the same points, whatever the question's difficulty; a wrong answer gives 0 */
 export const POINTS = 10;
 
+/* ── QQ (kaa) games: points by the kind of task ──
+ * UZ / RU materials keep the flat +POINTS for every correct answer.
+ * QQ: quick rounds (blitz, true / false, myth, short answer) +10 and a +5 streak bonus
+ * from the 3rd correct answer in a row; deeper tasks (clues, chronology, matching, choice…) +15,
+ * clues: 15 with no extra hint, 12 with one, 10 with two or more; duel and team: +15 per correct answer.
+ * A wrong answer always gives 0 — points are never taken away. */
+export const QUICK_POINTS = 10;
+export const DEEP_POINTS = 15;
+export const STREAK_BONUS = 5;
+export const STREAK_FROM = 3;
+export const HINT_POINTS = [15, 12, 10] as const;
+
+export interface ScoreRule {
+  /** false: the flat +POINTS rule */
+  typed: boolean;
+  base: number;
+  streak: boolean;
+  hintCut: boolean;
+  /** duel or team play */
+  versus: boolean;
+}
+export function scoreRule(lang: string | undefined, meta: Pick<GameMeta, 'group' | 'hints'>, style: 'solo' | 'duel' | 'team'): ScoreRule {
+  if (lang !== 'kaa') return { typed: false, base: POINTS, streak: false, hintCut: false, versus: style !== 'solo' };
+  const hintCut = !!meta.hints;
+  if (style !== 'solo') return { typed: true, base: DEEP_POINTS, streak: false, hintCut, versus: true };
+  return meta.group === 'quick'
+    ? { typed: true, base: QUICK_POINTS, streak: true, hintCut: false, versus: false }
+    : { typed: true, base: DEEP_POINTS, streak: false, hintCut, versus: false };
+}
+/** points for one correct answer; `streak` counts this answer too, `extraHints` = hints opened beyond the default */
+export function pointsFor(rule: ScoreRule, extraHints = 0, streak = 1): number {
+  let p = rule.hintCut ? HINT_POINTS[Math.min(Math.max(extraHints, 0), HINT_POINTS.length - 1)] : rule.base;
+  if (rule.streak && streak >= STREAK_FROM) p += STREAK_BONUS;
+  return p;
+}
+
 export type GameGroup = 'memory' | 'dates' | 'quick' | 'people' | 'contest' | 'analysis';
 export const GAME_GROUPS: GameGroup[] = ['memory', 'dates', 'quick', 'people', 'contest', 'analysis'];
 
@@ -67,13 +103,13 @@ export const GAME_META: GameMeta[] = [
       'Нажмите на личность слева, затем выберите подходящее событие или дату. Все пары верны — полный балл.')),
   m('termdef', 'memory', 'match', 'pairs', x('Atama va ta’rif', 'Termin hám táriyp', 'Термин и определение'),
     x('Har bir atamani to‘g‘ri ta’rifi bilan bog‘lang.', 'Hár bir termindi durıs táriypi menen baylanıstırıń.', 'Соедините каждый термин с его определением.')),
-  m('flashcards', 'memory', 'flash', 'pairs', x('Kartochkani ag‘dar', 'Kartoshkanı awdar', 'Переверни карточку'),
+  m('flashcards', 'memory', 'flash', 'pairs', x('Kartochkani ag‘dar', 'Kartochkanı awdar', 'Переверни карточку'),
     x('Kartochkadagi so‘zni o‘qing, javobni ayting, so‘ng ag‘daring. O‘qituvchi «Bildi» yoki «Bilmadi»ni bosadi.',
-      'Kartoshkadaǵı sózdi oqıń, juwaptı aytıń, keyin awdarıń. Muǵallim «Bildi» yamasa «Bilmedi»ni basadı.',
+      'Kartochkadaǵı sózdi oqıń, juwaptı aytıń, keyin awdarıń. Muǵallim «Bildi» yamasa «Bilmedi»ni basadı.',
       'Прочитайте карточку, назовите ответ и переверните её. Учитель отмечает «Знает» или «Не знает».')),
-  m('memory', 'memory', 'memory', 'pairs', x('Xotira kartochkalari', 'Yad kartoshkaları', 'Карточки на память'),
+  m('memory', 'memory', 'memory', 'pairs', x('Xotira kartochkalari', 'Yad kartochkaları', 'Карточки на память'),
     x('Kartochkalar yopiq. Ikkitasini oching: juft bo‘lsa ochiq qoladi. Kam urinishda topsangiz — ko‘proq ball.',
-      'Kartoshkalar jabıq. Ekewin ashıń: jup bolsa ashıq qaladı. Az urınıwda tapsańız — kóbirek ball.',
+      'Kartochkalar jabıq. Ekewin ashıń: jup bolsa ashıq qaladı. Az urınıwda tapsańız — kóbirek ball.',
       'Карточки закрыты. Откройте две: пара остаётся открытой. Меньше попыток — больше баллов.')),
   m('compare', 'analysis', 'columns', 'columns', x('Ikki ustunni solishtir', 'Eki baǵananı salıstır', 'Сравни два столбца'),
     x('Har bir belgini to‘g‘ri ustunga joylang (masalan, ikki davlat yoki ikki davrni taqqoslang).',
@@ -129,13 +165,13 @@ export const GAME_META: GameMeta[] = [
   /* ── Jamoaviy va bellashuv ── */
   m('auction', 'contest', 'choice', 'choice', x('Auksion: tavakkal savol', 'Auksion: táwekel soraw', 'Аукцион: вопрос с риском'),
     x('Avval tanlang: variantlar bilan yoki tavakkal — variantsiz, oğzaki javob. Har töğri javob +10 ball, xato javob ball ayirmaydi.',
-      'Aldın tańlań: variantlar menen yamasa táwekel — variantsız, awızeki juwap. Hár durıs juwap +10 ball, qáte juwap ball almaydı.',
+      'Aldın tańlań: variantlar menen yamasa táwekel — variantsız, awızeki juwap. Hár durıs juwapqa ball beriledi, qáte juwap ball almaydı.',
       'Сначала выберите: с вариантами или риск — устный ответ без вариантов. За каждый верный ответ +10 баллов, ошибка баллы не отнимает.'), { auction: true }),
   m('chest', 'contest', 'choice', 'choice', x('Sirli sandiq: savol tanla', 'Sırlı sandıq: soraw tańla', 'Таинственный сундук: выбери вопрос'),
-    x('Raqamli sandiqlardan birini tanlang va savolini oching. Har töğri javob +10 ball.', 'Nomerli sandıqlardan birin tańlań hám sorawın ashıń. Hár durıs juwap +10 ball.', 'Выберите один из пронумерованных сундуков и откройте вопрос. За каждый верный ответ +10 баллов.'), { chest: true }),
-  m('teamduel', 'contest', 'choice', 'choice', x('Jamoaviy duel', 'Komandalıq duel', 'Командная дуэль'),
+    x('Raqamli sandiqlardan birini tanlang va savolini oching. Har töğri javob +10 ball.', 'Nomerli sandıqlardan birin tańlań hám sorawın ashıń. Hár durıs juwapqa ball beriledi.', 'Выберите один из пронумерованных сундуков и откройте вопрос. За каждый верный ответ +10 баллов.'), { chest: true }),
+  m('teamduel', 'contest', 'choice', 'choice', x('Jamoaviy duel', 'Toparlar bellesiwi', 'Командная дуэль'),
     x('1 ga 1, 2 yoki 3 jamoa: kim birinchi qo‘l ko‘tarsa, o‘sha javob beradi. Xato bo‘lsa, navbat raqibga o‘tadi.',
-      '1 ge 1, 2 yamasa 3 komanda: kim birinshi qol kóterse, sol juwap beredi. Qáte bolsa, gezek qarsılasqa ótedi.',
+      '1 ge 1, 2 yamasa 3 topar: kim birinshi qol kóterse, sol juwap beredi. Qáte bolsa, gezek qarsılasqa ótedi.',
       '1 на 1, 2 или 3 команды: отвечает тот, кто первым поднял руку. При ошибке ход переходит к сопернику.'), { team: true }),
   m('tournament', 'contest', 'choice', 'mixed', x('Yakuniy sinf turniri', 'Juwmaqlawshı klass turniri', 'Итоговый классный турнир'),
     x('Aralash savollar: variantli savollar va «To‘g‘ri/Xato» gaplar navbatma-navbat keladi.', 'Aralas sorawlar: variantlı sorawlar hám «Durıs/Qáte» gápler gezekpe-gezek keledi.', 'Смешанные вопросы: с вариантами и «Верно/Неверно» вперемешку.')),

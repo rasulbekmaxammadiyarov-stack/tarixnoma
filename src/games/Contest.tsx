@@ -4,7 +4,7 @@ import {
   Crown, Heart, RotateCcw, SkipForward, Sparkles, Swords, ThumbsDown, ThumbsUp, Timer, Trophy, UserRound, Users, X,
 } from 'lucide-react';
 import type { L, Resource } from '@/data/types';
-import { POINTS, type GameMeta } from '@/data/gameMeta';
+import { pointsFor, scoreRule, STREAK_BONUS, STREAK_FROM, HINT_POINTS, type GameMeta, type ScoreRule } from '@/data/gameMeta';
 import { useI18n } from '@/i18n';
 import { GameIcon } from './icons';
 import { buildDeck, isSimple, levelAt, placesOf, textOf, verdictOf, type Item } from './deck';
@@ -56,6 +56,16 @@ const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
 
 type Status = 'ask' | 'right' | 'partial' | 'wrong' | 'retry' | 'reveal';
 
+/** the scoring rule in words, for the setup box and the header badge */
+function ruleText(t: (k: string, v?: Record<string, string | number>) => string, rule: ScoreRule): string {
+  if (!rule.typed) return t('contest.pointsRule', { p: rule.base });
+  const main = rule.hintCut
+    ? t('contest.pointsClues', { a: HINT_POINTS[0], b: HINT_POINTS[1], c: HINT_POINTS[2] })
+    : rule.streak ? t('contest.pointsQuick', { p: rule.base, k: STREAK_FROM, b: STREAK_BONUS })
+      : rule.versus ? t('contest.pointsVersus', { p: rule.base }) : t('contest.pointsDeep', { p: rule.base });
+  return `${main} ${t('contest.pointsNoMinus')}`;
+}
+
 /* ───────────────────────── the contest frame ───────────────────────── */
 
 export default function Contest({ r, meta }: { r: Resource; meta: GameMeta }) {
@@ -77,6 +87,8 @@ export default function Contest({ r, meta }: { r: Resource; meta: GameMeta }) {
   const [status, setStatus] = useState<Status>('ask');
   const [gain, setGain] = useState(0);
   const [hints, setHints] = useState(1);
+  const [streaks, setStreaks] = useState<number[]>([0, 0, 0]);
+  const [bonus, setBonus] = useState(false);
   const [stake, setStake] = useState<1 | 2 | null>(null);
   const [aloudShown, setAloudShown] = useState(false);
   const [opened, setOpened] = useState<number[]>([]);
@@ -97,13 +109,19 @@ export default function Contest({ r, meta }: { r: Resource; meta: GameMeta }) {
   const nameOf = useCallback((i: number) => setup.names[i]?.trim()
     || (setup.style === 'team' ? t('contest.teamColor', { color: t(TONE[i].color) }) : t('contest.pupil', { n: i + 1 })), [setup, t]);
   const item = deck[qi];
+  const rule = useMemo(() => scoreRule(r.lang, meta, setup.style), [r.lang, meta, setup.style]);
+  const easyTurn = levelAt(qi) === 'easy';
+  const baseHints = easyTurn ? 2 : 1;
+  const shownHints = Math.max(baseHints, hints);
+  /** points a correct answer earns now (streak: this answer included) */
+  const pointsNow = (who: number) => pointsFor(rule, shownHints - baseHints, (streaks[who] ?? 0) + 1);
   const active = mode === 'turn' ? turn : answering;
   const done = status === 'right' || status === 'partial' || status === 'wrong' || status === 'reveal';
 
-  const resetQuestion = () => { setLostLife(null); setAnswering(null); setLocked([]); setPicked(null); setStatus('ask'); setHints(1); setGain(0); setStake(null); setAloudShown(false); };
+  const resetQuestion = () => { setLostLife(null); setAnswering(null); setLocked([]); setPicked(null); setStatus('ask'); setHints(1); setGain(0); setBonus(false); setStake(null); setAloudShown(false); };
   const start = () => {
     saveSetup(setup);
-    setDeck(buildDeck(r, 'mixed', true, r.lang)); setQi(0); setPlayed(0); setScores([0, 0, 0]); setRights([0, 0, 0]); setLives([DUEL_LIVES, DUEL_LIVES]); setTurn(0);
+    setDeck(buildDeck(r, 'mixed', true, r.lang)); setQi(0); setPlayed(0); setScores([0, 0, 0]); setRights([0, 0, 0]); setLives([DUEL_LIVES, DUEL_LIVES]); setTurn(0); setStreaks([0, 0, 0]);
     setOpened([]); setChestOpen(false); setLeft(meta.timer ?? 0); resetQuestion(); setPhase('play');
   };
 
@@ -115,8 +133,11 @@ export default function Contest({ r, meta }: { r: Resource; meta: GameMeta }) {
     setLostLife(who);
   };
   const award = (who: number, fraction: number) => {
-    // the same +10 for every correct answer, whatever the difficulty; anything less gives 0
-    const g = fraction >= 1 ? POINTS : 0;
+    // UZ / RU: the same +10 for every correct answer; QQ: by the kind of task (see scoreRule). Anything less gives 0.
+    const right = fraction >= 1;
+    const g = right ? pointsNow(who) : 0;
+    setBonus(right && rule.streak && (streaks[who] ?? 0) + 1 >= STREAK_FROM);
+    setStreaks((s) => s.map((v, i) => (i === who ? (right ? v + 1 : 0) : v)));
     if (fraction < 0.5) loseLife(who);
     setScores((s) => s.map((v, i) => (i === who ? v + g : v)));
     if (fraction >= 1) setRights((s) => s.map((v, i) => (i === who ? v + 1 : v)));
@@ -130,7 +151,9 @@ export default function Contest({ r, meta }: { r: Resource; meta: GameMeta }) {
     // short answer: the teacher accepts a different spelling after a wrong check
     if (opt === -2) {
       if (status !== 'wrong') return;
-      const g = POINTS;
+      // the wrong check already broke the streak; the accepted answer starts it again
+      const g = pointsFor(rule, 0, 1);
+      setStreaks((s) => s.map((v, i) => (i === active ? 1 : v)));
       setScores((s) => s.map((v, i) => (i === active ? v + g : v)));
       setRights((s) => s.map((v, i) => (i === active ? v + 1 : v)));
       setGain(g); setStatus('right');
@@ -142,6 +165,7 @@ export default function Contest({ r, meta }: { r: Resource; meta: GameMeta }) {
     if (opt === answer) award(active, 1);
     else if (mode === 'buzz') {
       loseLife(active);
+      setStreaks((s) => s.map((v, i) => (i === active ? 0 : v)));
       const nextLocked = [...locked, active];
       setLocked(nextLocked);
       setAnswering(null);
@@ -231,8 +255,8 @@ export default function Contest({ r, meta }: { r: Resource; meta: GameMeta }) {
           <p className="text-[15px] leading-snug text-ink/80" data-rules>{tr(meta.rules)}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-3 py-1.5 text-base font-bold text-white shadow-card" data-points={POINTS} title={t('contest.pointsRule', { p: POINTS })}>
-            <Check size={18} />{t('contest.pointsBadge', { p: POINTS })}
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-3 py-1.5 text-base font-bold text-white shadow-card" data-points={rule.base} data-points-typed={rule.typed || undefined} title={ruleText(t, rule)}>
+            <Check size={18} />{t('contest.pointsBadge', { p: rule.hintCut ? HINT_POINTS[0] : rule.base })}{rule.streak ? ` · ${t('contest.streakBadge', { b: STREAK_BONUS })}` : ''}
           </span>
           <div className="flex overflow-hidden rounded-lg border border-parchment-400 bg-white" role="group" aria-label={t('contest.language')} data-contest-lang>
             {([['uz', 'UZ'], ['kaa', 'QQ'], ['ru', 'RU']] as const).map(([l, label]) => (
@@ -246,7 +270,7 @@ export default function Contest({ r, meta }: { r: Resource; meta: GameMeta }) {
       </div>
 
       <div className={full ? 'mx-auto max-w-6xl' : ''}>
-        {phase === 'setup' && <SetupScreen setup={setup} onChange={setSetup} onStart={start} total={total} allowSolo={!meta.team} allowBuzz={simpleGame && !meta.timer} />}
+        {phase === 'setup' && <SetupScreen setup={setup} rule={rule} onChange={setSetup} onStart={start} total={total} allowSolo={!meta.team} allowBuzz={simpleGame && !meta.timer} />}
 
         {(phase === 'play' || phase === 'pause') && (
           <>
@@ -290,7 +314,7 @@ export default function Contest({ r, meta }: { r: Resource; meta: GameMeta }) {
               <div key={`${qi}-${opened.length}`} className="mt-3 animate-slide-up">
                 {isSimple(item) ? (
                   <SimpleBoard meta={meta} item={item} cx={cx} lot={qi + 1} picked={picked} status={status} done={done}
-                    hints={levelAt(qi) === 'easy' ? Math.max(2, hints) : hints} onHint={() => setHints((h) => h + 1)}
+                    hints={shownHints} onHint={() => setHints((h) => Math.max(baseHints, h) + 1)}
                     canAnswer={!done && status !== 'retry' && active !== null && (!meta.auction || stake !== null)} onChoose={choose}
                     stake={stake} onStake={setStake} aloudShown={aloudShown} onAloud={() => setAloudShown(true)} />
                 ) : item.t === 'match' ? <MatchBoard item={item} cx={cx} onDone={finishBoard} done={done} />
@@ -315,6 +339,7 @@ export default function Contest({ r, meta }: { r: Resource; meta: GameMeta }) {
                     : status === 'right'
                     ? (solo ? t('contest.rightSolo', { p: gain }) : t('contest.right', { name: nameOf(active ?? 0), p: gain }))
                     : isSimple(item) ? t('contest.answerWas', { a: answerText(item) }) : t('contest.noPoints')}
+                  {status === 'right' && bonus && <span className="rounded-full bg-amber-500 px-3 py-1 text-lg text-white" data-streak-bonus>{t('contest.streakGot', { b: STREAK_BONUS })}</span>}
                 </div>
                 {isSimple(item) && item.explain && cx(item.explain) && <p className="mt-2 text-lg leading-relaxed text-ink sm:text-xl" data-contest-explain>{cx(item.explain)}</p>}
                 {duel && lostLife !== null && <LifeLost name={nameOf(lostLife)} out={lives[lostLife] <= 0} />}
@@ -491,7 +516,7 @@ function SimpleBoard({ meta, item, cx, lot, picked, status, done, hints, onHint,
 
 /* ───────────────────────── setup ───────────────────────── */
 
-function SetupScreen({ setup, onChange, onStart, total, allowSolo, allowBuzz }: { setup: Setup; onChange: (s: Setup) => void; onStart: () => void; total: number; allowSolo: boolean; allowBuzz: boolean }) {
+function SetupScreen({ setup, rule, onChange, onStart, total, allowSolo, allowBuzz }: { setup: Setup; rule: ScoreRule; onChange: (s: Setup) => void; onStart: () => void; total: number; allowSolo: boolean; allowBuzz: boolean }) {
   const { t } = useI18n();
   const set = (p: Partial<Setup>) => onChange({ ...setup, ...p });
   const solo = setup.count === 1;
@@ -529,8 +554,8 @@ function SetupScreen({ setup, onChange, onStart, total, allowSolo, allowBuzz }: 
       </div>
 
       <div className="mt-4 flex items-center gap-3 rounded-2xl border-2 border-emerald-500 bg-emerald-50 px-4 py-3" data-points-rule>
-        <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-emerald-600 font-display text-2xl font-bold text-white">+{POINTS}</span>
-        <p className="text-lg font-semibold leading-snug text-emerald-900">{t('contest.pointsRule', { p: POINTS })}</p>
+        <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-emerald-600 font-display text-2xl font-bold text-white">+{rule.hintCut ? HINT_POINTS[0] : rule.base}</span>
+        <p className="text-lg font-semibold leading-snug text-emerald-900">{ruleText(t, rule)}</p>
       </div>
 
       <div className="mt-4">

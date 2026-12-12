@@ -1,7 +1,7 @@
 /*
- * Builds the 8-sinf Jahon tarixi UZ games from quick-entry text files
+ * Builds the 8-sinf Jahon tarixi games of one language (uz or kaa) from quick-entry text files
  * (`# kind | Title` header, then lines in the kind's format, blank line between games).
- * Usage: vite-node scripts/games8.ts <dir with 01.txt..25.txt> <keys.txt> <out.json>
+ * Usage: vite-node scripts/games8.ts <dir with 01.txt..25.txt> <keys.txt> <out.json> [uz|kaa]
  */
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -9,7 +9,9 @@ import { parseLines, contentCount } from '@/games/deck';
 import { META } from '@/data/gameMeta';
 import type { GameKind, Resource } from '@/data/types';
 
-const [dir, keysFile, out] = process.argv.slice(2);
+const [dir, keysFile, out, langArg = 'uz'] = process.argv.slice(2);
+if (langArg !== 'uz' && langArg !== 'kaa') throw new Error(`bad lang ${langArg}`);
+const lang: 'uz' | 'kaa' = langArg;
 const topics = new Map<number, string>();
 for (const line of readFileSync(keysFile, 'utf8').split('\n')) {
   const [n, id] = line.trim().split(/\s+/);
@@ -31,10 +33,11 @@ for (const f of readdirSync(dir).filter((x) => /^\d+\.txt$/.test(x)).sort()) {
     const meta = META[kind];
     if (!meta) throw new Error(`${f}: unknown kind ${kind}`);
     const text = rest.filter((l) => l.trim()).join('\n');
-    const p = parseLines(meta.format, text, 'uz');
+    const p = parseLines(meta.format, text, lang);
     const r: Resource = {
-      id: `uz8-${String(n).padStart(2, '0')}-${i + 1}`, type: 'game', grade: 8, track: 'world', topicId, lang: 'uz', game: kind,
-      title: { uz: m[2].trim(), kaa: '' }, description: { uz: meta.rules.uz, kaa: '' }, tags: [],
+      id: `${lang}8-${String(n).padStart(2, '0')}-${i + 1}`, type: 'game', grade: 8, track: 'world', topicId, lang, game: kind,
+      title: lang === 'uz' ? { uz: m[2].trim(), kaa: '' } : { uz: '', kaa: m[2].trim() },
+      description: lang === 'uz' ? { uz: meta.rules.uz, kaa: '' } : { uz: '', kaa: meta.rules.kaa }, tags: [],
       ...(p.rounds ? { rounds: p.rounds } : {}), ...(p.statements ? { statements: p.statements } : {}),
       ...(p.terms ? { terms: p.terms } : {}), ...(p.events ? { events: p.events } : {}),
       tier: 'pro', custom: true, createdAt: now, updatedAt: now,

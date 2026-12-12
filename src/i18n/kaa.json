@@ -172,7 +172,7 @@
   "contest": {
     "pupil": "{n}-oqıwshı",
     "team": "{n}-topar",
-    "restart": "Qaytadan baslaw",
+    "restart": "Qayta baslaw",
     "fullscreen": "Tolıq ekran",
     "question": "Soraw {i} / {n}",
     "turnOf": "Gezek: {name}",
@@ -292,7 +292,14 @@
     "close": "Jabıw",
     "pointsBadge": "Hár durıs juwap: +{p} ball",
     "pointsRule": "Hár durıs juwap ushın +{p} ball. Qáte juwap — 0 ball, ball alınbaydı. Sorawlar ańsat, orta hám qıyın aralas keledi.",
-    "partialNoPoints": "Bólekan durıs — ball berilmedi"
+    "partialNoPoints": "Bólekan durıs — ball berilmedi",
+    "pointsQuick": "Tez soraw (blic, Durıs / Qáte): hár durıs juwap +{p} ball. Qatarınan {k}-durıs juwaptan baslap hár birine +{b} bonus.",
+    "pointsDeep": "Tereń tapsırma (xronologiya, juplıq, tańlaw hám basqalar): hár durıs juwap +{p} ball.",
+    "pointsVersus": "Duel hám toparlar oyını: hár durıs juwap (utılǵan raund) ushın +{p} ball.",
+    "pointsClues": "Belgiler: qosımsha belgisiz tabılsa +{a}, bir qosımsha belgi menen +{b}, eki hám onnan kóp belgi menen +{c} ball. Duel hám toparlarda hár durıs juwap — +{a} ball.",
+    "pointsNoMinus": "Qáte juwap — 0 ball, ball alınbaydı.",
+    "streakBadge": "seriya +{b}",
+    "streakGot": "Seriya bonusı +{b}!"
   },
   "bookmarks": {
     "title": "Saqlanǵanlar",

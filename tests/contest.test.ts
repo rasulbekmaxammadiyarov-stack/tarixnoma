@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GAME_META, META, POINTS, isOldGame } from '@/data/gameMeta';
+import { GAME_META, META, POINTS, isOldGame, scoreRule, pointsFor } from '@/data/gameMeta';
 import { GAME_KINDS, type Resource } from '@/data/types';
 import { GAME_ICON } from '@/games/icons';
 import { buildDeck, easier, placesOf, verdictOf } from '@/games/Contest';
@@ -106,3 +106,32 @@ describe('contest styles: solo / duel / team', () => {
     expect(duelWinner([30, 30], [1, 2])).toEqual({ winner: -1, by: 'tie' });
   });
 });
+
+describe('QQ (kaa) type-based points', () => {
+  it('keeps the flat +10 for UZ / RU materials', () => {
+    for (const lang of ['uz', 'ru', undefined]) {
+      for (const st of ['solo', 'duel', 'team'] as const) {
+        const rule = scoreRule(lang, META.clues, st);
+        expect(rule.typed).toBe(false);
+        expect(pointsFor(rule, 3, 9)).toBe(POINTS);
+      }
+    }
+  });
+  it('quick rounds: +10 and +5 from the 3rd correct answer in a row (solo)', () => {
+    const rule = scoreRule('kaa', META.blitz, 'solo');
+    expect([1, 2, 3, 4].map((k) => pointsFor(rule, 0, k))).toEqual([10, 10, 15, 15]);
+    expect(pointsFor(scoreRule('kaa', META.truefalse, 'solo'), 0, 1)).toBe(10);
+  });
+  it('deeper tasks: +15; clues: 15 / 12 / 10 by extra hints', () => {
+    for (const k of ['chronology', 'compare', 'termdef', 'whichyear', 'sentence', 'chest'] as const) expect(pointsFor(scoreRule('kaa', META[k], 'solo'))).toBe(15);
+    const clues = scoreRule('kaa', META.clues, 'solo');
+    expect([0, 1, 2, 5].map((h) => pointsFor(clues, h))).toEqual([15, 12, 10, 10]);
+  });
+  it('duel and team: +15 per correct answer, no streak bonus', () => {
+    for (const st of ['duel', 'team'] as const) {
+      expect(pointsFor(scoreRule('kaa', META.blitz, st), 0, 5)).toBe(15);
+      expect(pointsFor(scoreRule('kaa', META.teamduel, st), 0, 1)).toBe(15);
+    }
+  });
+});
+
